@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { Upload, X } from 'lucide-react'
+import { ScanLine, Upload, X } from 'lucide-react'
 import {
   CATEGORY_OPTIONS,
   SEASON_OPTIONS,
   COLOR_OPTIONS,
-  recognizeClothing,
+  STYLE_OPTIONS,
 } from '../../lib/tagging'
+import { getVisionAdapter } from '../../lib/vision'
+import { parseSizeLabel } from '../../lib/size'
+import { judgeFit } from '../../lib/fit'
+import { getProfile } from '../../lib/profile-store'
 import type { ClothCategory, Season } from '../../types/models'
 import { saveClothes } from '../../lib/wardrobe-store'
 
@@ -21,33 +25,62 @@ const inputClass =
 export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string>()
+  const [labelFile, setLabelFile] = useState<File | null>(null)
+  const [labelPreview, setLabelPreview] = useState<string>()
   const [name, setName] = useState('')
   const [category, setCategory] = useState<ClothCategory>('OTHER')
   const [color, setColor] = useState('OTHER')
+  const [style, setStyle] = useState('OTHER')
   const [season, setSeason] = useState<Season>('ALL')
+  const [sizeLabel, setSizeLabel] = useState('')
   const [note, setNote] = useState('')
+  const [recognizing, setRecognizing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
     return () => {
       if (preview) URL.revokeObjectURL(preview)
+      if (labelPreview) URL.revokeObjectURL(labelPreview)
     }
-  }, [preview])
+  }, [preview, labelPreview])
 
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+  async function handleMainFileChange(event: ChangeEvent<HTMLInputElement>) {
     const picked = event.target.files?.[0]
     if (!picked) return
-    setFile(picked)
-    if (preview) URL.revokeObjectURL(preview)
-    setPreview(URL.createObjectURL(picked))
-    // 规则自动打标签，识别结果可在表单里手动修改
-    const result = await recognizeClothing(picked)
-    setName(result.name)
-    setCategory(result.category)
-    setColor(result.color)
-    setSeason(result.season)
     setError('')
+    setRecognizing(true)
+    try {
+      const recognition = await getVisionAdapter().recognizeGarment(picked)
+      if (!recognition.isGarment) {
+        // 非衣物：清空选择，提示重传
+        if (preview) URL.revokeObjectURL(preview)
+        setFile(null)
+        setPreview(undefined)
+        setError(recognition.reason ?? '这张图不像衣物，请重新上传')
+        return
+      }
+      setFile(picked)
+      if (preview) URL.revokeObjectURL(preview)
+      setPreview(URL.createObjectURL(picked))
+      setName(recognition.name)
+      setCategory(recognition.category)
+      setColor(recognition.color)
+      setStyle(recognition.style)
+      setSeason(recognition.season)
+    } finally {
+      setRecognizing(false)
+    }
+  }
+
+  async function handleLabelFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const picked = event.target.files?.[0]
+    if (!picked) return
+    setLabelFile(picked)
+    if (labelPreview) URL.revokeObjectURL(labelPreview)
+    setLabelPreview(URL.createObjectURL(picked))
+    const ocr = await getVisionAdapter().readSizeLabel(picked)
+    if (ocr.sizeLabel) setSizeLabel(ocr.sizeLabel)
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -63,13 +96,26 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     setSaving(true)
     setError('')
     try {
+      const sizeParsed = parseSizeLabel(sizeLabel)
+      const profile = await getProfile()
+      const fit = judgeFit({
+        category,
+        sizeParsed,
+        sizeLabel: sizeLabel.trim(),
+        profile,
+      })
       await saveClothes({
         name: name.trim(),
         category,
         color,
+        style,
         season,
+        sizeLabel: sizeLabel.trim(),
+        sizeParsed,
         note: note.trim(),
         imageBlob: file,
+        labelBlob: labelFile,
+        fit,
       })
       onSaved()
     } catch (err) {
@@ -95,10 +141,13 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
             <Upload size={22} className="text-gray-300" />
           )}
         </div>
-        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-indigo-400 hover:text-indigo-500">
-          选择照片
-          <input type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
-        </label>
+        <div className="space-y-1">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-indigo-400 hover:text-indigo-500">
+            {recognizing ? '识别中…' : '选择衣物照片'}
+            <input type="file" accept="image/*" className="hidden" onChange={handleMainFileChange} />
+          </label>
+          <p className="text-xs text-gray-400">照片将用于判断品类 / 颜色 / 风格</p>
+        </div>
       </div>
 
       <label className="block space-y-1">
@@ -128,6 +177,19 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
           </select>
         </label>
         <label className="block space-y-1">
+          <span className="text-xs text-gray-400">风格</span>
+          <select className={inputClass} value={style} onChange={(e) => setStyle(e.target.value)}>
+            {STYLE_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block space-y-1">
           <span className="text-xs text-gray-400">季节</span>
           <select className={inputClass} value={season} onChange={(e) => setSeason(e.target.value as Season)}>
             {SEASON_OPTIONS.map((o) => (
@@ -137,11 +199,29 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
             ))}
           </select>
         </label>
+        <label className="block space-y-1">
+          <span className="text-xs text-gray-400">尺码（如 175/92A、L）</span>
+          <input className={inputClass} value={sizeLabel} onChange={(e) => setSizeLabel(e.target.value)} placeholder="可由吊牌识别回填" />
+        </label>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-50">
+          {labelPreview ? (
+            <img src={labelPreview} alt="吊牌预览" className="h-full w-full object-cover" />
+          ) : (
+            <ScanLine size={20} className="text-gray-300" />
+          )}
+        </div>
+        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-indigo-400 hover:text-indigo-500">
+          拍水洗标 / 吊牌（可选）
+          <input type="file" accept="image/*" className="hidden" onChange={handleLabelFileChange} />
+        </label>
       </div>
 
       <label className="block space-y-1">
         <span className="text-xs text-gray-400">备注（可选）</span>
-        <textarea className={inputClass} rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="品牌、尺码、材质等" />
+        <textarea className={inputClass} rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="品牌、材质等" />
       </label>
 
       {error && <p className="text-xs text-red-500">{error}</p>}
@@ -152,7 +232,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
         </button>
         <button
           type="submit"
-          disabled={saving}
+          disabled={saving || recognizing}
           className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm text-white hover:bg-indigo-500 disabled:opacity-50"
         >
           {saving ? '保存中…' : '保存'}

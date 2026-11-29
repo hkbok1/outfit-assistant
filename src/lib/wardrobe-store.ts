@@ -1,4 +1,5 @@
-import type { ClothCategory, Season } from '../types/models'
+import type { ClothCategory, FitResult, Season, SizeParsed } from '../types/models'
+import { openDb, CLOTHES_STORE } from './db'
 
 /** 衣橱衣物本地记录（对应 Prisma 的 ClothItem，图片以 Blob 存 IndexedDB） */
 export interface WardrobeRecord {
@@ -6,34 +7,24 @@ export interface WardrobeRecord {
   name: string
   category: ClothCategory
   color: string
+  style: string
   season: Season
+  sizeLabel: string
+  sizeParsed: SizeParsed | null
   note: string
   imageBlob: Blob
+  labelBlob: Blob | null
+  fit: FitResult | null
   wornCount: number
   createdAt: number
 }
 
-export type WardrobeDraft = Omit<WardrobeRecord, 'id' | 'createdAt' | 'wornCount'>
-
-const DB_NAME = 'outfit-assistant'
-const STORE_NAME = 'clothes'
-
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1)
-    request.onupgradeneeded = () => {
-      const db = request.result
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: 'id' })
-      }
-    }
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
+export type WardrobeDraft = Omit<WardrobeRecord, 'id' | 'createdAt' | 'wornCount' | 'fit'> & {
+  fit?: FitResult | null
 }
 
 function getStore(db: IDBDatabase, mode: IDBTransactionMode): IDBObjectStore {
-  return db.transaction(STORE_NAME, mode).objectStore(STORE_NAME)
+  return db.transaction(CLOTHES_STORE, mode).objectStore(CLOTHES_STORE)
 }
 
 /** 列出全部衣物，按上传时间倒序 */
@@ -53,6 +44,7 @@ export async function listClothes(): Promise<WardrobeRecord[]> {
 export async function saveClothes(draft: WardrobeDraft): Promise<WardrobeRecord> {
   const record: WardrobeRecord = {
     ...draft,
+    fit: draft.fit ?? null,
     id: crypto.randomUUID(),
     wornCount: 0,
     createdAt: Date.now(),

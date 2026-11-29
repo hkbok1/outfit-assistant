@@ -54,8 +54,29 @@ export const COLOR_OPTIONS: ColorOption[] = [
   { value: 'OTHER', label: '其他', dot: '#cccccc' },
 ]
 
+export interface StyleOption {
+  value: string
+  label: string
+}
+
+export const STYLE_OPTIONS: StyleOption[] = [
+  { value: 'CASUAL', label: '休闲' },
+  { value: 'FORMAL', label: '正式' },
+  { value: 'SPORT', label: '运动' },
+  { value: 'VINTAGE', label: '复古' },
+  { value: 'STREET', label: '街头' },
+  { value: 'SWEET', label: '甜美' },
+  { value: 'MINIMAL', label: '简约' },
+  { value: 'TECH', label: '机能' },
+  { value: 'OTHER', label: '其他' },
+]
+
 export function categoryLabel(value: ClothCategory): string {
   return CATEGORY_OPTIONS.find((o) => o.value === value)?.label ?? value
+}
+
+export function styleLabel(value: string): string {
+  return STYLE_OPTIONS.find((o) => o.value === value)?.label ?? value
 }
 
 export function seasonLabel(value: Season): string {
@@ -76,6 +97,7 @@ export interface RecognizeResult {
   name: string
   category: ClothCategory
   color: string
+  style: string
   season: Season
   source: 'rule' | 'ai'
 }
@@ -115,6 +137,17 @@ const SEASON_RULES: Array<[Season, string[]]> = [
   ['AUTUMN', ['秋', '针织', '开衫', '卫衣']],
 ]
 
+const STYLE_RULES: Array<[string, string[]]> = [
+  ['FORMAL', ['正装', '商务', '衬衫', '西装', '领带', '正式']],
+  ['SPORT', ['运动', '健身', '跑步', '篮球', '速干', '瑜伽']],
+  ['VINTAGE', ['复古', '古着', '牛仔外套', '花衬衫']],
+  ['STREET', ['街头', '嘻哈', '滑板', '工装']],
+  ['SWEET', ['甜美', '连衣裙', '蕾丝', '蝴蝶结', '公主']],
+  ['MINIMAL', ['简约', '纯色', '基础款', '白衬衫']],
+  ['TECH', ['机能', '冲锋衣', '户外', '徒步']],
+  ['CASUAL', ['休闲', '日常', 't恤', '卫衣', '针织']],
+]
+
 function matchRule<T extends string>(rules: Array<[T, string[]]>, text: string, fallback: T): T {
   for (const [value, keywords] of rules) {
     if (keywords.some((k) => text.includes(k))) return value
@@ -127,7 +160,7 @@ function baseName(file: File): string {
   return decoded.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || '未命名衣物'
 }
 
-/** 本地规则匹配：依据文件名关键词推断品类 / 颜色 / 季节 */
+/** 本地规则匹配：依据文件名关键词推断品类 / 颜色 / 风格 / 季节 */
 export function ruleRecognize(file: File): RecognizeResult {
   const name = baseName(file)
   const text = name.toLowerCase()
@@ -135,6 +168,7 @@ export function ruleRecognize(file: File): RecognizeResult {
     name,
     category: matchRule(CATEGORY_RULES, text, 'OTHER'),
     color: matchRule(COLOR_RULES, text, 'OTHER'),
+    style: matchRule(STYLE_RULES, text, 'OTHER'),
     season: matchRule(SEASON_RULES, text, 'ALL'),
     source: 'rule',
   }

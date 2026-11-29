@@ -25,6 +25,37 @@ export type ProductStatus = 'ON_SALE' | 'SOLD_OUT' | 'OFF_SHELF'
 
 export type OrderStatus = 'PENDING' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
 
+export type SizeLetter = 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL'
+
+export type FitVerdict = 'FIT' | 'LOOSE' | 'TIGHT' | 'UNKNOWN'
+
+/** 解析后的结构化尺码 */
+export interface SizeParsed {
+  heightCm?: number | null
+  girthCm?: number | null
+  letter?: SizeLetter | null
+  bodyType?: string | null
+}
+
+/** 合身判断结论 */
+export interface FitResult {
+  verdict: FitVerdict
+  reasons: string[]
+  category: ClothCategory
+}
+
+/** 身体档案（只填一次，本地持久化） */
+export interface BodyProfile {
+  heightCm?: number | null
+  weightKg?: number | null
+  shoulderCm?: number | null
+  chestCm?: number | null
+  waistCm?: number | null
+  /** 各品类常穿尺码（字母码或数字码） */
+  sizes: Partial<Record<ClothCategory, string>>
+  updatedAt: number
+}
+
 // ---------- 表模型 ----------
 
 /** 用户 */
@@ -62,6 +93,8 @@ export interface ClothItem {
   brand?: string | null
   color?: string | null
   size?: string | null
+  style?: string | null
+  sizeLabel?: string | null
   material?: string | null
   /** 实物照片 */
   imageUrl?: string | null

@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
-import { categoryLabel, seasonLabel, colorLabel, colorDot } from '../../lib/tagging'
+import { categoryLabel, seasonLabel, colorLabel, colorDot, styleLabel } from '../../lib/tagging'
+import type { FitVerdict } from '../../types/models'
+
+const FIT_META: Record<FitVerdict, { label: string; className: string }> = {
+  FIT: { label: '合身', className: 'bg-green-50 text-green-600' },
+  LOOSE: { label: '偏宽松', className: 'bg-blue-50 text-blue-600' },
+  TIGHT: { label: '偏紧', className: 'bg-orange-50 text-orange-600' },
+  UNKNOWN: { label: '数据不足', className: 'bg-gray-100 text-gray-400' },
+}
 
 interface ClothCardProps {
   record: WardrobeRecord
@@ -16,6 +24,8 @@ export default function ClothCard({ record, onDelete }: ClothCardProps) {
     setImageUrl(url)
     return () => URL.revokeObjectURL(url)
   }, [record.imageBlob])
+
+  const fit = record.fit ? FIT_META[record.fit.verdict] : FIT_META.UNKNOWN
 
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -32,7 +42,7 @@ export default function ClothCard({ record, onDelete }: ClothCardProps) {
         </button>
       </div>
 
-      <div className="space-y-1 p-2.5">
+      <div className="space-y-1.5 p-2.5">
         <p className="truncate text-sm font-medium text-gray-800">{record.name}</p>
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
           <span className="inline-flex items-center gap-1">
@@ -45,6 +55,13 @@ export default function ClothCard({ record, onDelete }: ClothCardProps) {
           <span>· {categoryLabel(record.category)}</span>
           <span>· {seasonLabel(record.season)}</span>
         </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
+          <span>{styleLabel(record.style)}</span>
+          {record.sizeLabel && <span>· 尺码 {record.sizeLabel}</span>}
+        </div>
+        <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${fit.className}`}>
+          {fit.label}
+        </span>
       </div>
     </div>
   )

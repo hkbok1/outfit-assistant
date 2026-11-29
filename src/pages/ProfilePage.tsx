@@ -1,12 +1,12 @@
-import { User } from 'lucide-react'
-import Placeholder from '../components/Placeholder'
+import BodyProfileForm from '../components/profile/BodyProfileForm'
 
 export default function ProfilePage() {
   return (
-    <Placeholder
-      title="我的"
-      description="占位页面：后续展示个人信息、订单与收藏等。"
-      icon={User}
-    />
+    <div className="flex h-full flex-col gap-3 py-4">
+      <div className="px-4">
+        <h1 className="text-lg font-semibold text-gray-800">我的</h1>
+      </div>
+      <BodyProfileForm />
+    </div>
   )
 }
