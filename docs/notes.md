@@ -251,3 +251,11 @@ interface VisionAdapter {
 - 上线复核：浏览器打开生产地址，天气卡片（城市、温度、晴雨、风速、湿度、降水）与穿搭建议卡片（上装 / 下装 / 外套 / 尺码提示）均正常渲染；manifest、SW、192/512 图标、404 回退均返回 200。
 - 注意：账号邮箱需在收到的验证邮件里点链接确认；未验证前托管方可能暂停域名，验证后保持长期可访问。
 - 手机安装：安卓 Chrome 菜单 → 添加到主屏幕 / 安装应用；iOS Safari 分享 → 添加到主屏幕。PWA 安装入口只在 HTTPS（或 localhost）下出现。
+
+## 16. 自动部署（GitHub Actions → Surge）
+
+- Surge 平台本身不接 Git webhook，自动发布由仓库内流水线完成：`.github/workflows/deploy-surge.yml`。
+- 触发条件：push 到 `main`（也可在 Actions 页手动 `workflow_dispatch`）。
+- 流程：checkout → Node 20 → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh`。
+- 鉴权：仓库加密 secret `SURGE_TOKEN`（Surge 账号 token，不在代码里出现）。
+- 以后改完代码 push 到 main，线上地址自动更新；无需本地上传。
