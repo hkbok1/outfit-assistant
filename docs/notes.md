@@ -150,3 +150,95 @@ interface VisionAdapter {
 
 - 真实多模态视觉识别与 OCR（适配器接口已留位）。
 - 后端持久化与账号体系；当前数据存浏览器 IndexedDB。
+
+---
+
+# 第四步：首个可发布版本（MVP）—— 天气 + 穿搭推荐
+
+## 10. 范围与策略
+
+首版只保留两个核心功能，打开即用、不需要登录：
+
+1. **天气**：定位城市，展示当前温度、天气状况、风速、湿度、降水。
+2. **穿搭推荐**：根据温度、天气状况、季节给出当天上装 / 下装 / 外套搭配文案；读取本地身体档案里的常穿尺码，附尺码提示。
+
+**其余功能全部隐藏入口，代码与路由保留不删**，后续版本逐步开放：衣物识别、吊牌 OCR、身体档案表单、衣橱列表、合身判断、达人店铺 / 商品 / 订单。
+
+- 底部导航只保留「首页」；`/wardrobe`、`/discover`、`/profile` 路由仍在，只是不暴露入口。
+- 身体档案数据（IndexedDB `me`）继续被推荐模块读取；档案表单页面隐藏，不影响已有数据。
+
+## 11. 天气数据源（免费、无需 key）
+
+- **当前天气**：Open-Meteo
+  `https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m,precipitation&timezone=auto`
+- **城市搜索**：Open-Meteo Geocoding
+  `https://geocoding-api.open-meteo.com/v1/search?name={关键字}&count=5&language=zh&format=json`
+- **定位逆推城市名**：BigDataCloud 免费接口
+  `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude={lat}&longitude={lon}&localityLanguage=zh`
+- 浏览器定位被拒绝 / 接口失败时，回退到默认城市（泉州：24.93, 118.61），页面给出「定位不可用，显示默认城市天气」提示。
+
+### 11.1 WMO weather_code 映射
+
+| 代码 | 状况 | 图标（lucide） |
+| --- | --- | --- |
+| 0 | 晴 | Sun |
+| 1–2 | 多云 | CloudSun |
+| 3 | 阴 | Cloud |
+| 45 / 48 | 雾 | CloudFog |
+| 51–57 / 61–67 / 80–82 | 雨 / 毛毛雨 | CloudRain |
+| 71–77 / 85–86 | 雪 | CloudSnow |
+| 95–99 | 雷暴 | CloudLightning |
+
+## 12. 穿搭推荐规则（`src/lib/outfit-advisor.ts`）
+
+### 12.1 温度分档（体感温度用当前温度近似）
+
+| 温度区间 | 档位 | 上装 | 下装 | 外套 |
+| --- | --- | --- | --- | --- |
+| ≥ 28℃ | 炎热 | 短袖 T 恤 / 薄衬衫 | 短裤 / 薄长裤 | 一般不需要 |
+| 22–27℃ | 暖和 | 短袖 / 薄长袖 | 长裤 / 半身裙 | 薄外套备用 |
+| 15–21℃ | 凉爽 | 长袖 / 薄毛衣 | 长裤 | 风衣 / 薄夹克 |
+| 8–14℃ | 偏凉 | 毛衣 / 厚长袖 | 长裤 | 夹克 / 厚风衣 |
+| 0–7℃ | 冷 | 保暖内衣 + 毛衣 | 厚长裤 | 棉服 / 大衣 |
+| < 0℃ | 严寒 | 保暖内衣 + 厚毛衣 | 加绒长裤 | 羽绒服 / 厚大衣，围巾手套 |
+
+### 12.2 天气状况叠加修正
+
+- 雨：外套选防水面料，提醒带伞；
+- 雪：提醒防滑鞋、保暖分层；
+- 大风：外套选防风款；
+- 晴 + 高温：提醒防晒、透气面料。
+
+### 12.3 季节推导（北半球，按月份）
+
+3–5 月春，6–8 月夏，9–11 月秋，12–2 月冬；用于文案措辞，不改变温度档位。
+
+### 12.4 尺码提示
+
+读取身体档案 `sizes`：
+- 上装用 `TOP`，下装用 `BOTTOM`，外套用 `OUTER`；
+- 有记录：「上装建议 {TOP}，下装建议 {BOTTOM}，外套建议 {OUTER}」；
+- 无记录：提示「尚未填写身体档案，按自己常穿尺码选择即可」，不阻断推荐。
+
+## 13. PWA 打包方案（选型：PWA，不打 APK）
+
+**选择 PWA**，理由：
+
+1. 项目是纯 Web（React + Vite），PWA 直接复用现有构建产物，不需要额外装 Android SDK / JDK / 签名环境；
+2. PWA「添加到主屏幕」后全屏打开、有独立图标，体验接近原生 App；更新随网页发布，无需重装；
+3. Capacitor 打 APK 需要 Android 工具链且要真机/模拟器验证，当前环境不具备；后续若要上架应用商店，可把同一套 PWA 用 Capacitor 套壳打包，页面代码不用重写。
+
+**落地内容**：
+
+- `public/manifest.webmanifest`：名称、short_name、`start_url: /`、`display: standalone`、主题色、192 / 512 PNG 图标。
+- `public/sw.js`：Service Worker，静态资源缓存优先、接口请求走网络；生产环境注册。
+- `index.html`：manifest 链接、theme-color、Apple touch icon、iOS Web App meta。
+- 安装前提：页面必须通过 HTTPS（或 localhost）访问；局域网 http、纯文件打开不能触发安装提示。
+
+## 14. 验收清单（MVP）
+
+- [ ] 首页打开即显示天气卡片 + 穿搭推荐卡片，无需登录、无其他入口。
+- [ ] 可定位城市；定位失败可搜索城市；接口失败有回退城市与错误提示。
+- [ ] 推荐文案随温度 / 天气状况变化；有档案时附尺码提示，无档案不阻断。
+- [ ] 衣橱 / 发现 / 我的入口不可见，但页面路由与源码保留。
+- [ ] `npm run build` 通过；manifest、SW、图标产物在 `dist` 中。

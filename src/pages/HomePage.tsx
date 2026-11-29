@@ -1,12 +1,264 @@
-import { Home } from 'lucide-react'
-import Placeholder from '../components/Placeholder'
+import { useCallback, useEffect, useState } from 'react'
+import type { ComponentType, FormEvent } from 'react'
+import {
+  Cloud,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
+  CloudSnow,
+  CloudSun,
+  Droplets,
+  Jacket,
+  Layers,
+  MapPin,
+  RefreshCw,
+  Search,
+  Shirt,
+  Sun,
+  Umbrella,
+  Wind,
+} from 'lucide-react'
+import {
+  DEFAULT_COORD,
+  fetchWeather,
+  locateCurrentPosition,
+  searchCities,
+} from '../lib/weather'
+import type { CityOption, WeatherCondition, WeatherInfo } from '../lib/weather'
+import { adviseOutfit } from '../lib/outfit-advisor'
+import { getProfile } from '../lib/profile-store'
+import type { BodyProfile } from '../types/models'
+
+type Icon = ComponentType<{ size?: number | string; className?: string }>
+
+const CONDITION_ICON: Record<WeatherCondition, Icon> = {
+  CLEAR: Sun,
+  CLOUDY: CloudSun,
+  OVERCAST: Cloud,
+  FOG: CloudFog,
+  RAIN: CloudRain,
+  SNOW: CloudSnow,
+  STORM: CloudLightning,
+}
+
+type Status = 'loading' | 'ready' | 'error'
 
 export default function HomePage() {
+  const [status, setStatus] = useState<Status>('loading')
+  const [weather, setWeather] = useState<WeatherInfo | null>(null)
+  const [profile, setProfile] = useState<BodyProfile | null>(null)
+  const [fallbackNote, setFallbackNote] = useState('')
+  const [errorMsg, setErrorMsg] = useState('')
+  const [keyword, setKeyword] = useState('')
+  const [results, setResults] = useState<CityOption[]>([])
+  const [showResults, setShowResults] = useState(false)
+
+  const loadByCoords = useCallback(async (lat: number, lon: number, city?: string) => {
+    const w = await fetchWeather(lat, lon, city)
+    setWeather(w)
+  }, [])
+
+  const init = useCallback(async () => {
+    setStatus('loading')
+    setErrorMsg('')
+    setFallbackNote('')
+    try {
+      const pos = await locateCurrentPosition()
+      await loadByCoords(pos.latitude, pos.longitude)
+    } catch {
+      setFallbackNote('定位不可用，已显示默认城市天气')
+      try {
+        await loadByCoords(DEFAULT_COORD.latitude, DEFAULT_COORD.longitude, DEFAULT_COORD.city)
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : '天气加载失败')
+        setStatus('error')
+        return
+      }
+    }
+    const p = await getProfile().catch(() => null)
+    setProfile(p)
+    setStatus('ready')
+  }, [loadByCoords])
+
+  useEffect(() => {
+    void init()
+  }, [init])
+
+  async function handleSearch(event: FormEvent) {
+    event.preventDefault()
+    const list = await searchCities(keyword)
+    setResults(list)
+    setShowResults(true)
+  }
+
+  async function pickCity(city: CityOption) {
+    setShowResults(false)
+    setKeyword('')
+    setResults([])
+    setFallbackNote('')
+    setStatus('loading')
+    try {
+      await loadByCoords(city.latitude, city.longitude, city.name)
+      setStatus('ready')
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : '天气加载失败')
+      setStatus('error')
+    }
+  }
+
+  const advice = weather ? adviseOutfit(weather, profile) : null
+  const ConditionIcon = weather ? CONDITION_ICON[weather.condition] : Sun
+
   return (
-    <Placeholder
-      title="首页"
-      description="占位页面：后续接入天气预报与穿衣搭配提醒。"
-      icon={Home}
-    />
+    <div className="space-y-4 px-4 py-4">
+      <header className="flex items-center justify-between">
+        <div>
+          <h1 className="text-lg font-semibold text-gray-800">穿搭助手</h1>
+          <p className="text-xs text-gray-400">今天穿什么，看天气就知道</p>
+        </div>
+        <button
+          onClick={() => void init()}
+          aria-label="刷新天气"
+          className="rounded-full border border-gray-200 p-2 text-gray-500 hover:text-indigo-600"
+        >
+          <RefreshCw size={18} />
+        </button>
+      </header>
+
+      {status === 'loading' && (
+        <div className="rounded-2xl border border-gray-100 bg-white p-8 text-center text-sm text-gray-400">
+          正在获取天气…
+        </div>
+      )}
+
+      {status === 'error' && (
+        <div className="rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-500">
+          {errorMsg || '天气加载失败，请稍后重试'}
+          <button onClick={() => void init()} className="ml-2 underline">
+            重试
+          </button>
+        </div>
+      )}
+
+      {status === 'ready' && weather && advice && (
+        <>
+          {/* 天气卡片 */}
+          <section className="rounded-2xl bg-gradient-to-br from-indigo-500 to-sky-500 p-5 text-white shadow-sm">
+            <div className="flex items-center gap-1.5 text-sm opacity-90">
+              <MapPin size={15} />
+              <span>{weather.city}</span>
+              {fallbackNote && <span className="text-xs opacity-75">（{fallbackNote}）</span>}
+            </div>
+
+            <div className="mt-3 flex items-center justify-between">
+              <div className="flex items-end gap-2">
+                <span className="text-5xl font-semibold">{weather.temperature}℃</span>
+                <span className="pb-1 text-sm opacity-90">{weather.conditionLabel}</span>
+              </div>
+              <ConditionIcon size={44} className="opacity-90" />
+            </div>
+
+            <div className="mt-4 flex gap-4 text-xs opacity-90">
+              <span className="inline-flex items-center gap-1">
+                <Wind size={14} /> 风速 {weather.windSpeed} km/h
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Droplets size={14} /> 湿度 {weather.humidity}%
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Umbrella size={14} /> 降水 {weather.precipitation} mm
+              </span>
+            </div>
+
+            <form onSubmit={handleSearch} className="relative mt-4">
+              <div className="flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2">
+                <Search size={15} className="opacity-80" />
+                <input
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  placeholder="搜索其他城市"
+                  className="w-full bg-transparent text-sm text-white placeholder:text-white/60 outline-none"
+                />
+              </div>
+              {showResults && (
+                <div className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-xl bg-white text-gray-700 shadow-lg">
+                  {results.length === 0 && (
+                    <p className="px-3 py-2.5 text-xs text-gray-400">未找到相关城市</p>
+                  )}
+                  {results.map((city) => (
+                    <button
+                      key={city.id}
+                      onClick={() => void pickCity(city)}
+                      className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-gray-50"
+                    >
+                      <MapPin size={14} className="text-gray-400" />
+                      <span>{city.name}</span>
+                      <span className="text-xs text-gray-400">
+                        {[city.admin1, city.country].filter(Boolean).join(' · ')}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </form>
+          </section>
+
+          {/* 穿搭推荐卡片 */}
+          <section className="space-y-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+            <div>
+              <h2 className="text-sm font-semibold text-gray-800">今日穿搭建议</h2>
+              <p className="mt-0.5 text-xs text-gray-400">
+                {advice.season} · {advice.summary}
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 rounded-lg bg-indigo-50 p-1.5 text-indigo-500">
+                  <Shirt size={17} />
+                </span>
+                <div>
+                  <p className="text-xs text-gray-400">上装</p>
+                  <p className="text-sm text-gray-700">{advice.top}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 rounded-lg bg-sky-50 p-1.5 text-sky-500">
+                  <Layers size={17} />
+                </span>
+                <div>
+                  <p className="text-xs text-gray-400">下装</p>
+                  <p className="text-sm text-gray-700">{advice.bottom}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 rounded-lg bg-amber-50 p-1.5 text-amber-500">
+                  <Jacket size={17} />
+                </span>
+                <div>
+                  <p className="text-xs text-gray-400">外套</p>
+                  <p className="text-sm text-gray-700">{advice.outer}</p>
+                </div>
+              </div>
+            </div>
+
+            {advice.tips.length > 0 && (
+              <ul className="space-y-1.5 rounded-xl bg-gray-50 p-3">
+                {advice.tips.map((tip) => (
+                  <li key={tip} className="flex items-start gap-2 text-xs text-gray-600">
+                    <Umbrella size={13} className="mt-0.5 shrink-0 text-gray-400" />
+                    {tip}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <p className="rounded-xl bg-indigo-50/60 px-3 py-2.5 text-xs text-indigo-700">
+              尺码提示：{advice.sizeHint}
+            </p>
+          </section>
+        </>
+      )}
+    </div>
   )
 }
