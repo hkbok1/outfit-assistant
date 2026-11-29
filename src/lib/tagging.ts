@@ -1,0 +1,160 @@
+import type { ClothCategory, Season } from '../types/models'
+
+// ---------- 选项字典（与 models.ts 联合类型对应） ----------
+
+export interface CategoryOption {
+  value: ClothCategory
+  label: string
+}
+
+export interface SeasonOption {
+  value: Season
+  label: string
+}
+
+export interface ColorOption {
+  value: string
+  label: string
+  dot: string
+}
+
+export const CATEGORY_OPTIONS: CategoryOption[] = [
+  { value: 'TOP', label: '上装' },
+  { value: 'BOTTOM', label: '下装' },
+  { value: 'OUTER', label: '外套' },
+  { value: 'DRESS', label: '连衣裙' },
+  { value: 'SHOES', label: '鞋履' },
+  { value: 'ACCESSORY', label: '配饰' },
+  { value: 'OTHER', label: '其他' },
+]
+
+export const SEASON_OPTIONS: SeasonOption[] = [
+  { value: 'ALL', label: '通用' },
+  { value: 'SPRING', label: '春' },
+  { value: 'SUMMER', label: '夏' },
+  { value: 'AUTUMN', label: '秋' },
+  { value: 'WINTER', label: '冬' },
+]
+
+export const COLOR_OPTIONS: ColorOption[] = [
+  { value: 'BLACK', label: '黑', dot: '#1f2937' },
+  { value: 'WHITE', label: '白', dot: '#ffffff' },
+  { value: 'GRAY', label: '灰', dot: '#9ca3af' },
+  { value: 'BEIGE', label: '米/杏', dot: '#e7d8c4' },
+  { value: 'BROWN', label: '棕', dot: '#8b5e3c' },
+  { value: 'RED', label: '红', dot: '#ef4444' },
+  { value: 'PINK', label: '粉', dot: '#f9a8c4' },
+  { value: 'ORANGE', label: '橙', dot: '#f97316' },
+  { value: 'YELLOW', label: '黄', dot: '#facc15' },
+  { value: 'GREEN', label: '绿', dot: '#22c55e' },
+  { value: 'BLUE', label: '蓝', dot: '#3b82f6' },
+  { value: 'PURPLE', label: '紫', dot: '#a855f7' },
+  { value: 'KHAKI', label: '卡其', dot: '#b8a878' },
+  { value: 'PRINT', label: '印花/杂色', dot: '#d9d9d9' },
+  { value: 'OTHER', label: '其他', dot: '#cccccc' },
+]
+
+export function categoryLabel(value: ClothCategory): string {
+  return CATEGORY_OPTIONS.find((o) => o.value === value)?.label ?? value
+}
+
+export function seasonLabel(value: Season): string {
+  return SEASON_OPTIONS.find((o) => o.value === value)?.label ?? value
+}
+
+export function colorLabel(value: string): string {
+  return COLOR_OPTIONS.find((o) => o.value === value)?.label ?? value
+}
+
+export function colorDot(value: string): string {
+  return COLOR_OPTIONS.find((o) => o.value === value)?.dot ?? '#cccccc'
+}
+
+// ---------- 识别结果 ----------
+
+export interface RecognizeResult {
+  name: string
+  category: ClothCategory
+  color: string
+  season: Season
+  source: 'rule' | 'ai'
+}
+
+// ---------- 简单规则匹配（当前生效） ----------
+
+const CATEGORY_RULES: Array<[ClothCategory, string[]]> = [
+  ['OUTER', ['外套', '大衣', '风衣', '夹克', '棉服', '羽绒', '皮衣']],
+  ['SHOES', ['鞋', '靴', '拖鞋', '凉鞋', '帆布鞋']],
+  ['ACCESSORY', ['包', '帽', '围巾', '丝巾', '项链', '腰带', '手套', '墨镜', '眼镜', '袜']],
+  ['DRESS', ['连衣裙']],
+  ['BOTTOM', ['半身裙', '短裙', '裙', '裤', '牛仔', '短裤', '长裤']],
+  ['TOP', ['t恤', 'tee', '衬衫', '衬衣', '卫衣', '毛衣', '针织', '背心', '吊带', 'polo', '上衣', '长袖', '短袖', '开衫']],
+]
+
+const COLOR_RULES: Array<[string, string[]]> = [
+  ['BLACK', ['黑', 'black']],
+  ['WHITE', ['白', 'white']],
+  ['GRAY', ['灰', 'gray', 'grey']],
+  ['BEIGE', ['米', '杏', 'beige', 'cream']],
+  ['BROWN', ['棕', '咖', 'brown']],
+  ['RED', ['红', 'red']],
+  ['PINK', ['粉', 'pink']],
+  ['ORANGE', ['橙', 'orange']],
+  ['YELLOW', ['黄', 'yellow']],
+  ['GREEN', ['绿', 'green']],
+  ['BLUE', ['蓝', 'blue']],
+  ['PURPLE', ['紫', 'purple']],
+  ['KHAKI', ['卡其', 'khaki']],
+  ['PRINT', ['印花', '碎花', '格子', '条纹']],
+]
+
+const SEASON_RULES: Array<[Season, string[]]> = [
+  ['SUMMER', ['夏', '短袖', '背心', '吊带', '凉鞋', '拖鞋', '短裙']],
+  ['WINTER', ['冬', '羽绒', '棉服', '毛衣', '大衣', '靴', '围巾', '保暖']],
+  ['SPRING', ['春', '风衣', '长袖']],
+  ['AUTUMN', ['秋', '针织', '开衫', '卫衣']],
+]
+
+function matchRule<T extends string>(rules: Array<[T, string[]]>, text: string, fallback: T): T {
+  for (const [value, keywords] of rules) {
+    if (keywords.some((k) => text.includes(k))) return value
+  }
+  return fallback
+}
+
+function baseName(file: File): string {
+  const decoded = decodeURIComponent(file.name)
+  return decoded.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || '未命名衣物'
+}
+
+/** 本地规则匹配：依据文件名关键词推断品类 / 颜色 / 季节 */
+export function ruleRecognize(file: File): RecognizeResult {
+  const name = baseName(file)
+  const text = name.toLowerCase()
+  return {
+    name,
+    category: matchRule(CATEGORY_RULES, text, 'OTHER'),
+    color: matchRule(COLOR_RULES, text, 'OTHER'),
+    season: matchRule(SEASON_RULES, text, 'ALL'),
+    source: 'rule',
+  }
+}
+
+// ---------- AI 识别接口（预留，尚未接入） ----------
+
+/**
+ * 预留 AI 视觉识别接口。后续接入方式示例：
+ * 1. 前端把图片 File 上传到后端；
+ * 2. 后端调用视觉模型，返回品类 / 颜色 / 季节 / 名称；
+ * 3. 这里把返回结果组装成 RecognizeResult。
+ *
+ * 目前直接抛出未接入提示，界面仍走规则匹配。
+ */
+export async function aiRecognize(_file: File): Promise<RecognizeResult> {
+  throw new Error('AI 识别接口尚未接入，当前使用本地规则匹配')
+}
+
+/** 统一识别入口：规则匹配先行；AI 接口接入后可改为优先调用 aiRecognize。 */
+export async function recognizeClothing(file: File): Promise<RecognizeResult> {
+  return ruleRecognize(file)
+}

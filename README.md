@@ -21,10 +21,17 @@ scripts/
 src/
 ├── components/
 │   ├── BottomNav.tsx    # 底部 Tab 导航：首页 / 衣橱 / 发现 / 我的
-│   └── Placeholder.tsx  # 通用占位页
+│   ├── Placeholder.tsx  # 通用占位页
+│   └── wardrobe/        # 衣橱模块组件
+│       ├── FilterBar.tsx    # 品类 / 颜色 / 季节筛选栏
+│       ├── ClothCard.tsx    # 衣物卡片
+│       └── ClothForm.tsx    # 上传衣物表单
+├── lib/
+│   ├── tagging.ts         # 规则打标签 + AI 识别接口预留
+│   └── wardrobe-store.ts  # 衣橱数据本地存储（IndexedDB）
 ├── pages/
 │   ├── HomePage.tsx     # 首页（占位）
-│   ├── WardrobePage.tsx # 衣橱（占位）
+│   ├── WardrobePage.tsx # 衣橱：上传 / 展示 / 筛选
 │   ├── DiscoverPage.tsx # 发现（占位）
 │   └── ProfilePage.tsx  # 我的（占位）
 ├── types/
@@ -54,6 +61,12 @@ npm run db:studio   # 打开 Prisma Studio 可视化查看数据
 | 衣橱  | `/wardrobe`  | WardrobePage |
 | 发现  | `/discover`  | DiscoverPage |
 | 我的  | `/profile`   | ProfilePage  |
+
+## 衣橱模块
+
+- **上传衣物**：选择照片，填写名称、品类、颜色、季节（备注可选）；图片暂存浏览器 IndexedDB，后续接后端时只需替换 `src/lib/wardrobe-store.ts`。
+- **自动打标签**：当前按文件名关键词做简单规则匹配（`src/lib/tagging.ts`）；`aiRecognize` 是预留的 AI 视觉识别接口，尚未接入。
+- **列表与筛选**：卡片展示照片与标签，支持按品类、颜色、季节筛选，可删除单件衣物。
 
 ## 数据模型
 
