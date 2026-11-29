@@ -1,0 +1,123 @@
+# 项目状态清单 —— 穿搭助手（Outfit Assistant）
+
+> **用途**：对话上下文被压缩/超限后，先读本文件即可恢复全部状态。配套设计细节见 `docs/notes.md`。
+> 最后更新：2026-11-29（提交 `03e50d8`）。
+
+## 0. 一句话状态
+
+MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推荐卡片；衣橱/发现/我的模块**源码与路由保留、入口隐藏**；push 到 `main` 由 GitHub Actions 自动构建发布到 Surge。
+
+## 1. 关键路径与本地环境
+
+| 项 | 值 |
+| --- | --- |
+| 主项目目录 | `C:\Users\22624\Doubao\chats\2026-11-29\new-chat` |
+| 仓库目录 | `...\new-chat\outfit-assistant` |
+| 源码交付包 | `...\new-chat\outfit-assistant.zip`（排除 node_modules/.git/dist/*.db） |
+| 部署凭证说明 | `...\new-chat\surge部署信息.txt`（含 Surge 账号/密码/Token，**不入库**） |
+| Git 可执行文件 | `C:\Program Files\Git\cmd\git.exe`（不在默认 PATH，调用要写全路径） |
+| 系统 Node | `C:\Program Files\nodejs\node.exe` v26.13.1，`npm.cmd` 11.20.0 |
+| 沙箱 Node | 另一套 runtime（自带 npx），与系统 Node 独立 |
+| 常用命令 | `npm run dev`（本地开发）、`npm run build`（tsc + vite + `scripts/fallback.mjs` 生成 404.html）、`npm run preview` |
+
+## 2. 仓库与部署
+
+| 项 | 值 |
+| --- | --- |
+| 远端 | `https://github.com/hkbok1/outfit-assistant.git`（**私有**） |
+| 分支 | `main`；当前 HEAD `03e50d8` |
+| 线上地址 | **https://hkb-outfit.surge.sh** （HTTPS，Surge 免费静态托管，全球 CDN） |
+| 自动部署 | `.github/workflows/deploy-surge.yml`：push `main` 或手动 `workflow_dispatch` → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh` |
+| 流水线鉴权 | 仓库加密 secret `SURGE_TOKEN`（已写入；不在代码里出现） |
+| 手动备用 | 见 `surge部署信息.txt`：本地 build 后用 `SURGE_TOKEN` 环境变量 `npx surge ./dist hkb-outfit.surge.sh` |
+| 托管账号 | 邮箱 `2262493292@qq.com`；密码/Token 见 `surge部署信息.txt` |
+
+### SPA 回退（三套并存）
+
+- Surge：构建末尾 `dist/404.html`（复制自 index.html，`scripts/fallback.mjs`）。
+- Netlify：`public/_redirects`（`/* /index.html 200`）。
+- Vercel：`vercel.json`（rewrites `/(.*)` → `/index.html`）。
+
+## 3. 功能现状
+
+### 3.1 已上线（首页可见）
+
+| 模块 | 状态 | 关键文件 |
+| --- | --- | --- |
+| 天气卡片 | 已完成：定位城市；定位失败回退默认泉州（24.93,118.61）；可搜索其他城市；展示温度/晴雨/风速/湿度/降水 | `src/lib/weather.ts`、`src/pages/HomePage.tsx` |
+| 穿搭推荐 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
+| PWA 可安装 | 已完成：manifest、Service Worker、192/512/maskable 图标、iOS meta；生产环境注册 SW | `public/manifest.webmanifest`、`public/sw.js`、`public/icons/`、`index.html`、`src/main.tsx` |
+| 底部导航 | 仅保留「首页」Tab | `src/components/BottomNav.tsx` |
+
+### 3.2 源码与路由保留、入口隐藏（后续开放）
+
+| 模块 | 路由 | 关键文件 |
+| --- | --- | --- |
+| 衣橱（上传/展示/筛选） | `/wardrobe` | `src/pages/WardrobePage.tsx`、`src/components/wardrobe/*`、`src/lib/wardrobe-store.ts`、`src/lib/tagging.ts` |
+| 发现（达人/店铺位） | `/discover` | `src/pages/DiscoverPage.tsx` |
+| 我的（身体档案/合身判断） | `/profile` | `src/pages/ProfilePage.tsx`、`src/components/profile/BodyProfileForm.tsx`、`src/lib/fit.ts`、`src/lib/profile-store.ts` |
+| 识别/OCR 适配器 | 本地规则适配器，接口预留可换多模态模型 | `src/lib/vision.ts` |
+| 数据模型 | Prisma + SQLite 7 张表；运行时原型实际用 IndexedDB，`dev.db` 不入库 | `prisma/schema.prisma`、`src/types/models.ts`、`src/lib/db.ts` |
+
+### 3.3 尚未实现（产品长期规则，MVP 不做）
+
+- 衣服上传后的**模拟上身/试穿效果图**；达人入驻卖衣服；站内直接购买（类得物，不跳外链）；商品需有实物图；用户上传照片展示上身效果。这些在项目长期规则里，后续迭代再开放对应入口。
+
+## 4. 技术要点
+
+- 栈：React 19 + Vite 8 + TypeScript + Tailwind CSS 4 + react-router-dom 7 + lucide-react。
+- 本地存储：IndexedDB（衣橱、身体档案，单条档案 key=`me`）；Prisma 仅作模型与类型参考。
+- 外部接口（**均无需 API key**）：
+  - 当前天气：`https://api.open-meteo.com/v1/forecast`（参数 current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m,precipitation）
+  - 城市搜索：`https://geocoding-api.open-meteo.com/v1/search`
+  - 逆地理编码：`https://api.bigdatacloud.net/data/reverse-geocode-client`
+- 推荐规则：温度分 6 档，叠加雨/雪/风/晴天气修正；尺码读身体档案，缺失则提示按常穿尺码选。
+- 构建产物在 `dist/`；`dist/`、`node_modules/`、`*.db*` 均被 `.gitignore` 排除。
+
+## 5. 验收记录（2026-11-29）
+
+- [x] 浏览器打开生产地址：天气卡片（泉州 21°C 晴，风速/湿度/降水）与穿搭建议卡片正常渲染。
+- [x] 线上 `/`、JS/CSS、manifest、SW、192/512 图标、`404.html` 全部 200；manifest 名称「穿搭助手」，start_url `/`。
+- [x] 流水线首次运行 **success**：Checkout / Setup Node / `npm ci` / Build / Publish to Surge 全绿（run `46240280345`）。
+- [x] 本地与远端 HEAD 一致（`03e50d8`），工作区干净。
+- [x] 天气接口实测返回数据（20.1°C，晴，code=0）；地理编码与逆地理接口 200。
+
+## 6. 待办与后续路线
+
+### 必须处理
+
+- [ ] 查收 QQ 邮箱 Surge 验证邮件（含垃圾/广告文件夹），点确认链接；**未验证前托管方可能暂停域名**。
+
+### 后续产品迭代（按项目长期规则）
+
+- 重新开放衣橱/发现/我的入口；接入真实多模态识别与试穿；达人店铺与商品上架；站内购买闭环；商品实物图与用户上身照展示。
+- 身体档案与衣橱数据目前只存在本机浏览器 IndexedDB，跨设备不同步；需要时再做账号体系与云端存储。
+
+### 可选工程项
+
+- 若嫌 Surge 受限，可迁移到 Vercel / Netlify / Cloudflare Pages（需要网页 OAuth 授权 GitHub；当前仓库私有，GitHub Pages 免费版不可用）。
+- 现有 PAT 只有 `repo` scope，**不能改 `.github/workflows/`**；流水线文件只能由网页提交或带 `workflow` scope 的令牌推送。
+
+## 7. 已知坑与网络注意事项
+
+- `github.com` 网页/OAuth 通道在本机间歇被 reset/超时；`api.github.com` 稳定；`git push` 失败要多次重试（通常第 2~4 次成功）。
+- 仓库内已有一条旧 classic PAT（仅 `repo`），存于 Windows 凭据管理器；Token 明文记录在 `surge部署信息.txt` 之外的本地文件，**不要提交进 Git**。
+- `api.open-meteo.com` 预报接口偶发单次超时，重试即可；逆地理/地理编码子域通常正常。
+- 打包源码时必须排除 `node_modules`、`.git`、`dist`、`*.db*`。
+- 本机两套 Node：构建/推送用系统 Node 路径；不要混用沙箱 npx 的全局安装。
+
+## 8. 交付物清单
+
+| 文件/链接 | 说明 |
+| --- | --- |
+| https://hkb-outfit.surge.sh | 线上 PWA 地址（安卓 Chrome 菜单→添加到主屏幕；iOS Safari 分享→添加到主屏幕） |
+| `outfit-assistant.zip` | 最新源码包（含 Actions 流水线，不含依赖/产物/数据库） |
+| `surge部署信息.txt` | Surge 账号、Token、自动/手动部署说明 |
+| `docs/notes.md` | 设计方案、数据模型、MVP 范围、PWA 选型与部署记录 |
+| `PROJECT-STATUS.md` | 本文件，项目状态速查 |
+
+## 9. 用户个人档案（存在浏览器 IndexedDB，不随仓库同步）
+
+- 22 岁，泉州；身高 176 cm，体重 74 kg；上装常穿 M；头偏大、肩窄、55 分身材（选购服饰时参考）。
+- 邮箱：`2262493292@qq.com`。
+- 偏好：步骤化、可直接执行；排斥厂商宣传/带货话术；学习与答疑要保姆级拆解、结论精简。
