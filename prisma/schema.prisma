@@ -1,0 +1,153 @@
+// 穿搭助手 —— 数据模型（SQLite 本地库）
+// 表清单：User 用户 / ClothItem 衣物 / Outfit 搭配方案 /
+//         CreatorShop 达人店铺 / Product 商品 / Order 订单 / OrderItem 订单明细
+// 说明：SQLite 不支持 enum，状态类字段统一用 String，取值见 src/types/models.ts 中的联合类型。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+/// 用户：普通用户 / 入驻达人 / 管理员
+model User {
+  id            String   @id @default(cuid())
+  /// USER | CREATOR | ADMIN
+  role          String   @default("USER")
+  username      String   @unique
+  email         String?  @unique
+  passwordHash  String?
+  nickname      String?
+  avatarUrl     String?
+  bio           String?
+  /// 身材信息，供穿衣推荐使用
+  gender        String?
+  heightCm      Int?
+  weightKg      Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  clothes       ClothItem[]
+  outfits       Outfit[]
+  orders        Order[]
+  shop          CreatorShop?
+}
+
+/// 衣橱里的单件衣物（用户上传实物照片）
+model ClothItem {
+  id        String       @id @default(cuid())
+  ownerId   String
+  owner     User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// TOP | BOTTOM | OUTER | DRESS | SHOES | ACCESSORY | OTHER
+  category  String       @default("OTHER")
+  /// SPRING | SUMMER | AUTUMN | WINTER | ALL
+  season    String       @default("ALL")
+  name      String
+  brand     String?
+  color     String?
+  size      String?
+  material  String?
+  imageUrl  String?      // 实物照片
+  note      String?
+  wornCount Int          @default(0)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  outfits   Outfit[]
+}
+
+/// 搭配方案：一套穿搭由多件衣物组成（多对多）
+model Outfit {
+  id         String     @id @default(cuid())
+  ownerId    String
+  owner      User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title      String
+  /// DAILY | WORK | DATE | SPORT | PARTY | OTHER
+  occasion   String     @default("DAILY")
+  /// 天气标签，配合天气预报 + 穿衣提醒
+  weatherTag String?
+  coverUrl   String?      // 模拟上身效果图
+  note       String?
+  isLiked    Boolean    @default(false)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  clothes    ClothItem[]
+}
+
+/// 达人店铺：一个达人对应一家店铺
+model CreatorShop {
+  id          String    @id @default(cuid())
+  ownerId     String    @unique
+  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  logoUrl     String?
+  followers   Int       @default(0)
+  verified    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  products    Product[]
+}
+
+/// 店铺在售商品（站内直接购买）
+model Product {
+  id            String     @id @default(cuid())
+  shopId        String
+  shop          CreatorShop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  title         String
+  description   String?
+  imageUrl      String?
+  /// 多图画廊，JSON 数组字符串，例如 ["a.jpg", "b.jpg"]
+  gallery       String?
+  category      String?
+  /// 价格，单位：分（避免浮点误差）
+  priceCents    Int
+  stock         Int        @default(0)
+  /// ON_SALE | SOLD_OUT | OFF_SHELF
+  status        String     @default("ON_SALE")
+  salesCount    Int        @default(0)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  orderItems    OrderItem[]
+}
+
+/// 订单：买家下单主表
+model Order {
+  id            String     @id @default(cuid())
+  orderNo       String     @unique
+  buyerId       String
+  buyer         User       @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  /// PENDING | PAID | SHIPPED | DELIVERED | CANCELLED
+  status        String     @default("PENDING")
+  /// 订单总额，单位：分
+  totalCents    Int
+  receiverName  String?
+  receiverPhone String?
+  address       String?
+  remark        String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  items         OrderItem[]
+}
+
+/// 订单明细：下单时锁定商品标题/图片/单价快照
+model OrderItem {
+  id              String   @id @default(cuid())
+  orderId         String
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId       String?
+  product         Product? @relation(fields: [productId], references: [id])
+  productTitle    String
+  productImage    String?
+  /// 成交单价，单位：分
+  unitPriceCents  Int
+  quantity        Int      @default(1)
+  createdAt       DateTime @default(now())
+}
