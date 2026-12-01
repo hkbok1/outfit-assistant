@@ -1,7 +1,7 @@
 # 项目状态清单 —— 穿搭助手（Outfit Assistant）
 
 > **用途**：对话上下文被压缩/超限后，先读本文件即可恢复全部状态。配套设计细节见 `docs/notes.md`。
-> 最后更新：2026-11-29（提交 `03e50d8`）。
+> 最后更新：2026-12-01（提交 `aa0d117`）。
 
 ## 0. 一句话状态
 
@@ -11,8 +11,9 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 
 | 项 | 值 |
 | --- | --- |
-| 主项目目录 | `C:\Users\22624\Doubao\chats\2026-11-29\new-chat` |
-| 仓库目录 | `...\new-chat\outfit-assistant` |
+| 主项目目录（Windows 本机） | `C:\Users\22624\Doubao\chats\2026-11-29\new-chat` |
+| 仓库目录（Windows 本机） | `...\new-chat\outfit-assistant` |
+| 云主机副本（vm, Linux） | `/home/user/Doubao/chats/38457376741913346/outfit-assistant`（2026-12-01 从 main 克隆，Node 22，已 `npm ci` + 构建通过） |
 | 源码交付包 | `...\new-chat\outfit-assistant.zip`（排除 node_modules/.git/dist/*.db） |
 | 部署凭证说明 | `...\new-chat\surge部署信息.txt`（含 Surge 账号/密码/Token，**不入库**） |
 | Git 可执行文件 | `C:\Program Files\Git\cmd\git.exe`（不在默认 PATH，调用要写全路径） |
@@ -25,7 +26,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 | 项 | 值 |
 | --- | --- |
 | 远端 | `https://github.com/hkbok1/outfit-assistant.git`（**私有**） |
-| 分支 | `main`；当前 HEAD `03e50d8` |
+| 分支 | `main`；当前 HEAD `aa0d117` |
 | 线上地址 | **https://hkb-outfit.surge.sh** （HTTPS，Surge 免费静态托管，全球 CDN） |
 | 自动部署 | `.github/workflows/deploy-surge.yml`：push `main` 或手动 `workflow_dispatch` → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh` |
 | 流水线鉴权 | 仓库加密 secret `SURGE_TOKEN`（已写入；不在代码里出现） |
@@ -81,6 +82,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 - [x] 流水线首次运行 **success**：Checkout / Setup Node / `npm ci` / Build / Publish to Surge 全绿（run `46240280345`）。
 - [x] 本地与远端 HEAD 一致（`03e50d8`），工作区干净。
 - [x] 天气接口实测返回数据（20.1°C，晴，code=0）；地理编码与逆地理接口 200。
+- [x] 2026-12-01 云主机重新克隆 main，`npm ci` + `npm run build` 通过；产物 JS 哈希与线上一致。
 
 ## 6. 待办与后续路线
 
