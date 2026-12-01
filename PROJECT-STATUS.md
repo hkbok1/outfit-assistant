@@ -1,7 +1,7 @@
 # 项目状态清单 —— 穿搭助手（Outfit Assistant）
 
 > **用途**：对话上下文被压缩/超限后，先读本文件即可恢复全部状态。配套设计细节见 `docs/notes.md`。
-> 最后更新：2026-12-01（第九步：天气主源换和风天气国内直连，Open-Meteo / wttr.in 保留兜底；远端 HEAD 见第 5 节验收记录）。
+> 最后更新：2026-12-01（第十一步：规则引擎穿搭推荐模块，3 套方案 + 缺品 mock 推荐 + 换一批；远端 HEAD 见第 5 节验收记录）。
 
 ## 0. 一句话状态
 
@@ -26,7 +26,7 @@
 | 项 | 值 |
 | --- | --- |
 | 远端 | `https://github.com/hkbok1/outfit-assistant.git`（**私有**） |
-| 分支 | `main`；远端 HEAD `87dcd21` |
+| 分支 | `main`；远端 HEAD `195236d` |
 | 线上地址 | **https://hkb-outfit.surge.sh** （HTTPS，Surge 免费静态托管，全球 CDN） |
 | 自动部署 | `.github/workflows/deploy-surge.yml`：push `main` 或手动 `workflow_dispatch` → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh` |
 | 流水线鉴权 | 仓库加密 secret `SURGE_TOKEN`（已写入；不在代码里出现） |
@@ -46,7 +46,8 @@
 | 模块 | 状态 | 关键文件 |
 | --- | --- | --- |
 | 天气卡片 | 已完成：定位城市；定位失败回退默认泉州（24.93,118.61）；可搜索其他城市；展示温度/晴雨/风速/湿度/降水。多源：主 和风天气（国内直连，专属 Host + key；实时 now 优先，退 3d 首日近似）→ 备用 Open-Meteo → 备用 wttr.in；每源 8 秒超时、重试 1 次，失败自动切下一个源；全部在线源都败才读 localStorage 缓存，无缓存显示「天气获取失败，请检查网络」。城市搜索：离线库优先（中文瞬时命中），在线兜底，300ms 防抖 + loading + 结果/无结果/失败文案。第八步加固：整条链路 15s 全局硬超时总闸（到点 abort 强制降级）；控制器按批次隔离；定位移出首屏主链路后台补刷；init/pickCity try/finally 收敛终态；定位与档案读取带兜底超时；防重入守卫；全链路 `[weather]` 日志 | `src/lib/weather.ts`、`src/lib/cities-cn.json`、`src/pages/HomePage.tsx`、`src/lib/profile-store.ts` |
-| 穿搭推荐 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
+| 穿搭建议文案 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
+| 搭配方案推荐 | 已完成（第十一步）：独立规则引擎按气温六档 + 天气状况 + 风格标签，结合衣橱衣物生成 3 套方案（日常休闲/通勤利落/运动户外），每套附理由；衣橱缺品用 mock 商品兜底并可进详情占位页；「换一批」换 seed 重排。规则集中在规则引擎，不接真实 AI 接口 | `src/lib/recommend.ts`、`src/components/outfit/OutfitRecommend.tsx`、`src/pages/ProductPage.tsx` |
 | PWA 可安装 | 已完成：manifest、Service Worker、192/512/maskable 图标、iOS meta；生产环境注册 SW | `public/manifest.webmanifest`、`public/sw.js`、`public/icons/`、`index.html`、`src/main.tsx` |
 | 底部导航 | 四 Tab：首页 / 衣橱 / 发现 / 我的（内测已放开全部入口） | `src/components/BottomNav.tsx` |
 
@@ -89,6 +90,7 @@
 - [x] 第八步卡死修复 run `46646707232` success（HEAD `43b24eb`）；本地 build 通过、lint 0 错误；离线桩实测双源失败走缓存降级、挂起场景 15s 总闸强制降级，均不永久 loading；线上 JS `index-CCh7UVpx.js` 200，含总闸日志与超时降级文案。
 - [x] 第九步和风主源接入：run `46653943430` success（HEAD `3c8f298`，deploy 各步骤 Checkout / Setup Node / Install / Build / Publish to Surge 全绿）。**本机验证**：专属 Host 下 now/3d 均 code=200（泉州 18℃ 晴、北京 3℃ 阴、杭州 16℃ 阴）；`npm run build` 通过、lint 0 错误；本地产物 JS `index-_rh_B_8D.js` 含和风 Host / `/v7/weather/now` / `/v7/weather/3d` / KEY，Open-Meteo 与 wttr 兜底保留。**线上验证**：线上 JS `index-_rh_B_8D.js`（与本地哈希一致）200，包内含和风 Host、now/3d 端点、KEY 及 Open-Meteo/wttr 兜底、缓存 key；index.html / CSS / manifest / 404.html 均 200。真机手机网络连通性由用户自行复核。
 - [x] 第十步内测放开入口：run `46658960049` success（HEAD `87dcd21`，deploy 各步骤 Checkout / Setup Node / Install / Build / Publish to Surge 全绿）。**本机验证**：`npm run build` 通过、lint 0 错误；本地产物 JS `index-Cz7QXqna.js` 含四 Tab（首页/衣橱/发现/我的）与 `/wardrobe`、`/discover`、`/profile` 三路由及未开发占位文案。**线上验证**：线上 JS `index-Cz7QXqna.js`（与本地哈希一致）200，包内含四 Tab、三路由与占位说明；index.html / JS / manifest / 404.html 均 200；深链路由 404.html 副本回退（既有 SPA 方案）。真机页面点选由用户自行复核。
+- [x] 第十一步规则引擎穿搭推荐：run `46667440935` success（HEAD `195236d`，deploy 各步骤 Checkout / Setup Node / Install / Build / Publish to Surge 全绿）。**本机验证**：`npm run build` 通过、lint 0 错误（4 条 `set-state-in-effect` 警告，3 条历史 + 1 条新增 ObjectURL 图，沿用既有 `ClothCard` 模式）；本地 preview 实测泉州 18℃ 晴（MILD 档）下三套方案卡片、推荐理由、每套缺品栏、缺品汇总、换一批重排、`/product/mock-...` 详情占位页均正常。**线上验证**：线上 JS `index-COyyBPcZ.js`（与本地哈希一致）200，包内含「今日搭配方案」`/product/`、日常休闲/通勤利落/运动户外三主题、「你衣橱还缺这件」「换一批」；CSS `index-BbuJGvvB.css` / manifest / 404.html 均 200；深链 `/product/...` 走既有 404.html SPA 副本回退。真机点选与天气连通由用户自行复核。
 
 ## 6. 待办与后续路线
 
