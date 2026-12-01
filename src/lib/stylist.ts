@@ -1,0 +1,159 @@
+// AI 造型师：把当前天气、衣橱清单、身体档案、温度档位组装成 prompt，调用大模型给出一段穿搭点评。
+// 当前接入 DeepSeek（deepseek-chat）；Key 从 VITE_AI_API_KEY 环境变量读取，仓库不写死。
+// 失败 / 超时 / 无 Key / 超出限次都在本层收敛为状态，卡片据此降级，绝不阻塞首页其他内容。
+import type { BodyProfile } from '../types/models'
+import type { WeatherInfo } from './weather'
+import type { WardrobeRecord } from './wardrobe-store'
+import { bandInfo, bandOf } from './recommend'
+import { categoryLabel, colorLabel, seasonLabel, styleLabel } from './tagging'
+
+// ---------- 造型师人设与输出约束（系统提示词，独立成文件便于调整） ----------
+
+export const STYLIST_SYSTEM_PROMPT = [
+  '你是一位资深时尚造型师，熟悉法式、韩系、通勤、街头等主流风格，懂得结合身材扬长避短。',
+  '请根据用户提供的天气、衣橱清单与身体档案，给出一段当下可落地的穿搭建议。',
+  '输出要求：',
+  '1. 总长 100~150 字，纯文本，不要 markdown、不要列表符号、不要小标题、不要加粗；',
+  '2. 内容包含三部分：适合当下的风格方向、一件作为点睛的单品、一条需要避开的搭配雷区；',
+  '3. 不要编造具体品牌、店铺名称与价格；',
+  '4. 优先利用用户衣橱里已有的衣物，确有缺项再点明需要补充的品类；',
+  '5. 语气简洁亲切，像朋友给穿搭建议，不要说教。',
+].join('\n')
+
+// ---------- 调用配置 ----------
+
+const API_URL = 'https://api.deepseek.com/chat/completions'
+const MODEL = 'deepseek-chat'
+/** 请求超时：8 秒 */
+const TIMEOUT_MS = 8000
+/** 每会话最多调用次数（内测防刷） */
+const MAX_CALLS = 10
+/** 衣橱清单最多带入的件数，避免 prompt 过长 */
+const MAX_CLOTHES_LISTED = 20
+
+/** 会话内已调用次数；刷新页面后重置 */
+let callCount = 0
+
+export interface StylistInput {
+  weather: WeatherInfo
+  clothes: WardrobeRecord[]
+  profile: BodyProfile | null
+}
+
+export type StylistStatus = 'ok' | 'error' | 'no-key' | 'limit'
+
+export interface StylistResult {
+  status: StylistStatus
+  /** ok 时返回的点评正文 */
+  text?: string
+}
+
+/** 是否已配置 API Key；未配置时入口显示「未配置」而不是报错 */
+export function hasStylistApiKey(): boolean {
+  return Boolean(import.meta.env.VITE_AI_API_KEY)
+}
+
+/** 剩余可调用次数（内测防刷展示用） */
+export function remainingCalls(): number {
+  return Math.max(0, MAX_CALLS - callCount)
+}
+
+// ---------- prompt 组装 ----------
+
+function describeClothes(clothes: WardrobeRecord[]): string {
+  if (clothes.length === 0) return '衣橱为空，暂无可参考的已有衣物。'
+  const lines = clothes.slice(0, MAX_CLOTHES_LISTED).map((c, i) => {
+    const parts = [
+      categoryLabel(c.category),
+      colorLabel(c.color),
+      styleLabel(c.style),
+      seasonLabel(c.season),
+    ].filter(Boolean)
+    return `${i + 1}. ${c.name}（${parts.join('·')}）`
+  })
+  return lines.join('\n')
+}
+
+function describeProfile(profile: BodyProfile | null): string {
+  if (!profile) return '尚未填写身体档案。'
+  const parts: string[] = []
+  if (profile.heightCm) parts.push(`身高 ${profile.heightCm}cm`)
+  if (profile.weightKg) parts.push(`体重 ${profile.weightKg}kg`)
+  if (profile.shoulderCm) parts.push(`肩宽 ${profile.shoulderCm}cm`)
+  if (profile.chestCm) parts.push(`胸围 ${profile.chestCm}cm`)
+  if (profile.waistCm) parts.push(`腰围 ${profile.waistCm}cm`)
+  const sizes = Object.entries(profile.sizes)
+    .map(([category, size]) => `${categoryLabel(category as WardrobeRecord['category'])}${size}`)
+    .filter(Boolean)
+  if (sizes.length > 0) parts.push(`常穿尺码 ${sizes.join('、')}`)
+  return parts.length > 0 ? parts.join('，') : '身体档案已填写，无具体围度数据。'
+}
+
+/** 组装发给大模型的用户消息 */
+export function buildStylistPrompt({ weather, clothes, profile }: StylistInput): string {
+  const band = bandInfo(bandOf(weather.temperature))
+  const weatherLine = [
+    `${weather.city}，${weather.temperature}℃，${weather.conditionLabel}`,
+    `风速 ${weather.windSpeed}km/h`,
+    `湿度 ${weather.humidity}%`,
+    weather.precipitation ? `降水 ${weather.precipitation}mm` : '无明显降水',
+  ].join('，')
+  return [
+    `【天气】${weatherLine}。`,
+    `【温度档位】${band.label}（${weather.temperature}℃），穿衣要点：${band.desc}。`,
+    `【身体档案】${describeProfile(profile)}。`,
+    `【衣橱清单】\n${describeClothes(clothes)}。`,
+    '请结合以上信息给出今天的穿搭点评。',
+  ].join('\n')
+}
+
+// ---------- 大模型调用 ----------
+
+interface DeepSeekMessage {
+  role: 'system' | 'user' | 'assistant'
+  content: string
+}
+
+/**
+ * 请求一段 AI 造型师点评。
+ * - 无 Key：返回 no-key；超出限次：返回 limit；超时 / 网络 / 接口异常：返回 error。
+ * - 本函数不抛错，调用方按状态渲染对应卡片。
+ */
+export async function requestStylistAdvice(input: StylistInput): Promise<StylistResult> {
+  if (!hasStylistApiKey()) return { status: 'no-key' }
+  if (callCount >= MAX_CALLS) return { status: 'limit' }
+
+  callCount += 1
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS)
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${import.meta.env.VITE_AI_API_KEY}`,
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [
+          { role: 'system', content: STYLIST_SYSTEM_PROMPT },
+          { role: 'user', content: buildStylistPrompt(input) },
+        ] satisfies DeepSeekMessage[],
+        temperature: 0.8,
+        max_tokens: 320,
+      }),
+    })
+
+    if (!response.ok) return { status: 'error' }
+    const data: unknown = await response.json()
+    const text = (data as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content?.trim()
+    if (!text) return { status: 'error' }
+    return { status: 'ok', text }
+  } catch {
+    return { status: 'error' }
+  } finally {
+    window.clearTimeout(timer)
+  }
+}

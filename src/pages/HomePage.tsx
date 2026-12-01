@@ -173,7 +173,7 @@ export default function HomePage() {
   ].filter(Boolean)
 
   return (
-    <div className="space-y-4 px-4 py-4">
+    <div className="space-y-4 px-4 pb-20 pt-4">
       <header className="flex items-center justify-between">
         <div>
           <h1 className="text-lg font-semibold text-gray-800">穿搭助手</h1>
@@ -354,7 +354,7 @@ export default function HomePage() {
             </section>
           )}
 
-          {weather && <OutfitRecommend weather={weather} clothes={clothes} />}
+          {weather && <OutfitRecommend weather={weather} clothes={clothes} profile={profile} />}
         </>
       )}
 

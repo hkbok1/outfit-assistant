@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { NavLink } from 'react-router-dom'
 import { RefreshCw, ShoppingBag } from 'lucide-react'
 import {
   formatPrice,
@@ -8,8 +7,11 @@ import {
   type OutfitPiece,
   type RecommendedOutfit,
 } from '../../lib/recommend'
+import { jdLink, taobaoLink } from '../../lib/shop-links'
+import StylistCard from './StylistCard'
 import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
+import type { BodyProfile } from '../../types/models'
 
 const SLOT_LABEL: Record<OutfitPiece['slot'], string> = {
   TOP: '上装',
@@ -59,20 +61,37 @@ function Piece({ piece }: { piece: OutfitPiece }) {
   )
 }
 
-function MissingProductLink({ product }: { product: MockProduct }) {
+function MissingProductLink({ product, theme }: { product: MockProduct; theme: string }) {
   return (
-    <NavLink
-      to={`/product/${product.id}`}
-      className="flex items-center gap-2 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 p-2"
-    >
-      <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg">
-        <MockThumb product={product} />
+    <div className="flex flex-col gap-1.5 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 p-2">
+      <div className="flex items-center gap-2">
+        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg">
+          <MockThumb product={product} />
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-xs text-gray-700">{product.title}</p>
+          <p className="text-xs font-medium text-indigo-600">{formatPrice(product.priceCents)}</p>
+        </div>
       </div>
-      <div className="min-w-0">
-        <p className="truncate text-xs text-gray-700">{product.title}</p>
-        <p className="text-xs font-medium text-indigo-600">{formatPrice(product.priceCents)}</p>
+      <div className="flex gap-1.5">
+        <a
+          href={taobaoLink(product, theme)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex-1 rounded-lg bg-orange-50 px-2 py-1 text-center text-xs text-orange-600 hover:bg-orange-100"
+        >
+          淘宝
+        </a>
+        <a
+          href={jdLink(product, theme)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex-1 rounded-lg bg-red-50 px-2 py-1 text-center text-xs text-red-600 hover:bg-red-100"
+        >
+          京东
+        </a>
       </div>
-    </NavLink>
+    </div>
   )
 }
 
@@ -96,7 +115,7 @@ function OutfitCard({ outfit }: { outfit: RecommendedOutfit }) {
           <p className="text-xs text-gray-400">你衣橱还缺这件</p>
           <div className="grid grid-cols-2 gap-2">
             {outfit.missing.map((product) => (
-              <MissingProductLink key={product.id} product={product} />
+              <MissingProductLink key={product.id} product={product} theme={outfit.theme} />
             ))}
           </div>
         </div>
@@ -108,17 +127,20 @@ function OutfitCard({ outfit }: { outfit: RecommendedOutfit }) {
 interface OutfitRecommendProps {
   weather: WeatherInfo
   clothes: WardrobeRecord[]
+  profile: BodyProfile | null
 }
 
-export default function OutfitRecommend({ weather, clothes }: OutfitRecommendProps) {
+export default function OutfitRecommend({ weather, clothes, profile }: OutfitRecommendProps) {
   const [seed, setSeed] = useState(0)
   const outfits = useMemo(() => generateOutfits({ weather, clothes }, seed), [weather, clothes, seed])
 
-  // 三套方案里去重后的缺失单品汇总
+  // 三套方案里去重后的缺失单品汇总，记录首次出现时所属主题
   const missingAll = useMemo(() => {
-    const map = new Map<string, MockProduct>()
+    const map = new Map<string, { product: MockProduct; theme: string }>()
     for (const outfit of outfits) {
-      for (const product of outfit.missing) map.set(product.id, product)
+      for (const product of outfit.missing) {
+        if (!map.has(product.id)) map.set(product.id, { product, theme: outfit.theme })
+      }
     }
     return [...map.values()]
   }, [outfits])
@@ -141,14 +163,16 @@ export default function OutfitRecommend({ weather, clothes }: OutfitRecommendPro
 
       {missingAll.length > 0 && (
         <div className="space-y-2 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <p className="text-xs text-gray-400">衣橱缺品汇总（点击查看详情占位页）</p>
+          <p className="text-xs text-gray-400">衣橱缺品汇总（点击跳转到淘宝 / 京东搜索）</p>
           <div className="grid grid-cols-2 gap-2">
-            {missingAll.map((product) => (
-              <MissingProductLink key={product.id} product={product} />
+            {missingAll.map(({ product, theme }) => (
+              <MissingProductLink key={product.id} product={product} theme={theme} />
             ))}
           </div>
         </div>
       )}
+
+      <StylistCard weather={weather} clothes={clothes} profile={profile} />
     </section>
   )
 }
