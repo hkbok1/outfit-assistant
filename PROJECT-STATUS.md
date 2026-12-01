@@ -1,7 +1,7 @@
 # 项目状态清单 —— 穿搭助手（Outfit Assistant）
 
 > **用途**：对话上下文被压缩/超限后，先读本文件即可恢复全部状态。配套设计细节见 `docs/notes.md`。
-> 最后更新：2026-12-01（远端 HEAD `9b5fcf2`，天气双源降级 + 城市搜索离线库优先已上线）。
+> 最后更新：2026-12-01（远端 HEAD `43b24eb`，天气加载卡死修复：15s 全局硬超时总闸 + 定位解耦 + 批次隔离已上线）。
 
 ## 0. 一句话状态
 
@@ -26,7 +26,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 | 项 | 值 |
 | --- | --- |
 | 远端 | `https://github.com/hkbok1/outfit-assistant.git`（**私有**） |
-| 分支 | `main`；远端 HEAD `9b5fcf2` |
+| 分支 | `main`；远端 HEAD `43b24eb` |
 | 线上地址 | **https://hkb-outfit.surge.sh** （HTTPS，Surge 免费静态托管，全球 CDN） |
 | 自动部署 | `.github/workflows/deploy-surge.yml`：push `main` 或手动 `workflow_dispatch` → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh` |
 | 流水线鉴权 | 仓库加密 secret `SURGE_TOKEN`（已写入；不在代码里出现） |
@@ -45,7 +45,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 
 | 模块 | 状态 | 关键文件 |
 | --- | --- | --- |
-| 天气卡片 | 已完成：定位城市；定位失败回退默认泉州（24.93,118.61）；可搜索其他城市；展示温度/晴雨/风速/湿度/降水。双源：主 Open-Meteo → 备用 wttr.in；每源 8 秒超时、重试 1 次，主源失败自动切备用源；双源都败才读 localStorage 缓存，无缓存显示「天气获取失败，请检查网络」。城市搜索：离线库优先（中文瞬时命中），在线兜底，300ms 防抖 + loading + 结果/无结果/失败文案 | `src/lib/weather.ts`、`src/lib/cities-cn.json`、`src/pages/HomePage.tsx` |
+| 天气卡片 | 已完成：定位城市；定位失败回退默认泉州（24.93,118.61）；可搜索其他城市；展示温度/晴雨/风速/湿度/降水。双源：主 Open-Meteo → 备用 wttr.in；每源 8 秒超时、重试 1 次，主源失败自动切备用源；双源都败才读 localStorage 缓存，无缓存显示「天气获取失败，请检查网络」。城市搜索：离线库优先（中文瞬时命中），在线兜底，300ms 防抖 + loading + 结果/无结果/失败文案。第八步加固：整条链路 15s 全局硬超时总闸（到点 abort 强制降级）；控制器按批次隔离；定位移出首屏主链路后台补刷；init/pickCity try/finally 收敛终态；定位与档案读取带兜底超时；防重入守卫；全链路 `[weather]` 日志 | `src/lib/weather.ts`、`src/lib/cities-cn.json`、`src/pages/HomePage.tsx`、`src/lib/profile-store.ts` |
 | 穿搭推荐 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
 | PWA 可安装 | 已完成：manifest、Service Worker、192/512/maskable 图标、iOS meta；生产环境注册 SW | `public/manifest.webmanifest`、`public/sw.js`、`public/icons/`、`index.html`、`src/main.tsx` |
 | 底部导航 | 仅保留「首页」Tab | `src/components/BottomNav.tsx` |
@@ -85,6 +85,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 - [x] 天气双源改动 run `46635618932` success；城市搜索离线库改动 run `46638884349` success（HEAD `9b5fcf2`）；`npm run build` 通过、lint 0 错误，线上 JS 哈希与本地构建一致，wttr.in 备用源、缓存 key、降级文案、五城市数据与搜索文案均在产物中。
 - [x] 天气接口实测返回数据（20.1°C，晴，code=0）；地理编码与逆地理接口 200。
 - [x] 2026-12-01 云主机重新克隆 main，`npm ci` + `npm run build` 通过；产物 JS 哈希与线上一致。
+- [x] 第八步卡死修复 run `46646707232` success（HEAD `43b24eb`）；本地 build 通过、lint 0 错误；离线桩实测双源失败走缓存降级、挂起场景 15s 总闸强制降级，均不永久 loading；线上 JS `index-CCh7UVpx.js` 200，含总闸日志与超时降级文案。
 
 ## 6. 待办与后续路线
 
