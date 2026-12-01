@@ -45,7 +45,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 
 | 模块 | 状态 | 关键文件 |
 | --- | --- | --- |
-| 天气卡片 | 已完成：定位城市；定位失败回退默认泉州（24.93,118.61）；可搜索其他城市；展示温度/晴雨/风速/湿度/降水。双源：主 Open-Meteo → 备用 wttr.in；每源 8 秒超时、重试 1 次，主源失败自动切备用源；双源都败才读 localStorage 缓存，无缓存显示「天气获取失败，请检查网络」 | `src/lib/weather.ts`、`src/pages/HomePage.tsx` |
+| 天气卡片 | 已完成：定位城市；定位失败回退默认泉州（24.93,118.61）；可搜索其他城市；展示温度/晴雨/风速/湿度/降水。双源：主 Open-Meteo → 备用 wttr.in；每源 8 秒超时、重试 1 次，主源失败自动切备用源；双源都败才读 localStorage 缓存，无缓存显示「天气获取失败，请检查网络」。城市搜索：离线库优先（中文瞬时命中），在线兜底，300ms 防抖 + loading + 结果/无结果/失败文案 | `src/lib/weather.ts`、`src/lib/cities-cn.json`、`src/pages/HomePage.tsx` |
 | 穿搭推荐 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
 | PWA 可安装 | 已完成：manifest、Service Worker、192/512/maskable 图标、iOS meta；生产环境注册 SW | `public/manifest.webmanifest`、`public/sw.js`、`public/icons/`、`index.html`、`src/main.tsx` |
 | 底部导航 | 仅保留「首页」Tab | `src/components/BottomNav.tsx` |
@@ -71,7 +71,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 - 外部接口（**均无需 API key**）：
   - 当前天气（主源）：`https://api.open-meteo.com/v1/forecast`（参数 current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m,precipitation）
   - 当前天气（备用源）：`https://wttr.in/{lat},{lon}?format=j1&lang=zh`（WWO 天气码在 `describeWttr` 本地映射；和风天气需 key，未接入）
-  - 城市搜索：`https://geocoding-api.open-meteo.com/v1/search`
+  - 城市搜索：先匹配内置离线库 `src/lib/cities-cn.json`（2293 条中国城市/区县，含省份与经纬度）；未命中再走 `https://geocoding-api.open-meteo.com/v1/search`（拼音/英文/国外城市，8s 超时）
   - 逆地理编码：`https://api.bigdatacloud.net/data/reverse-geocode-client`
 - 推荐规则：温度分 6 档，叠加雨/雪/风/晴天气修正；尺码读身体档案，缺失则提示按常穿尺码选。推荐纯本地，无天气数据时卡片显示占位文案，不报错。
 - 天气缓存：localStorage key `outfit-weather-cache-v1`，存城市/经纬度/天气数据/写入时间戳；接口失败读缓存，标注「缓存于 X 分钟前」。

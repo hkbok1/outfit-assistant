@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentType, FormEvent } from 'react'
 import {
   Cloud,
@@ -10,6 +10,7 @@ import {
   Droplets,
   Jacket,
   Layers,
+  Loader2,
   MapPin,
   RefreshCw,
   Search,
@@ -56,6 +57,9 @@ export default function HomePage() {
   const [keyword, setKeyword] = useState('')
   const [results, setResults] = useState<CityOption[]>([])
   const [showResults, setShowResults] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [searchError, setSearchError] = useState('')
+  const searchTimer = useRef<number | null>(null)
 
   const loadByCoords = useCallback(async (lat: number, lon: number, city?: string) => {
     const result = await loadWeather(lat, lon, city)
@@ -90,21 +94,40 @@ export default function HomePage() {
     void init()
   }, [init])
 
-  async function handleSearch(event: FormEvent) {
-    event.preventDefault()
+  async function runSearch() {
+    const trimmed = keyword.trim()
+    if (!trimmed) {
+      setResults([])
+      setSearchError('')
+      return
+    }
+    setSearching(true)
+    setSearchError('')
     try {
-      const list = await searchCities(keyword)
+      const list = await searchCities(trimmed)
       setResults(list)
     } catch {
       setResults([])
+      setSearchError('搜索暂时不可用，请检查网络后重试')
+    } finally {
+      setSearching(false)
     }
+  }
+
+  function handleSearch(event: FormEvent) {
+    event.preventDefault()
+    // 在线源 300ms 防抖：连续触发只发最后一次请求
+    if (searchTimer.current) window.clearTimeout(searchTimer.current)
+    searchTimer.current = window.setTimeout(() => void runSearch(), 300)
     setShowResults(true)
   }
 
   async function pickCity(city: CityOption) {
+    if (searchTimer.current) window.clearTimeout(searchTimer.current)
     setShowResults(false)
     setKeyword('')
     setResults([])
+    setSearchError('')
     setLocationNote('')
     setStatus('loading')
     try {
@@ -188,18 +211,40 @@ export default function HomePage() {
 
             <form onSubmit={handleSearch} className="relative mt-4">
               <div className="flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2">
-                <Search size={15} className="opacity-80" />
+                <Search size={15} className="shrink-0 opacity-80" />
                 <input
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
                   placeholder="搜索其他城市"
                   className="w-full bg-transparent text-sm text-white placeholder:text-white/60 outline-none"
                 />
+                <button
+                  type="submit"
+                  disabled={searching}
+                  className="shrink-0 rounded-lg bg-white/20 px-3 py-1 text-xs text-white hover:bg-white/30 disabled:opacity-60"
+                >
+                  {searching ? '搜索中…' : '搜索'}
+                </button>
               </div>
               {showResults && (
                 <div className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-xl bg-white text-gray-700 shadow-lg">
-                  {results.length === 0 && (
-                    <p className="px-3 py-2.5 text-xs text-gray-400">未找到相关城市</p>
+                  {searching && (
+                    <p className="flex items-center gap-2 px-3 py-2.5 text-xs text-gray-500">
+                      <Loader2 size={14} className="animate-spin" /> 正在搜索…
+                    </p>
+                  )}
+                  {!searching && searchError && (
+                    <p className="px-3 py-2.5 text-xs text-red-500">{searchError}</p>
+                  )}
+                  {!searching && !searchError && results.length > 0 && (
+                    <p className="border-b border-gray-100 px-3 py-2 text-xs text-gray-400">
+                      找到 {results.length} 个相关城市
+                    </p>
+                  )}
+                  {!searching && !searchError && results.length === 0 && (
+                    <p className="px-3 py-2.5 text-xs text-gray-400">
+                      无结果，试试输入拼音或更完整名称
+                    </p>
                   )}
                   {results.map((city) => (
                     <button

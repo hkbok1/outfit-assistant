@@ -1,5 +1,7 @@
 // 天气数据层：主源 Open-Meteo + 备用源 wttr.in（均无需 API key），BigDataCloud 仅做逆推城市名
 // 含 8 秒超时、每源重试 1 次、源间自动切换、localStorage 缓存兜底（见 docs/notes.md 第 17 节）
+// 城市搜索：先匹配内置中国城市离线库，未命中再走 Open-Meteo 在线兜底（见第 18 节）
+import citiesCn from './cities-cn.json'
 
 export type WeatherCondition =
   | 'CLEAR'
@@ -311,13 +313,54 @@ export async function loadWeather(
   throw new Error('天气获取失败，请检查网络')
 }
 
-/** 按关键字搜索城市 */
+interface LocalCity {
+  id: number
+  name: string
+  admin1: string
+  country: string
+  latitude: number
+  longitude: number
+}
+
+/** 归一化地名：去空白、去掉结尾「市」，便于本地匹配 */
+function normalizeName(s: string): string {
+  return s.trim().replace(/\s+/g, '').replace(/市$/, '')
+}
+
+/** 本地离线库匹配：精确 > 前缀 > 包含，最多 8 条 */
+function matchLocalCities(keyword: string): CityOption[] {
+  const q = normalizeName(keyword)
+  if (!q) return []
+  const scored: Array<{ city: CityOption; score: number }> = []
+  for (const c of citiesCn as LocalCity[]) {
+    const name = normalizeName(c.name)
+    let score: number
+    if (name === q) score = 0
+    else if (name.startsWith(q)) score = 1
+    else if (name.includes(q)) score = 2
+    else continue
+    scored.push({ city: c, score })
+  }
+  return scored
+    .sort((a, b) => a.score - b.score || a.city.name.length - b.city.name.length)
+    .slice(0, 8)
+    .map((x) => x.city)
+}
+
+/**
+ * 按关键字搜索城市：先查内置中国城市离线库（瞬时）；
+ * 未命中再走 Open-Meteo 在线兜底（拼音/英文、国外城市），8 秒超时，失败由页面提示。
+ */
 export async function searchCities(keyword: string): Promise<CityOption[]> {
   const trimmed = keyword.trim()
   if (!trimmed) return []
+
+  const local = matchLocalCities(trimmed)
+  if (local.length > 0) return local
+
   const data = (await fetchJson(
     `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=5&language=zh&format=json`,
-    10000,
+    8000,
   )) as { results?: Array<{ id: number; name: string; admin1?: string; country?: string; latitude: number; longitude: number }> }
   return (data.results ?? []).map((r) => ({
     id: r.id,
