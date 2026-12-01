@@ -29,6 +29,8 @@ import {
 import type { CityOption, WeatherCondition, WeatherInfo } from '../lib/weather'
 import { adviseOutfit } from '../lib/outfit-advisor'
 import { getProfile } from '../lib/profile-store'
+import { listClothes, type WardrobeRecord } from '../lib/wardrobe-store'
+import OutfitRecommend from '../components/outfit/OutfitRecommend'
 import type { BodyProfile } from '../types/models'
 
 type Icon = ComponentType<{ size?: number | string; className?: string }>
@@ -54,6 +56,7 @@ export default function HomePage() {
   const [locationNote, setLocationNote] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
   const [profile, setProfile] = useState<BodyProfile | null>(null)
+  const [clothes, setClothes] = useState<WardrobeRecord[]>([])
   const [keyword, setKeyword] = useState('')
   const [results, setResults] = useState<CityOption[]>([])
   const [showResults, setShowResults] = useState(false)
@@ -97,9 +100,11 @@ export default function HomePage() {
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '天气获取失败，请检查网络')
     } finally {
-      // 档案读取不阻断天气收尾；无论成功失败都必须结束 loading
+      // 档案与衣橱读取不阻断天气收尾；无论成功失败都必须结束 loading
       const p = await getProfile().catch(() => null)
       setProfile(p)
+      const c = await listClothes().catch(() => [])
+      setClothes(c)
       setStatus(loaded ? 'ready' : 'error')
       loadingRef.current = false
     }
@@ -348,6 +353,8 @@ export default function HomePage() {
               </p>
             </section>
           )}
+
+          {weather && <OutfitRecommend weather={weather} clothes={clothes} />}
         </>
       )}
 

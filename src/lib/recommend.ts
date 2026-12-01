@@ -1,0 +1,309 @@
+// 穿搭推荐规则引擎：基于气温区间 + 天气状况 + 风格标签，结合衣橱已有衣物生成搭配方案。
+// 当前输出为规则 + mock 商品，不接真实 AI 接口；天气与衣橱数据均由调用方传入，不重复请求。
+import type { ClothCategory, Season } from '../types/models'
+import type { WeatherInfo } from './weather'
+import type { WardrobeRecord } from './wardrobe-store'
+
+// ---------- 气温区间（六档，边界与 outfit-advisor 保持一致） ----------
+
+export type TempBand = 'HOT' | 'WARM' | 'MILD' | 'COOL' | 'CHILLY' | 'FREEZING'
+
+export interface TempBandInfo {
+  band: TempBand
+  /** 区间下限（含），FREEZING 为 -Infinity */
+  min: number
+  label: string
+  /** 该档位穿衣要点 */
+  desc: string
+}
+
+export const TEMP_BANDS: TempBandInfo[] = [
+  { band: 'HOT', min: 28, label: '炎热', desc: '轻薄透气为主' },
+  { band: 'WARM', min: 22, label: '暖和', desc: '单层穿搭即可' },
+  { band: 'MILD', min: 15, label: '凉爽', desc: '长袖加薄外套' },
+  { band: 'COOL', min: 8, label: '偏凉', desc: '注意分层保暖' },
+  { band: 'CHILLY', min: 0, label: '寒冷', desc: '重点保暖' },
+  { band: 'FREEZING', min: -Infinity, label: '严寒', desc: '防寒防冻' },
+]
+
+export function bandOf(temperature: number): TempBand {
+  if (temperature >= 28) return 'HOT'
+  if (temperature >= 22) return 'WARM'
+  if (temperature >= 15) return 'MILD'
+  if (temperature >= 8) return 'COOL'
+  if (temperature >= 0) return 'CHILLY'
+  return 'FREEZING'
+}
+
+export function bandInfo(band: TempBand): TempBandInfo {
+  return TEMP_BANDS.find((b) => b.band === band) ?? TEMP_BANDS[TEMP_BANDS.length - 1]
+}
+
+// ---------- 搭配槽位与主题 ----------
+
+type Slot = 'TOP' | 'BOTTOM' | 'OUTER' | 'SHOES' | 'ACCESSORY'
+
+const SLOT_CATEGORY: Record<Slot, ClothCategory[]> = {
+  TOP: ['TOP'],
+  BOTTOM: ['BOTTOM'],
+  OUTER: ['OUTER'],
+  SHOES: ['SHOES'],
+  ACCESSORY: ['ACCESSORY'],
+}
+
+/** 各温度档需要的槽位；越冷外套与配饰越全 */
+const SLOTS_BY_BAND: Record<TempBand, Slot[]> = {
+  HOT: ['TOP', 'BOTTOM', 'SHOES'],
+  WARM: ['TOP', 'BOTTOM', 'SHOES', 'ACCESSORY'],
+  MILD: ['TOP', 'BOTTOM', 'OUTER', 'SHOES'],
+  COOL: ['TOP', 'BOTTOM', 'OUTER', 'SHOES', 'ACCESSORY'],
+  CHILLY: ['TOP', 'BOTTOM', 'OUTER', 'SHOES', 'ACCESSORY'],
+  FREEZING: ['TOP', 'BOTTOM', 'OUTER', 'SHOES', 'ACCESSORY'],
+}
+
+type ThemeKey = 'CASUAL' | 'FORMAL' | 'SPORT'
+
+interface Theme {
+  key: ThemeKey
+  label: string
+  /** 衣橱衣物 style 字段里倾向命中的标签 */
+  style: string
+}
+
+const THEMES: Theme[] = [
+  { key: 'CASUAL', label: '日常休闲', style: 'CASUAL' },
+  { key: 'FORMAL', label: '通勤利落', style: 'FORMAL' },
+  { key: 'SPORT', label: '运动户外', style: 'SPORT' },
+]
+
+// ---------- mock 商品（缺失单品推荐，图片用占位色块） ----------
+
+export interface MockProduct {
+  id: string
+  title: string
+  category: ClothCategory
+  priceCents: number
+  /** 占位色块（内联 backgroundColor） */
+  color: string
+  season: Season
+}
+
+type MockPoolItem = Omit<MockProduct, 'id' | 'category'> & { themes: ThemeKey[] }
+
+const MOCK_POOL: Record<ClothCategory, MockPoolItem[]> = {
+  TOP: [
+    { title: '基础款短袖 T 恤', priceCents: 7900, color: '#f3f4f6', season: 'SUMMER', themes: ['CASUAL', 'SPORT'] },
+    { title: '长袖休闲衬衫', priceCents: 12900, color: '#dbeafe', season: 'SPRING', themes: ['CASUAL', 'FORMAL'] },
+    { title: '针织毛衣', priceCents: 19900, color: '#e5e7eb', season: 'AUTUMN', themes: ['CASUAL'] },
+    { title: '连帽卫衣', priceCents: 15900, color: '#f5f5f4', season: 'AUTUMN', themes: ['CASUAL', 'SPORT'] },
+  ],
+  BOTTOM: [
+    { title: '直筒牛仔裤', priceCents: 21900, color: '#bfdbfe', season: 'ALL', themes: ['CASUAL'] },
+    { title: '休闲长裤', priceCents: 16900, color: '#e7d8c4', season: 'ALL', themes: ['CASUAL', 'FORMAL'] },
+    { title: '棉质短裤', priceCents: 9900, color: '#d1d5db', season: 'SUMMER', themes: ['SPORT', 'CASUAL'] },
+    { title: 'A 字半身裙', priceCents: 13900, color: '#fce7f3', season: 'SPRING', themes: ['CASUAL'] },
+  ],
+  OUTER: [
+    { title: '休闲风衣', priceCents: 39900, color: '#e7d8c4', season: 'SPRING', themes: ['FORMAL', 'CASUAL'] },
+    { title: '立领夹克', priceCents: 29900, color: '#d1d5db', season: 'AUTUMN', themes: ['CASUAL', 'SPORT'] },
+    { title: '夹棉外套', priceCents: 49900, color: '#e5e7eb', season: 'WINTER', themes: ['CASUAL'] },
+    { title: '轻薄羽绒服', priceCents: 69900, color: '#93c5fd', season: 'WINTER', themes: ['SPORT', 'CASUAL'] },
+  ],
+  SHOES: [
+    { title: '轻便运动鞋', priceCents: 25900, color: '#f3f4f6', season: 'ALL', themes: ['SPORT'] },
+    { title: '休闲板鞋', priceCents: 22900, color: '#d1d5db', season: 'ALL', themes: ['CASUAL'] },
+    { title: '短靴', priceCents: 32900, color: '#8b5e3c', season: 'WINTER', themes: ['FORMAL', 'CASUAL'] },
+    { title: '透气凉鞋', priceCents: 13900, color: '#e7d8c4', season: 'SUMMER', themes: ['CASUAL'] },
+  ],
+  ACCESSORY: [
+    { title: '皮质腰带', priceCents: 8900, color: '#8b5e3c', season: 'ALL', themes: ['FORMAL', 'CASUAL'] },
+    { title: '针织围巾', priceCents: 11900, color: '#e5e7eb', season: 'WINTER', themes: ['CASUAL'] },
+    { title: '棒球帽', priceCents: 9900, color: '#d1d5db', season: 'ALL', themes: ['SPORT', 'CASUAL'] },
+    { title: '通勤托特包', priceCents: 18900, color: '#e7d8c4', season: 'ALL', themes: ['FORMAL'] },
+  ],
+  DRESS: [{ title: '连衣裙', priceCents: 25900, color: '#fce7f3', season: 'SPRING', themes: ['CASUAL'] }],
+  OTHER: [],
+}
+
+function mockId(category: ClothCategory, index: number): string {
+  return `mock-${category}-${index}`
+}
+
+function makeMockProduct(category: ClothCategory, index: number, item: MockPoolItem): MockProduct {
+  return { id: mockId(category, index), category, ...item }
+}
+
+// ---------- 方案数据结构 ----------
+
+export interface OutfitPiece {
+  slot: Slot
+  label: string
+  source: 'wardrobe' | 'mock'
+  clothId?: string
+  imageBlob?: Blob
+  product?: MockProduct
+}
+
+export interface RecommendedOutfit {
+  id: string
+  title: string
+  theme: ThemeKey
+  reason: string
+  pieces: OutfitPiece[]
+  /** 这套方案里衣橱缺失、由 mock 商品补上的单品 */
+  missing: MockProduct[]
+}
+
+export interface RecommendInput {
+  weather: WeatherInfo
+  clothes: WardrobeRecord[]
+}
+
+// ---------- 随机数（seed 可控，换一批时换 seed 即可重排） ----------
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a |= 0
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** 季节是否适配当前温度档 */
+function seasonFits(season: Season, band: TempBand): boolean {
+  if (season === 'ALL') return true
+  if (band === 'HOT' || band === 'WARM') return season === 'SUMMER' || season === 'SPRING'
+  if (band === 'CHILLY' || band === 'FREEZING') return season === 'WINTER'
+  return season === 'AUTUMN' || season === 'SPRING'
+}
+
+/** 给衣橱候选打分：风格命中优先，季节适配次之，少穿的优先 */
+function scoreCloth(cloth: WardrobeRecord, theme: Theme, band: TempBand): number {
+  let score = 0
+  if (cloth.style === theme.style) score += 2
+  if (seasonFits(cloth.season, band)) score += 1
+  score -= Math.min(cloth.wornCount, 5) * 0.1
+  return score
+}
+
+function pickWardrobe(
+  slot: Slot,
+  clothes: WardrobeRecord[],
+  theme: Theme,
+  band: TempBand,
+  used: Set<string>,
+  rand: () => number,
+): WardrobeRecord | undefined {
+  const eligible = clothes
+    .filter((c) => SLOT_CATEGORY[slot].includes(c.category) && !used.has(c.id))
+    .map((c) => ({ c, score: scoreCloth(c, theme, band) }))
+    .sort((a, b) => b.score - a.score)
+  if (eligible.length === 0) return undefined
+  // 打分最高的前 2 名里随机，避免每次结果完全一样
+  const top = eligible.slice(0, Math.min(2, eligible.length))
+  const picked = top[Math.floor(rand() * top.length)].c
+  return picked
+}
+
+function pickMock(
+  category: ClothCategory,
+  band: TempBand,
+  theme: Theme,
+  rand: () => number,
+): MockProduct {
+  const pool = MOCK_POOL[category] ?? []
+  const scored = pool
+    .map((item, index) => ({
+      item,
+      index,
+      score: (item.themes.includes(theme.key) ? 2 : 0) + (seasonFits(item.season, band) ? 1 : 0),
+    }))
+    .sort((a, b) => b.score - a.score)
+  const top = scored.slice(0, Math.min(2, scored.length))
+  const picked = top[Math.floor(rand() * top.length)]
+  return makeMockProduct(category, picked.index, picked.item)
+}
+
+/** 生成推荐理由：天气 + 温度档要点 + 主题 */
+function reasonOf(weather: WeatherInfo, band: TempBand, theme: Theme): string {
+  const info = bandInfo(band)
+  const parts: string[] = [`今天 ${weather.temperature}℃ ${weather.conditionLabel}，${info.desc}`]
+  switch (weather.condition) {
+    case 'RAIN':
+      parts.push('有雨，外套选防水面料、出门带伞')
+      break
+    case 'SNOW':
+      parts.push('有雪，穿防滑鞋并分层保暖')
+      break
+    case 'STORM':
+      parts.push('雷暴天气，选防风防水外套')
+      break
+    default:
+      break
+  }
+  if (weather.windSpeed >= 20) parts.push('风较大，优先防风款')
+  if (weather.humidity >= 70) parts.push('湿度偏高，选透气速干面料')
+  return `${theme.label}：${parts.join('，')}。`
+}
+
+/**
+ * 生成 3 套搭配方案。
+ * @param seed 换一批时传入新的 seed，用于重排候选与 mock 选取
+ */
+export function generateOutfits({ weather, clothes }: RecommendInput, seed = 0): RecommendedOutfit[] {
+  const band = bandOf(weather.temperature)
+  const slots = SLOTS_BY_BAND[band]
+  const rand = mulberry32(seed + 1)
+  const used = new Set<string>()
+
+  return THEMES.map((theme) => {
+    const pieces: OutfitPiece[] = []
+    const missing: MockProduct[] = []
+
+    for (const slot of slots) {
+      const cloth = pickWardrobe(slot, clothes, theme, band, used, rand)
+      if (cloth) {
+        used.add(cloth.id)
+        pieces.push({
+          slot,
+          label: cloth.name,
+          source: 'wardrobe',
+          clothId: cloth.id,
+          imageBlob: cloth.imageBlob,
+        })
+      } else {
+        const product = pickMock(SLOT_CATEGORY[slot][0], band, theme, rand)
+        missing.push(product)
+        pieces.push({ slot, label: product.title, source: 'mock', product })
+      }
+    }
+
+    return {
+      id: `outfit-${theme.key}-${seed}`,
+      title: theme.label,
+      theme: theme.key,
+      reason: reasonOf(weather, band, theme),
+      pieces,
+      missing,
+    }
+  })
+}
+
+/** 按 id 查 mock 商品（商品详情占位页用）；未命中返回 null */
+export function findMockProduct(id: string): MockProduct | null {
+  for (const [category, list] of Object.entries(MOCK_POOL)) {
+    for (let index = 0; index < list.length; index += 1) {
+      const product = makeMockProduct(category as ClothCategory, index, list[index])
+      if (product.id === id) return product
+    }
+  }
+  return null
+}
+
+/** 价格（分）→ 展示文案，如 ¥79.00 */
+export function formatPrice(priceCents: number): string {
+  return `¥${(priceCents / 100).toFixed(2)}`
+}
