@@ -314,3 +314,40 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - [ ] 每个源两次请求（首次 + 重试）均失败才切下一个源；单次偶发超时能自动恢复。
 - [ ] 无天气数据时推荐卡片显示占位文案，不报错、不留空白。
 - [ ] `npm run build` 通过。
+
+## 19. 天气加载卡死修复与全局硬超时（第八步）
+
+### 19.1 实测根因
+
+线上复现：打开后永久停在「正在获取天气…」。外部探测站点外壳 200、Open-Meteo 与 wttr.in 服务端都通，问题在前端加载链路，定位到三类不 settle / 被挤占的挂起点：
+
+1. **定位回调不响应**：`geolocation.getCurrentPosition` 的 Promise 完全依赖浏览器回调；权限弹窗不回应时 Promise 一直 pending，首屏被定位阻塞。
+2. **无全局上限**：主源挂起 → 重试 → 串行切备源，每源 8s × 重试，叠加定位等待，慢网下链路总时长无封顶，loading 永不结束。
+3. **主源浏览器侧挂起**：DevTools Network 实测 Open-Meteo 请求状态「挂起」、0 B 不返回（非 CORS 拒绝，拒绝会立刻报错）；服务端 curl 通不代表浏览器连接不卡。旧代码没有总闸兜底，就一直停在 loading。
+
+补充：wttr.in 浏览器端 CORS 已实测放行（响应头 `Access-Control-Allow-Origin: *`），备用源可用，不需要换代理或接和风 key。
+
+### 19.2 加固措施（`src/lib/weather.ts`、`src/pages/HomePage.tsx`、`src/lib/profile-store.ts`）
+
+- **15 秒全局硬超时总闸**：`loadWeather` 外层 `withTotalTimeout` 竞速，覆盖主源 + 备源 + 缓存整条链路；到点统一 abort 本批次所有进行中控制器，抛 `WeatherTotalTimeoutError` 强制进入降级。不存在任何让 loading 永不结束的路径。
+- **控制器按批次隔离**：每个加载批次持有独立的 `AbortController` 集合，首屏加载与后台定位补刷互不 abort，避免总闸误杀另一批次请求。
+- **所有异常路径清除 loading**：`init` / `pickCity` 用 try/catch/finally 收敛终态；网络 reject、JSON 解析失败、AbortController 中断、备源结构不符都走到 finally 结束 loading。
+- **定位移出首屏主链路**：先用默认坐标起天气，定位在后台并行补刷；定位失败只记提示「定位不可用，已显示默认城市天气」，不再白等定位回调。定位本身带 10s 兜底 timer，回调不响应也一定 settle。
+- **档案读取不挂起**：`getProfile` 用 3s 超时竞速，IndexedDB 不回调按 null 处理，不阻断天气收尾。
+- **防重入守卫**：`init` 加 `loadingRef` 标记，避免 StrictMode 双调用 / 连点刷新并发重复请求。
+- **链路日志**：请求开始、命中哪个源、成功城市、失败原因、切换源、读缓存、无缓存、总超时各打一条 `[weather]` 日志，便于下次定位。
+
+### 19.3 本地实测
+
+- 正常网络：主源 200、数百毫秒返回，展示泉州实时天气与穿搭建议。
+- 离线等价模拟（控制台桩 `fetch` 全 reject）：openmeteo 失败 → 切 wttr 失败 → 读本地缓存（标注「缓存于 X 分钟前」），约 5s 内结束 loading，未卡死。
+- 挂起 / 慢网场景：主源挂起不返回时，15s 总闸到点强制 abort 并进入降级，展示缓存或固定失败文案 + 重试入口。
+- `npm run build` 通过，`npm run lint` 0 错误（仅 3 条历史遗留 set-state-in-effect 警告，不阻断）。
+
+### 19.4 验收清单
+
+- [ ] 任意网络路径（拒连 / 挂起 / 解析失败 / 中断）15 秒内一定走出 loading，展示缓存或失败文案。
+- [ ] 两源都失败且无缓存：显示固定失败文案 + 重试按钮，不白屏、不永久转圈。
+- [ ] 定位不可用不阻塞首屏天气；后台定位结果回来后静默补刷。
+- [ ] 控制台可看到完整链路日志（开始 / 源切换 / 失败原因 / 超时 / 缓存）。
+- [ ] `npm run build` 通过，push main 后 Actions 全绿并发布到线上。

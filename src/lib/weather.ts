@@ -57,8 +57,25 @@ const FORECAST_TIMEOUT_MS = 8000
 const FORECAST_RETRY = 1
 /** 重试间隔 */
 const RETRY_DELAY_MS = 400
+/** 整个天气加载流程（主源 + 备源 + 缓存）的全局硬上限：15 秒 */
+const TOTAL_TIMEOUT_MS = 15_000
+/** 定位兜底超时（浏览器回调不响应时强制结束） */
+const GEO_TIMEOUT_MS = 10_000
 /** 天气缓存 localStorage key */
 const WEATHER_CACHE_KEY = 'outfit-weather-cache-v1'
+
+function log(message: string, extra?: unknown): void {
+  // 保留分级日志，便于下次定位加载链路问题
+  console.info(`[weather] ${message}`, extra ?? '')
+}
+
+/** 总超时错误：区别于普通网络错误，页面按降级处理 */
+class WeatherTotalTimeoutError extends Error {
+  constructor() {
+    super('天气加载超时')
+    this.name = 'WeatherTotalTimeoutError'
+  }
+}
 
 interface CachedWeather {
   savedAt: number
@@ -114,8 +131,13 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-async function fetchJson(url: string, timeoutMs: number): Promise<unknown> {
+async function fetchJson(
+  url: string,
+  timeoutMs: number,
+  controllers: Set<AbortController>,
+): Promise<unknown> {
   const controller = new AbortController()
+  controllers.add(controller)
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const res = await fetch(url, { signal: controller.signal })
@@ -123,6 +145,7 @@ async function fetchJson(url: string, timeoutMs: number): Promise<unknown> {
     return await res.json()
   } finally {
     clearTimeout(timer)
+    controllers.delete(controller)
   }
 }
 
@@ -131,11 +154,12 @@ async function fetchJsonWithRetry(
   url: string,
   timeoutMs: number,
   retries: number,
+  controllers: Set<AbortController>,
 ): Promise<unknown> {
   let lastError: unknown
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      return await fetchJson(url, timeoutMs)
+      return await fetchJson(url, timeoutMs, controllers)
     } catch (err) {
       lastError = err
       if (attempt < retries) await sleep(RETRY_DELAY_MS)
@@ -144,12 +168,35 @@ async function fetchJsonWithRetry(
   throw lastError instanceof Error ? lastError : new Error('请求失败')
 }
 
+/** 全局硬上限竞速：到点 abort 本批次进行中请求并抛总超时错误 */
+function withTotalTimeout<T>(
+  task: Promise<T>,
+  controllers: Set<AbortController>,
+): Promise<T> {
+  let timer: number | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => {
+      controllers.forEach((controller) => controller.abort())
+      log(`全局 ${TOTAL_TIMEOUT_MS / 1000}s 硬超时，强制进入降级`)
+      reject(new WeatherTotalTimeoutError())
+    }, TOTAL_TIMEOUT_MS)
+  })
+  return Promise.race([task, timeout]).finally(() => {
+    if (timer !== undefined) window.clearTimeout(timer)
+  })
+}
+
 /** 根据经纬度逆推城市名；失败返回「当前位置」 */
-async function resolveCity(latitude: number, longitude: number): Promise<string> {
+async function resolveCity(
+  latitude: number,
+  longitude: number,
+  controllers: Set<AbortController>,
+): Promise<string> {
   try {
     const data = (await fetchJson(
       `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=zh`,
       10000,
+      controllers,
     )) as { city?: string; locality?: string }
     return data.city || data.locality || '当前位置'
   } catch {
@@ -161,10 +208,11 @@ async function resolveCity(latitude: number, longitude: number): Promise<string>
 async function fetchOpenMeteo(
   latitude: number,
   longitude: number,
-  cityHint?: string,
+  cityHint: string | undefined,
+  controllers: Set<AbortController>,
 ): Promise<WeatherInfo> {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m,precipitation&timezone=auto`
-  const data = (await fetchJsonWithRetry(url, FORECAST_TIMEOUT_MS, FORECAST_RETRY)) as {
+  const data = (await fetchJsonWithRetry(url, FORECAST_TIMEOUT_MS, FORECAST_RETRY, controllers)) as {
     current: {
       temperature_2m: number
       weather_code: number
@@ -176,7 +224,7 @@ async function fetchOpenMeteo(
   }
   const current = data.current
   const { condition, label } = describeWeather(current.weather_code)
-  const city = cityHint ?? (await resolveCity(latitude, longitude))
+  const city = cityHint ?? (await resolveCity(latitude, longitude, controllers))
   return {
     city,
     latitude,
@@ -196,10 +244,11 @@ async function fetchOpenMeteo(
 async function fetchWttr(
   latitude: number,
   longitude: number,
-  cityHint?: string,
+  cityHint: string | undefined,
+  controllers: Set<AbortController>,
 ): Promise<WeatherInfo> {
   const url = `https://wttr.in/${latitude},${longitude}?format=j1&lang=zh`
-  const data = (await fetchJsonWithRetry(url, FORECAST_TIMEOUT_MS, FORECAST_RETRY)) as {
+  const data = (await fetchJsonWithRetry(url, FORECAST_TIMEOUT_MS, FORECAST_RETRY, controllers)) as {
     current_condition?: Array<{
       temp_C: string
       weatherCode: string
@@ -269,24 +318,23 @@ export function formatCacheAge(ageMinutes: number): string {
   return `${Math.floor(hours / 24)} 天前`
 }
 
-/**
- * 读取天气：按顺序尝试 主源 Open-Meteo → 备用源 wttr.in；
- * 每个源 8 秒超时 + 重试 1 次，失败切下一个源；
- * 两个源都失败才读本地缓存；缓存也没有则抛出固定失败错误，由页面兜底展示。
- */
-export async function loadWeather(
+/** 双源 + 缓存的内层流程（不含全局硬上限） */
+async function loadWeatherInner(
   latitude: number,
   longitude: number,
-  cityHint?: string,
+  cityHint: string | undefined,
+  controllers: Set<AbortController>,
 ): Promise<WeatherResult> {
   const providers: Array<{ name: WeatherProvider; fetch: () => Promise<WeatherInfo> }> = [
-    { name: 'openmeteo', fetch: () => fetchOpenMeteo(latitude, longitude, cityHint) },
-    { name: 'wttr', fetch: () => fetchWttr(latitude, longitude, cityHint) },
+    { name: 'openmeteo', fetch: () => fetchOpenMeteo(latitude, longitude, cityHint, controllers) },
+    { name: 'wttr', fetch: () => fetchWttr(latitude, longitude, cityHint, controllers) },
   ]
 
-  for (const provider of providers) {
+  for (const [index, provider] of providers.entries()) {
+    log(`请求天气源：${provider.name}（${latitude},${longitude}）`)
     try {
       const weather = await provider.fetch()
+      log(`天气源 ${provider.name} 成功`, weather.city)
       saveWeatherCache(weather, provider.name)
       return {
         weather,
@@ -295,22 +343,46 @@ export async function loadWeather(
         savedAt: Date.now(),
         ageMinutes: 0,
       }
-    } catch {
-      // 当前源失败，继续切下一个源
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err)
+      log(`天气源 ${provider.name} 失败：${reason}`)
+      if (index < providers.length - 1) log('切换到下一个天气源')
     }
   }
 
   const cached = readWeatherCache()
   if (cached) {
+    const age = cacheAgeMinutes(cached.savedAt)
+    log(`双源均失败，使用本地缓存（${formatCacheAge(age)}）`)
     return {
       weather: cached.weather,
       source: 'cache',
       provider: cached.provider ?? null,
       savedAt: cached.savedAt,
-      ageMinutes: cacheAgeMinutes(cached.savedAt),
+      ageMinutes: age,
     }
   }
+  log('无本地缓存，进入失败兜底')
   throw new Error('天气获取失败，请检查网络')
+}
+
+/**
+ * 读取天气：按顺序尝试 主源 Open-Meteo → 备用源 wttr.in；
+ * 每个源 8 秒超时 + 重试 1 次，失败切下一个源；
+ * 整体受 15 秒全局硬上限约束，到点强制 abort 并降级；
+ * 两个源都失败才读本地缓存；缓存也没有则抛出固定失败错误，由页面兜底展示。
+ */
+export function loadWeather(
+  latitude: number,
+  longitude: number,
+  cityHint?: string,
+): Promise<WeatherResult> {
+  log(`开始加载天气（${latitude},${longitude}${cityHint ? `，${cityHint}` : ''}）`)
+  const controllers = new Set<AbortController>()
+  return withTotalTimeout(
+    loadWeatherInner(latitude, longitude, cityHint, controllers),
+    controllers,
+  )
 }
 
 interface LocalCity {
@@ -358,9 +430,11 @@ export async function searchCities(keyword: string): Promise<CityOption[]> {
   const local = matchLocalCities(trimmed)
   if (local.length > 0) return local
 
+  const controllers = new Set<AbortController>()
   const data = (await fetchJson(
     `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=5&language=zh&format=json`,
     8000,
+    controllers,
   )) as { results?: Array<{ id: number; name: string; admin1?: string; country?: string; latitude: number; longitude: number }> }
   return (data.results ?? []).map((r) => ({
     id: r.id,
@@ -372,17 +446,36 @@ export async function searchCities(keyword: string): Promise<CityOption[]> {
   }))
 }
 
-/** 浏览器定位；失败抛出错误，由页面回退默认城市 */
+/** 浏览器定位；Promise 自带兜底超时，回调不响应时也一定会 settle，由页面回退默认城市 */
 export function locateCurrentPosition(): Promise<{ latitude: number; longitude: number }> {
   return new Promise((resolve, reject) => {
+    let settled = false
+    const timer = window.setTimeout(() => {
+      if (settled) return
+      settled = true
+      log('定位超时，回退默认城市')
+      reject(new Error('定位超时'))
+    }, GEO_TIMEOUT_MS)
+
     if (!navigator.geolocation) {
+      window.clearTimeout(timer)
       reject(new Error('浏览器不支持定位'))
       return
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
-      (err) => reject(new Error(err.message || '定位失败')),
-      { timeout: 10000, maximumAge: 600_000 },
+      (pos) => {
+        if (settled) return
+        settled = true
+        window.clearTimeout(timer)
+        resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude })
+      },
+      (err) => {
+        if (settled) return
+        settled = true
+        window.clearTimeout(timer)
+        reject(new Error(err.message || '定位失败'))
+      },
+      { timeout: GEO_TIMEOUT_MS, maximumAge: 600_000 },
     )
   })
 }

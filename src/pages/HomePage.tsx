@@ -61,37 +61,56 @@ export default function HomePage() {
   const [searchError, setSearchError] = useState('')
   const searchTimer = useRef<number | null>(null)
 
-  const loadByCoords = useCallback(async (lat: number, lon: number, city?: string) => {
-    const result = await loadWeather(lat, lon, city)
-    setWeather(result.weather)
-    setSource(result.source)
-    setAgeMinutes(result.ageMinutes)
-  }, [])
+  const loadingRef = useRef(false)
 
-  const init = useCallback(async () => {
-    setStatus('loading')
-    setErrorMsg('')
-    setLocationNote('')
+  const loadByCoords = useCallback(
+    async (lat: number, lon: number, city?: string): Promise<WeatherInfo | null> => {
+      const result = await loadWeather(lat, lon, city)
+      setWeather(result.weather)
+      setSource(result.source)
+      setAgeMinutes(result.ageMinutes)
+      return result.weather
+    },
+    [],
+  )
+
+  // 后台定位补刷：不占用首屏主链路，也不回退到 loading；失败仅记录提示
+  const refreshByGeo = useCallback(async () => {
     try {
       const pos = await locateCurrentPosition()
       await loadByCoords(pos.latitude, pos.longitude)
     } catch {
       setLocationNote('定位不可用，已显示默认城市天气')
-      try {
-        await loadByCoords(DEFAULT_COORD.latitude, DEFAULT_COORD.longitude, DEFAULT_COORD.city)
-      } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : '天气获取失败，请检查网络')
-        setStatus('error')
-        return
-      }
     }
-    const p = await getProfile().catch(() => null)
-    setProfile(p)
-    setStatus('ready')
   }, [loadByCoords])
+
+  const init = useCallback(async () => {
+    if (loadingRef.current) return
+    loadingRef.current = true
+    setStatus('loading')
+    setErrorMsg('')
+    setLocationNote('')
+    let loaded: WeatherInfo | null = null
+    try {
+      // 先用默认坐标起天气，不等定位回调；定位结果在后台补刷
+      loaded = await loadByCoords(DEFAULT_COORD.latitude, DEFAULT_COORD.longitude, DEFAULT_COORD.city)
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : '天气获取失败，请检查网络')
+    } finally {
+      // 档案读取不阻断天气收尾；无论成功失败都必须结束 loading
+      const p = await getProfile().catch(() => null)
+      setProfile(p)
+      setStatus(loaded ? 'ready' : 'error')
+      loadingRef.current = false
+    }
+    void refreshByGeo()
+  }, [loadByCoords, refreshByGeo])
 
   useEffect(() => {
     void init()
+    return () => {
+      loadingRef.current = false
+    }
   }, [init])
 
   async function runSearch() {
@@ -130,12 +149,14 @@ export default function HomePage() {
     setSearchError('')
     setLocationNote('')
     setStatus('loading')
+    let loaded = false
     try {
       await loadByCoords(city.latitude, city.longitude, city.name)
-      setStatus('ready')
+      loaded = true
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '天气获取失败，请检查网络')
-      setStatus('error')
+    } finally {
+      setStatus(loaded ? 'ready' : 'error')
     }
   }
 
