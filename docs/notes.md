@@ -410,5 +410,5 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 
 ### 21.5 验收清单
 
-- [ ] 底部四个 Tab 可见可点；衣橱、我的页面功能可用；发现页显示未开发占位说明而非空白。
-- [ ] `npm run build`、`npm run lint` 通过；push main 后 Actions 全绿，线上包含四 Tab 与三路由。
+- [x] 底部四个 Tab 可见可点；衣橱、我的页面为既有已开发功能；发现页显示未开发占位说明而非空白。
+- [x] `npm run build`、`npm run lint` 通过；run `46658960049` 全绿，线上 JS `index-Cz7QXqna.js` 包含四 Tab 与三路由。
