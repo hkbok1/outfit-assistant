@@ -1,7 +1,7 @@
 # 项目状态清单 —— 穿搭助手（Outfit Assistant）
 
 > **用途**：对话上下文被压缩/超限后，先读本文件即可恢复全部状态。配套设计细节见 `docs/notes.md`。
-> 最后更新：2026-12-01（远端 HEAD `98e213b`；本地另有未提交的天气层超时/重试/缓存改动）。
+> 最后更新：2026-12-01（远端 HEAD `0094a54`，天气双源 + 超时重试 + 缓存降级已上线）。
 
 ## 0. 一句话状态
 
@@ -26,7 +26,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 | 项 | 值 |
 | --- | --- |
 | 远端 | `https://github.com/hkbok1/outfit-assistant.git`（**私有**） |
-| 分支 | `main`；远端 HEAD `98e213b` |
+| 分支 | `main`；远端 HEAD `0094a54` |
 | 线上地址 | **https://hkb-outfit.surge.sh** （HTTPS，Surge 免费静态托管，全球 CDN） |
 | 自动部署 | `.github/workflows/deploy-surge.yml`：push `main` 或手动 `workflow_dispatch` → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh` |
 | 流水线鉴权 | 仓库加密 secret `SURGE_TOKEN`（已写入；不在代码里出现） |
@@ -82,7 +82,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 - [x] 浏览器打开生产地址：天气卡片（泉州 21°C 晴，风速/湿度/降水）与穿搭建议卡片正常渲染。
 - [x] 线上 `/`、JS/CSS、manifest、SW、192/512 图标、`404.html` 全部 200；manifest 名称「穿搭助手」，start_url `/`。
 - [x] 流水线首次运行 **success**：Checkout / Setup Node / `npm ci` / Build / Publish to Surge 全绿（run `46240280345`）。
-- [x] 本地与远端 HEAD 一致（远端 `98e213b`）；天气层改动完成后 `npm run build` 通过、lint 0 错误。
+- [x] 本地与远端 HEAD 一致（`0094a54`）；天气双源改动 `npm run build` 通过、lint 0 错误；流水线 run `46635618932` success，线上 JS 哈希与本地构建一致，wttr.in 备用源、缓存 key、降级文案均在产物中。
 - [x] 天气接口实测返回数据（20.1°C，晴，code=0）；地理编码与逆地理接口 200。
 - [x] 2026-12-01 云主机重新克隆 main，`npm ci` + `npm run build` 通过；产物 JS 哈希与线上一致。
 
