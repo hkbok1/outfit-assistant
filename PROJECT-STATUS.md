@@ -5,7 +5,7 @@
 
 ## 0. 一句话状态
 
-MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推荐卡片；衣橱/发现/我的模块**源码与路由保留、入口隐藏**；push 到 `main` 由 GitHub Actions 自动构建发布到 Surge。
+内测阶段：已部署上线、可作为 PWA 安装；底部四 Tab（首页 / 衣橱 / 发现 / 我的）入口已放开。首页 = 天气 + 穿搭推荐；衣橱、我的为已开发功能；发现为占位页，达人 / 店铺 / 订单 / 购买 / 试穿未开发。push 到 `main` 由 GitHub Actions 自动构建发布到 Surge。
 
 ## 1. 关键路径与本地环境
 
@@ -48,16 +48,16 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 | 天气卡片 | 已完成：定位城市；定位失败回退默认泉州（24.93,118.61）；可搜索其他城市；展示温度/晴雨/风速/湿度/降水。多源：主 和风天气（国内直连，专属 Host + key；实时 now 优先，退 3d 首日近似）→ 备用 Open-Meteo → 备用 wttr.in；每源 8 秒超时、重试 1 次，失败自动切下一个源；全部在线源都败才读 localStorage 缓存，无缓存显示「天气获取失败，请检查网络」。城市搜索：离线库优先（中文瞬时命中），在线兜底，300ms 防抖 + loading + 结果/无结果/失败文案。第八步加固：整条链路 15s 全局硬超时总闸（到点 abort 强制降级）；控制器按批次隔离；定位移出首屏主链路后台补刷；init/pickCity try/finally 收敛终态；定位与档案读取带兜底超时；防重入守卫；全链路 `[weather]` 日志 | `src/lib/weather.ts`、`src/lib/cities-cn.json`、`src/pages/HomePage.tsx`、`src/lib/profile-store.ts` |
 | 穿搭推荐 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
 | PWA 可安装 | 已完成：manifest、Service Worker、192/512/maskable 图标、iOS meta；生产环境注册 SW | `public/manifest.webmanifest`、`public/sw.js`、`public/icons/`、`index.html`、`src/main.tsx` |
-| 底部导航 | 仅保留「首页」Tab | `src/components/BottomNav.tsx` |
+| 底部导航 | 四 Tab：首页 / 衣橱 / 发现 / 我的（内测已放开全部入口） | `src/components/BottomNav.tsx` |
 
-### 3.2 源码与路由保留、入口隐藏（后续开放）
+### 3.2 内测已放开入口与占位页
 
-| 模块 | 路由 | 关键文件 |
+| 模块 | 路由 | 状态 / 关键文件 |
 | --- | --- | --- |
-| 衣橱（上传/展示/筛选） | `/wardrobe` | `src/pages/WardrobePage.tsx`、`src/components/wardrobe/*`、`src/lib/wardrobe-store.ts`、`src/lib/tagging.ts` |
-| 发现（达人/店铺位） | `/discover` | `src/pages/DiscoverPage.tsx` |
-| 我的（身体档案/合身判断） | `/profile` | `src/pages/ProfilePage.tsx`、`src/components/profile/BodyProfileForm.tsx`、`src/lib/fit.ts`、`src/lib/profile-store.ts` |
-| 识别/OCR 适配器 | 本地规则适配器，接口预留可换多模态模型 | `src/lib/vision.ts` |
+| 衣橱（上传/展示/筛选/合身标签） | `/wardrobe` | **已放开、可用**。`src/pages/WardrobePage.tsx`、`src/components/wardrobe/*`、`src/lib/wardrobe-store.ts`、`src/lib/tagging.ts` |
+| 我的（身体档案/合身判断） | `/profile` | **已放开、可用**。`src/pages/ProfilePage.tsx`、`src/components/profile/BodyProfileForm.tsx`、`src/lib/fit.ts`、`src/lib/profile-store.ts` |
+| 发现（达人/店铺/订单/购买） | `/discover` | **占位页，功能未开发**；页面已标注未开发清单。`src/pages/DiscoverPage.tsx` |
+| 识别/OCR 适配器 | 本地规则适配器，接口预留可换多模态模型；衣物识别按文件名/规则匹配，吊牌尺码从文件名正则匹配，**真实图片 OCR 未接入** | `src/lib/vision.ts` |
 | 数据模型 | Prisma + SQLite 7 张表；运行时原型实际用 IndexedDB，`dev.db` 不入库 | `prisma/schema.prisma`、`src/types/models.ts`、`src/lib/db.ts` |
 
 ### 3.3 尚未实现（产品长期规则，MVP 不做）
@@ -88,6 +88,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 - [x] 2026-12-01 云主机重新克隆 main，`npm ci` + `npm run build` 通过；产物 JS 哈希与线上一致。
 - [x] 第八步卡死修复 run `46646707232` success（HEAD `43b24eb`）；本地 build 通过、lint 0 错误；离线桩实测双源失败走缓存降级、挂起场景 15s 总闸强制降级，均不永久 loading；线上 JS `index-CCh7UVpx.js` 200，含总闸日志与超时降级文案。
 - [x] 第九步和风主源接入：run `46653943430` success（HEAD `3c8f298`，deploy 各步骤 Checkout / Setup Node / Install / Build / Publish to Surge 全绿）。**本机验证**：专属 Host 下 now/3d 均 code=200（泉州 18℃ 晴、北京 3℃ 阴、杭州 16℃ 阴）；`npm run build` 通过、lint 0 错误；本地产物 JS `index-_rh_B_8D.js` 含和风 Host / `/v7/weather/now` / `/v7/weather/3d` / KEY，Open-Meteo 与 wttr 兜底保留。**线上验证**：线上 JS `index-_rh_B_8D.js`（与本地哈希一致）200，包内含和风 Host、now/3d 端点、KEY 及 Open-Meteo/wttr 兜底、缓存 key；index.html / CSS / manifest / 404.html 均 200。真机手机网络连通性由用户自行复核。
+- [ ] 第十步内测放开入口：**本机验证** `npm run build` 通过、lint 0 错误；本地产物 JS `index-Cz7QXqna.js` 含四 Tab（首页/衣橱/发现/我的）与 `/wardrobe`、`/discover`、`/profile` 三路由及未开发占位文案。Actions run 与线上包核对结果待发布后回填。
 
 ## 6. 待办与后续路线
 
@@ -97,7 +98,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 
 ### 后续产品迭代（按项目长期规则）
 
-- 重新开放衣橱/发现/我的入口；接入真实多模态识别与试穿；达人店铺与商品上架；站内购买闭环；商品实物图与用户上身照展示。
+- 衣橱 / 我的入口内测已放开；发现页占位。待开发：真实多模态识别与图片 OCR、虚拟试穿；达人店铺与商品上架；站内购买闭环；商品实物图与用户上身照展示。
 - 身体档案与衣橱数据目前只存在本机浏览器 IndexedDB，跨设备不同步；需要时再做账号体系与云端存储。
 
 ### 可选工程项
