@@ -1,4 +1,5 @@
-// 天气数据层：Open-Meteo（当前天气 + 城市搜索）+ BigDataCloud（逆推城市名），均无需 API key
+// 天气数据层：主源 Open-Meteo + 备用源 wttr.in（均无需 API key），BigDataCloud 仅做逆推城市名
+// 含 8 秒超时、每源重试 1 次、源间自动切换、localStorage 缓存兜底（见 docs/notes.md 第 17 节）
 
 export type WeatherCondition =
   | 'CLEAR'
@@ -8,6 +9,8 @@ export type WeatherCondition =
   | 'RAIN'
   | 'SNOW'
   | 'STORM'
+
+export type WeatherProvider = 'openmeteo' | 'wttr'
 
 export interface WeatherInfo {
   city: string
@@ -32,10 +35,36 @@ export interface CityOption {
   longitude: number
 }
 
+/** 天气读取结果：live 为接口数据（provider 标注来源），cache 为本地兜底缓存 */
+export interface WeatherResult {
+  weather: WeatherInfo
+  source: 'live' | 'cache'
+  provider: WeatherProvider | null
+  /** 缓存写入时间戳（live 为本次获取时间） */
+  savedAt: number
+  /** 距上次成功获取的分钟数；live 为 0 */
+  ageMinutes: number
+}
+
 /** 定位不可用时的默认城市：泉州 */
 export const DEFAULT_COORD = { latitude: 24.93, longitude: 118.61, city: '泉州' }
 
-/** WMO weather_code → 条件归类与中文文案 */
+/** 预报接口超时：8 秒 */
+const FORECAST_TIMEOUT_MS = 8000
+/** 每个源首次失败后再重试 1 次 */
+const FORECAST_RETRY = 1
+/** 重试间隔 */
+const RETRY_DELAY_MS = 400
+/** 天气缓存 localStorage key */
+const WEATHER_CACHE_KEY = 'outfit-weather-cache-v1'
+
+interface CachedWeather {
+  savedAt: number
+  weather: WeatherInfo
+  provider?: WeatherProvider | null
+}
+
+/** WMO weather_code（Open-Meteo）→ 条件归类与中文文案 */
 export function describeWeather(code: number): { condition: WeatherCondition; label: string } {
   if (code === 0) return { condition: 'CLEAR', label: '晴' }
   if (code === 1 || code === 2) return { condition: 'CLOUDY', label: '多云' }
@@ -55,7 +84,35 @@ export function describeWeather(code: number): { condition: WeatherCondition; la
   return { condition: 'CLOUDY', label: '多云' }
 }
 
-async function fetchJson(url: string, timeoutMs = 10000): Promise<unknown> {
+/** WWO weather_code（wttr.in）→ 条件归类与中文文案；标签走本地映射，不依赖接口描述 */
+export function describeWttr(code: number): { condition: WeatherCondition; label: string } {
+  if (code === 113) return { condition: 'CLEAR', label: '晴' }
+  if (code === 119 || code === 122) return { condition: 'OVERCAST', label: '阴' }
+  if ([143, 149, 248, 260].includes(code)) return { condition: 'FOG', label: '雾' }
+  if (
+    [
+      179, 182, 185, 227, 230, 317, 320, 323, 326, 329, 332, 335, 338, 362, 365, 368, 371, 374,
+      377,
+    ].includes(code)
+  ) {
+    return { condition: 'SNOW', label: '雪' }
+  }
+  if ([200, 386, 389, 392, 395].includes(code)) return { condition: 'STORM', label: '雷暴' }
+  if (
+    [
+      176, 263, 266, 281, 284, 293, 296, 299, 302, 305, 308, 311, 314, 350, 353, 356, 359,
+    ].includes(code)
+  ) {
+    return { condition: 'RAIN', label: '雨' }
+  }
+  return { condition: 'CLOUDY', label: '多云' }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function fetchJson(url: string, timeoutMs: number): Promise<unknown> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
@@ -67,11 +124,30 @@ async function fetchJson(url: string, timeoutMs = 10000): Promise<unknown> {
   }
 }
 
+/** 带重试的 JSON 请求；每次尝试都受 timeoutMs 超时控制 */
+async function fetchJsonWithRetry(
+  url: string,
+  timeoutMs: number,
+  retries: number,
+): Promise<unknown> {
+  let lastError: unknown
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fetchJson(url, timeoutMs)
+    } catch (err) {
+      lastError = err
+      if (attempt < retries) await sleep(RETRY_DELAY_MS)
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('请求失败')
+}
+
 /** 根据经纬度逆推城市名；失败返回「当前位置」 */
 async function resolveCity(latitude: number, longitude: number): Promise<string> {
   try {
     const data = (await fetchJson(
       `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=zh`,
+      10000,
     )) as { city?: string; locality?: string }
     return data.city || data.locality || '当前位置'
   } catch {
@@ -79,14 +155,14 @@ async function resolveCity(latitude: number, longitude: number): Promise<string>
   }
 }
 
-/** 拉取指定经纬度的当前天气 */
-export async function fetchWeather(
+/** 主源：Open-Meteo 当前天气（仅走接口，不读缓存） */
+async function fetchOpenMeteo(
   latitude: number,
   longitude: number,
   cityHint?: string,
 ): Promise<WeatherInfo> {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m,precipitation&timezone=auto`
-  const data = (await fetchJson(url)) as {
+  const data = (await fetchJsonWithRetry(url, FORECAST_TIMEOUT_MS, FORECAST_RETRY)) as {
     current: {
       temperature_2m: number
       weather_code: number
@@ -114,12 +190,134 @@ export async function fetchWeather(
   }
 }
 
+/** 备用源：wttr.in j1（免 key；城市名沿用传入提示，失败时给「当前位置」） */
+async function fetchWttr(
+  latitude: number,
+  longitude: number,
+  cityHint?: string,
+): Promise<WeatherInfo> {
+  const url = `https://wttr.in/${latitude},${longitude}?format=j1&lang=zh`
+  const data = (await fetchJsonWithRetry(url, FORECAST_TIMEOUT_MS, FORECAST_RETRY)) as {
+    current_condition?: Array<{
+      temp_C: string
+      weatherCode: string
+      windspeedKmph: string
+      humidity: string
+      precipMM: string
+    }>
+  }
+  const current = data.current_condition?.[0]
+  if (!current) throw new Error('备用天气接口数据为空')
+  const code = Number(current.weatherCode)
+  const { condition, label } = describeWttr(code)
+  return {
+    city: cityHint ?? '当前位置',
+    latitude,
+    longitude,
+    temperature: Math.round(Number(current.temp_C)),
+    weatherCode: code,
+    condition,
+    conditionLabel: label,
+    windSpeed: Math.round(Number(current.windspeedKmph)),
+    humidity: Math.round(Number(current.humidity)),
+    precipitation: Number(current.precipMM),
+    observedAt: new Date().toISOString(),
+  }
+}
+
+function saveWeatherCache(weather: WeatherInfo, provider: WeatherProvider | null): void {
+  try {
+    const payload: CachedWeather = { savedAt: Date.now(), weather, provider }
+    localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(payload))
+  } catch {
+    // 存储被禁用 / 已满时不阻断主流程，本次数据不落盘即可
+  }
+}
+
+function readWeatherCache(): CachedWeather | null {
+  try {
+    const raw = localStorage.getItem(WEATHER_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as CachedWeather
+    if (
+      !parsed ||
+      typeof parsed.savedAt !== 'number' ||
+      !parsed.weather ||
+      typeof parsed.weather.temperature !== 'number'
+    ) {
+      return null
+    }
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+/** 距缓存写入的分钟数（向下取正） */
+export function cacheAgeMinutes(savedAt: number): number {
+  return Math.max(0, Math.round((Date.now() - savedAt) / 60_000))
+}
+
+/** 缓存时效文案：不足 1 分钟显示「刚刚」，超 1 小时换算成小时 / 天 */
+export function formatCacheAge(ageMinutes: number): string {
+  if (ageMinutes < 1) return '刚刚'
+  if (ageMinutes < 60) return `${ageMinutes} 分钟前`
+  const hours = Math.floor(ageMinutes / 60)
+  if (hours < 24) return `${hours} 小时前`
+  return `${Math.floor(hours / 24)} 天前`
+}
+
+/**
+ * 读取天气：按顺序尝试 主源 Open-Meteo → 备用源 wttr.in；
+ * 每个源 8 秒超时 + 重试 1 次，失败切下一个源；
+ * 两个源都失败才读本地缓存；缓存也没有则抛出固定失败错误，由页面兜底展示。
+ */
+export async function loadWeather(
+  latitude: number,
+  longitude: number,
+  cityHint?: string,
+): Promise<WeatherResult> {
+  const providers: Array<{ name: WeatherProvider; fetch: () => Promise<WeatherInfo> }> = [
+    { name: 'openmeteo', fetch: () => fetchOpenMeteo(latitude, longitude, cityHint) },
+    { name: 'wttr', fetch: () => fetchWttr(latitude, longitude, cityHint) },
+  ]
+
+  for (const provider of providers) {
+    try {
+      const weather = await provider.fetch()
+      saveWeatherCache(weather, provider.name)
+      return {
+        weather,
+        source: 'live',
+        provider: provider.name,
+        savedAt: Date.now(),
+        ageMinutes: 0,
+      }
+    } catch {
+      // 当前源失败，继续切下一个源
+    }
+  }
+
+  const cached = readWeatherCache()
+  if (cached) {
+    return {
+      weather: cached.weather,
+      source: 'cache',
+      provider: cached.provider ?? null,
+      savedAt: cached.savedAt,
+      ageMinutes: cacheAgeMinutes(cached.savedAt),
+    }
+  }
+  throw new Error('天气获取失败，请检查网络')
+}
+
 /** 按关键字搜索城市 */
 export async function searchCities(keyword: string): Promise<CityOption[]> {
   const trimmed = keyword.trim()
   if (!trimmed) return []
   const data = (await fetchJson(
     `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=5&language=zh&format=json`,
+    10000,
   )) as { results?: Array<{ id: number; name: string; admin1?: string; country?: string; latitude: number; longitude: number }> }
   return (data.results ?? []).map((r) => ({
     id: r.id,

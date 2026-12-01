@@ -1,7 +1,7 @@
 # 项目状态清单 —— 穿搭助手（Outfit Assistant）
 
 > **用途**：对话上下文被压缩/超限后，先读本文件即可恢复全部状态。配套设计细节见 `docs/notes.md`。
-> 最后更新：2026-12-01（提交 `aa0d117`）。
+> 最后更新：2026-12-01（远端 HEAD `98e213b`；本地另有未提交的天气层超时/重试/缓存改动）。
 
 ## 0. 一句话状态
 
@@ -26,7 +26,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 | 项 | 值 |
 | --- | --- |
 | 远端 | `https://github.com/hkbok1/outfit-assistant.git`（**私有**） |
-| 分支 | `main`；当前 HEAD `aa0d117` |
+| 分支 | `main`；远端 HEAD `98e213b` |
 | 线上地址 | **https://hkb-outfit.surge.sh** （HTTPS，Surge 免费静态托管，全球 CDN） |
 | 自动部署 | `.github/workflows/deploy-surge.yml`：push `main` 或手动 `workflow_dispatch` → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh` |
 | 流水线鉴权 | 仓库加密 secret `SURGE_TOKEN`（已写入；不在代码里出现） |
@@ -45,7 +45,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 
 | 模块 | 状态 | 关键文件 |
 | --- | --- | --- |
-| 天气卡片 | 已完成：定位城市；定位失败回退默认泉州（24.93,118.61）；可搜索其他城市；展示温度/晴雨/风速/湿度/降水 | `src/lib/weather.ts`、`src/pages/HomePage.tsx` |
+| 天气卡片 | 已完成：定位城市；定位失败回退默认泉州（24.93,118.61）；可搜索其他城市；展示温度/晴雨/风速/湿度/降水。双源：主 Open-Meteo → 备用 wttr.in；每源 8 秒超时、重试 1 次，主源失败自动切备用源；双源都败才读 localStorage 缓存，无缓存显示「天气获取失败，请检查网络」 | `src/lib/weather.ts`、`src/pages/HomePage.tsx` |
 | 穿搭推荐 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
 | PWA 可安装 | 已完成：manifest、Service Worker、192/512/maskable 图标、iOS meta；生产环境注册 SW | `public/manifest.webmanifest`、`public/sw.js`、`public/icons/`、`index.html`、`src/main.tsx` |
 | 底部导航 | 仅保留「首页」Tab | `src/components/BottomNav.tsx` |
@@ -69,10 +69,12 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 - 栈：React 19 + Vite 8 + TypeScript + Tailwind CSS 4 + react-router-dom 7 + lucide-react。
 - 本地存储：IndexedDB（衣橱、身体档案，单条档案 key=`me`）；Prisma 仅作模型与类型参考。
 - 外部接口（**均无需 API key**）：
-  - 当前天气：`https://api.open-meteo.com/v1/forecast`（参数 current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m,precipitation）
+  - 当前天气（主源）：`https://api.open-meteo.com/v1/forecast`（参数 current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m,precipitation）
+  - 当前天气（备用源）：`https://wttr.in/{lat},{lon}?format=j1&lang=zh`（WWO 天气码在 `describeWttr` 本地映射；和风天气需 key，未接入）
   - 城市搜索：`https://geocoding-api.open-meteo.com/v1/search`
   - 逆地理编码：`https://api.bigdatacloud.net/data/reverse-geocode-client`
-- 推荐规则：温度分 6 档，叠加雨/雪/风/晴天气修正；尺码读身体档案，缺失则提示按常穿尺码选。
+- 推荐规则：温度分 6 档，叠加雨/雪/风/晴天气修正；尺码读身体档案，缺失则提示按常穿尺码选。推荐纯本地，无天气数据时卡片显示占位文案，不报错。
+- 天气缓存：localStorage key `outfit-weather-cache-v1`，存城市/经纬度/天气数据/写入时间戳；接口失败读缓存，标注「缓存于 X 分钟前」。
 - 构建产物在 `dist/`；`dist/`、`node_modules/`、`*.db*` 均被 `.gitignore` 排除。
 
 ## 5. 验收记录（2026-11-29）
@@ -80,7 +82,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 - [x] 浏览器打开生产地址：天气卡片（泉州 21°C 晴，风速/湿度/降水）与穿搭建议卡片正常渲染。
 - [x] 线上 `/`、JS/CSS、manifest、SW、192/512 图标、`404.html` 全部 200；manifest 名称「穿搭助手」，start_url `/`。
 - [x] 流水线首次运行 **success**：Checkout / Setup Node / `npm ci` / Build / Publish to Surge 全绿（run `46240280345`）。
-- [x] 本地与远端 HEAD 一致（`03e50d8`），工作区干净。
+- [x] 本地与远端 HEAD 一致（远端 `98e213b`）；天气层改动完成后 `npm run build` 通过、lint 0 错误。
 - [x] 天气接口实测返回数据（20.1°C，晴，code=0）；地理编码与逆地理接口 200。
 - [x] 2026-12-01 云主机重新克隆 main，`npm ci` + `npm run build` 通过；产物 JS 哈希与线上一致。
 
