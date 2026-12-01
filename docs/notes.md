@@ -457,3 +457,49 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 
 - **本机验证**：`npm run build` 通过（tsc + vite + 404 回退）；`npm run lint` 0 错误，遗留 4 条 `set-state-in-effect` 警告（3 条历史 + 1 条新增 ObjectURL 图，沿用既有 `ClothCard` 模式）。本地 preview 实测：泉州 18℃ 晴、湿度 85% 属 MILD 档，三套方案卡片、推荐理由、每套缺品栏、缺品汇总、「换一批」重排、详情占位页（`/product/mock-...`）均正常渲染。
 - **线上验证**：run `46667440935` success（HEAD `195236d`，Checkout / Setup Node / Install / Build / Publish to Surge 全绿）；线上 JS `index-COyyBPcZ.js` 与本地构建哈希一致、200，包内含「今日搭配方案」`/product/`、三主题名、「你衣橱还缺这件」「换一批」；CSS / manifest / 404.html 均 200。深链 `/product/...` 走既有 404.html SPA 副本回退。真机点选与天气连通由用户自行复核。
+
+## 23. AI 造型师点评 + 商品外链跳转（第十二步）
+
+### 23.1 方案
+
+在规则引擎 3 套方案之上，新增「AI 造型师点评」卡片；缺品 mock 卡片由站内占位页改为跳转到淘宝 / 京东搜索，不做站内下单。
+
+- **造型师调用层** `src/lib/stylist.ts`：
+  - 系统提示词（人设 + 输出约束）独立成文件：懂法式 / 韩系 / 通勤 / 街头，结合身材扬长避短；输出 100~150 字纯文本，无 markdown / 列表符号，不编造品牌与价格，含风格方向、点睛单品、避雷提示。
+  - prompt 组装：当前天气（城市 / 温度 / 状况 / 风速 / 湿度 / 降水）、衣橱清单（品类·颜色·风格·季节，最多 20 件）、身体档案（身高 / 体重 / 围度 / 尺码，无档案注明未填）、温度档位与要点。
+  - 接口：DeepSeek `https://api.deepseek.com/chat/completions`，模型 `deepseek-chat`；Key 从 `VITE_AI_API_KEY` 读取，仓库不写死；`AbortController` 8 秒超时；会话内最多调用 10 次，超出返回限次状态。
+  - 状态收敛为 `ok / error / no-key / limit`，函数不抛错；卡片按状态渲染，失败不阻塞首页其他内容。
+- **点评卡片** `src/components/outfit/StylistCard.tsx`：`idle` 获取按钮 → `loading` 文案 → `ok` 正文 +「换一个建议」；`error` 降级文案 + 重试；`no-key` 未配置提示；`limit` 稍后再试。初始无 Key 直接落 `no-key`，不留空白卡片。
+- **外链跳转** `src/lib/shop-links.ts`：
+  - 淘宝 `https://s.taobao.com/search?q=<关键词>`；京东 `https://search.jd.com/Search?keyword=<关键词>`；`target="_blank"` + `rel="noopener noreferrer"` 新窗口打开。
+  - 关键词 = 性别前缀 + 商品名 + 风格词，如「男式 针织毛衣 通勤」；风格词按方案主题映射（休闲 / 通勤 / 运动）。
+  - 原 `/product/:productId` 占位路由与 `ProductPage.tsx` 保留，但不再作为缺品卡片主入口。
+- 规则引擎 `recommend.ts` 搭配逻辑未改，仅复用其 `bandOf` / `bandInfo` 取档位文案。
+
+### 23.2 状态与边界
+
+| 状态 | 触发条件 | 卡片表现 |
+| --- | --- | --- |
+| 未配置 `no-key` | `VITE_AI_API_KEY` 为空 | 显示「AI 造型师点评未配置（缺少 API Key），先看上方规则搭配」，不报错 |
+| 成功 `ok` | 模型返回正文 | 展示 100~150 字建议 +「换一个建议」按钮 |
+| 失败 `error` | 非 2xx / 解析为空 / 8s 超时 / 网络异常 | 「AI 点评暂不可用，先看上方规则搭配」+ 重试按钮 |
+| 限次 `limit` | 会话内调用达 10 次 | 「点评次数已用完，稍后再试」 |
+
+- 本地身体档案暂无性别字段，外链性别前缀暂用「男式」；后续接入性别档案后替换。
+- 外链是平台搜索结果页，不是商品详情直链；站内下单、商品实物图、达人店铺仍属后续迭代。
+- Key 随前端包直出属低敏感暴露（与和风 Key 同类），免费额度内可接受；收紧时改自家后端代理转发。
+
+### 23.3 改动文件
+
+- `src/lib/stylist.ts`（新建）：提示词、prompt 组装、DeepSeek 调用、超时 / 限次 / 状态收敛。
+- `src/lib/shop-links.ts`（新建）：搜索关键词拼接与淘宝 / 京东外链。
+- `src/components/outfit/StylistCard.tsx`（新建）：点评卡片六态渲染。
+- `src/components/outfit/OutfitRecommend.tsx`：缺品卡片由 `NavLink` 占位页改为淘宝 / 京东外链；汇总栏记录所属主题；末尾挂载 `StylistCard`。
+- `src/pages/HomePage.tsx`：把身体档案 `profile` 传入推荐组件；根容器补底部留白 `pb-20`，避免末张卡片被导航遮挡。
+- `.env.example`（新建）：`VITE_AI_API_KEY=` 示例与说明；`.gitignore` 忽略 `.env` / `.env.*.local`，仅提交示例文件。
+
+### 23.4 验收
+
+- **本机验证**：`npm run build` 通过；`npm run lint` 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）。本地 preview 实测：无 Key 态显示未配置文案；三套方案缺品卡片与汇总栏均出淘宝 / 京东按钮，外链关键词为「男式 + 商品名 + 风格词」；造型师卡片标题、正文与底部留白正常，不影响天气与规则搭配。
+- **线上验证**：run `46676354780` success（HEAD `8660fa9`，Checkout / Setup Node / Install / Build / Publish to Surge 全绿）；线上 JS `index-CXAgbXZh.js` 与本地哈希一致、200，包内含「AI 造型师点评」`deepseek-chat`、淘宝 / 京东域名、「换一个建议」「未配置」「暂不可用」；CSS / manifest / 404.html 均 200。
+- **待在线复核**：成功态需在环境配置真实 `VITE_AI_API_KEY` 后调用模型实测；超时 / 失败 / 限次为代码分支降级，文案已在产物中。真机点选与外链跳转由用户自行复核。
