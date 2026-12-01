@@ -1,7 +1,7 @@
 # 项目状态清单 —— 穿搭助手（Outfit Assistant）
 
 > **用途**：对话上下文被压缩/超限后，先读本文件即可恢复全部状态。配套设计细节见 `docs/notes.md`。
-> 最后更新：2026-12-01（远端 HEAD `43b24eb`，天气加载卡死修复：15s 全局硬超时总闸 + 定位解耦 + 批次隔离已上线）。
+> 最后更新：2026-12-01（第九步：天气主源换和风天气国内直连，Open-Meteo / wttr.in 保留兜底；远端 HEAD 见第 5 节验收记录）。
 
 ## 0. 一句话状态
 
@@ -45,7 +45,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 
 | 模块 | 状态 | 关键文件 |
 | --- | --- | --- |
-| 天气卡片 | 已完成：定位城市；定位失败回退默认泉州（24.93,118.61）；可搜索其他城市；展示温度/晴雨/风速/湿度/降水。双源：主 Open-Meteo → 备用 wttr.in；每源 8 秒超时、重试 1 次，主源失败自动切备用源；双源都败才读 localStorage 缓存，无缓存显示「天气获取失败，请检查网络」。城市搜索：离线库优先（中文瞬时命中），在线兜底，300ms 防抖 + loading + 结果/无结果/失败文案。第八步加固：整条链路 15s 全局硬超时总闸（到点 abort 强制降级）；控制器按批次隔离；定位移出首屏主链路后台补刷；init/pickCity try/finally 收敛终态；定位与档案读取带兜底超时；防重入守卫；全链路 `[weather]` 日志 | `src/lib/weather.ts`、`src/lib/cities-cn.json`、`src/pages/HomePage.tsx`、`src/lib/profile-store.ts` |
+| 天气卡片 | 已完成：定位城市；定位失败回退默认泉州（24.93,118.61）；可搜索其他城市；展示温度/晴雨/风速/湿度/降水。多源：主 和风天气（国内直连，专属 Host + key；实时 now 优先，退 3d 首日近似）→ 备用 Open-Meteo → 备用 wttr.in；每源 8 秒超时、重试 1 次，失败自动切下一个源；全部在线源都败才读 localStorage 缓存，无缓存显示「天气获取失败，请检查网络」。城市搜索：离线库优先（中文瞬时命中），在线兜底，300ms 防抖 + loading + 结果/无结果/失败文案。第八步加固：整条链路 15s 全局硬超时总闸（到点 abort 强制降级）；控制器按批次隔离；定位移出首屏主链路后台补刷；init/pickCity try/finally 收敛终态；定位与档案读取带兜底超时；防重入守卫；全链路 `[weather]` 日志 | `src/lib/weather.ts`、`src/lib/cities-cn.json`、`src/pages/HomePage.tsx`、`src/lib/profile-store.ts` |
 | 穿搭推荐 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
 | PWA 可安装 | 已完成：manifest、Service Worker、192/512/maskable 图标、iOS meta；生产环境注册 SW | `public/manifest.webmanifest`、`public/sw.js`、`public/icons/`、`index.html`、`src/main.tsx` |
 | 底部导航 | 仅保留「首页」Tab | `src/components/BottomNav.tsx` |
@@ -68,9 +68,10 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 
 - 栈：React 19 + Vite 8 + TypeScript + Tailwind CSS 4 + react-router-dom 7 + lucide-react。
 - 本地存储：IndexedDB（衣橱、身体档案，单条档案 key=`me`）；Prisma 仅作模型与类型参考。
-- 外部接口（**均无需 API key**）：
-  - 当前天气（主源）：`https://api.open-meteo.com/v1/forecast`（参数 current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m,precipitation）
-  - 当前天气（备用源）：`https://wttr.in/{lat},{lon}?format=j1&lang=zh`（WWO 天气码在 `describeWttr` 本地映射；和风天气需 key，未接入）
+- 外部接口：
+  - 当前天气（主源，和风，带 key + 专属 Host）：`https://{专属Host}/v7/weather/now?location={lng,lat}&key={KEY}`；实时不可用退 `/v7/weather/3d` 首日。KEY/Host 在 `src/lib/weather.ts` 顶部常量；前端直出属低敏感暴露，后续可改后端代理中转。
+  - 当前天气（备用源 1）：`https://api.open-meteo.com/v1/forecast`（参数 current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m,precipitation）
+  - 当前天气（备用源 2）：`https://wttr.in/{lat},{lon}?format=j1&lang=zh`（WWO 天气码在 `describeWttr` 本地映射）
   - 城市搜索：先匹配内置离线库 `src/lib/cities-cn.json`（2293 条中国城市/区县，含省份与经纬度）；未命中再走 `https://geocoding-api.open-meteo.com/v1/search`（拼音/英文/国外城市，8s 超时）
   - 逆地理编码：`https://api.bigdatacloud.net/data/reverse-geocode-client`
 - 推荐规则：温度分 6 档，叠加雨/雪/风/晴天气修正；尺码读身体档案，缺失则提示按常穿尺码选。推荐纯本地，无天气数据时卡片显示占位文案，不报错。
@@ -86,6 +87,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 - [x] 天气接口实测返回数据（20.1°C，晴，code=0）；地理编码与逆地理接口 200。
 - [x] 2026-12-01 云主机重新克隆 main，`npm ci` + `npm run build` 通过；产物 JS 哈希与线上一致。
 - [x] 第八步卡死修复 run `46646707232` success（HEAD `43b24eb`）；本地 build 通过、lint 0 错误；离线桩实测双源失败走缓存降级、挂起场景 15s 总闸强制降级，均不永久 loading；线上 JS `index-CCh7UVpx.js` 200，含总闸日志与超时降级文案。
+- [ ] 第九步和风主源接入：本地实测专属 Host 下 now/3d 均 code=200（泉州 18℃ 晴、北京 3℃ 阴、杭州 16℃ 阴）；本地 build 通过、lint 0 错误；本地产物 JS `index-_rh_B_8D.js` 含和风 Host / `/v7/weather/now` / `/v7/weather/3d` / KEY，Open-Meteo 与 wttr 兜底保留。Actions run 与线上包核对结果待发布后回填。
 
 ## 6. 待办与后续路线
 

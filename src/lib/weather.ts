@@ -1,5 +1,5 @@
-// 天气数据层：主源 Open-Meteo + 备用源 wttr.in（均无需 API key），BigDataCloud 仅做逆推城市名
-// 含 8 秒超时、每源重试 1 次、源间自动切换、localStorage 缓存兜底（见 docs/notes.md 第 17 节）
+// 天气数据层：主源和风天气（国内直连，带 key）→ 备用 Open-Meteo → wttr.in，BigDataCloud 仅做逆推城市名
+// 含 8 秒超时、每源重试 1 次、源间自动切换、localStorage 缓存兜底（见 docs/notes.md 第 17、19 节）
 // 城市搜索：先匹配内置中国城市离线库，未命中再走 Open-Meteo 在线兜底（见第 18 节）
 import citiesCn from './cities-cn.json'
 
@@ -12,7 +12,7 @@ export type WeatherCondition =
   | 'SNOW'
   | 'STORM'
 
-export type WeatherProvider = 'openmeteo' | 'wttr'
+export type WeatherProvider = 'qweather' | 'openmeteo' | 'wttr'
 
 export interface WeatherInfo {
   city: string
@@ -50,6 +50,17 @@ export interface WeatherResult {
 
 /** 定位不可用时的默认城市：泉州 */
 export const DEFAULT_COORD = { latitude: 24.93, longitude: 118.61, city: '泉州' }
+
+/**
+ * 和风天气（国内可直连的主源）。
+ * 凭据来源：和风控制台个人项目的 API KEY；专属 API Host 在控制台「设置」里查看（新体系每个账号随机分配，
+ * 公共 api/devapi/geoapi 域名对新 key 已停用，返回 Invalid Host）。
+ * 风险：KEY 随前端包直出，属低敏感暴露——免费额度内可接受；若后续额度收紧或要保护 key，
+ * 应改为自有后端 / 无服务器代理转发，前端只调自家代理、不直连和风（见 docs/notes.md 第 20 节）。
+ */
+const QWEATHER_KEY = 'a37c6364e35547c69be5ed060c4cc846'
+/** 专属 API Host（不带 https://） */
+const QWEATHER_HOST = 'nw4ewwcnq8.re.qweatherapi.com'
 
 /** 预报接口超时：8 秒 */
 const FORECAST_TIMEOUT_MS = 8000
@@ -204,7 +215,103 @@ async function resolveCity(
   }
 }
 
-/** 主源：Open-Meteo 当前天气（仅走接口，不读缓存） */
+/** 和风中文天气文案 → 条件归类（其 icon 码与 WMO/WWO 不同套，按文案归类更稳） */
+function conditionFromQWeatherText(text: string): WeatherCondition {
+  const t = text || ''
+  if (t.includes('雷')) return 'STORM'
+  if (t.includes('雪')) return 'SNOW'
+  if (t.includes('雨')) return 'RAIN'
+  if (t.includes('雾') || t.includes('霾')) return 'FOG'
+  if (t.includes('阴')) return 'OVERCAST'
+  if (t.includes('云')) return 'CLOUDY'
+  if (t.includes('晴')) return 'CLEAR'
+  return 'CLOUDY'
+}
+
+/** 主源：和风天气（国内直连）。实时 now 优先；实时未开通 / 缺数据时退 3d 首日近似 */
+async function fetchQWeather(
+  latitude: number,
+  longitude: number,
+  cityHint: string | undefined,
+  controllers: Set<AbortController>,
+): Promise<WeatherInfo> {
+  // 和风 location 参数为「经度,纬度」
+  const loc = `${longitude},${latitude}`
+  const nowUrl = `https://${QWEATHER_HOST}/v7/weather/now?location=${loc}&key=${QWEATHER_KEY}`
+  const nowData = (await fetchJsonWithRetry(
+    nowUrl,
+    FORECAST_TIMEOUT_MS,
+    FORECAST_RETRY,
+    controllers,
+  )) as {
+    code?: string
+    now?: {
+      temp: string
+      text: string
+      icon: string
+      windSpeed: string
+      humidity: string
+      precip: string
+      obsTime: string
+    }
+  }
+
+  if (nowData.code === '200' && nowData.now) {
+    const n = nowData.now
+    const city = cityHint ?? (await resolveCity(latitude, longitude, controllers))
+    return {
+      city,
+      latitude,
+      longitude,
+      temperature: Math.round(Number(n.temp)),
+      weatherCode: Number(n.icon),
+      condition: conditionFromQWeatherText(n.text),
+      conditionLabel: n.text,
+      windSpeed: Math.round(Number(n.windSpeed)),
+      humidity: Math.round(Number(n.humidity)),
+      precipitation: Number(n.precip) || 0,
+      observedAt: n.obsTime,
+    }
+  }
+
+  // 实时不可用：退 3 天预报首日，用高低温均值近似当前气温、白天天气状况近似当前状况
+  const dailyUrl = `https://${QWEATHER_HOST}/v7/weather/3d?location=${loc}&key=${QWEATHER_KEY}`
+  const dailyData = (await fetchJsonWithRetry(
+    dailyUrl,
+    FORECAST_TIMEOUT_MS,
+    FORECAST_RETRY,
+    controllers,
+  )) as {
+    code?: string
+    daily?: Array<{
+      fxDate: string
+      tempMax: string
+      tempMin: string
+      textDay: string
+      iconDay: string
+      windSpeedDay: string
+      humidity: string
+    }>
+  }
+  const d = dailyData.code === '200' ? dailyData.daily?.[0] : undefined
+  if (!d) throw new Error('和风天气数据为空')
+  const city = cityHint ?? (await resolveCity(latitude, longitude, controllers))
+  return {
+    city,
+    latitude,
+    longitude,
+    temperature: Math.round((Number(d.tempMax) + Number(d.tempMin)) / 2),
+    weatherCode: Number(d.iconDay),
+    condition: conditionFromQWeatherText(d.textDay),
+    conditionLabel: d.textDay,
+    windSpeed: Math.round(Number(d.windSpeedDay)),
+    humidity: Math.round(Number(d.humidity)),
+    precipitation: 0,
+    observedAt: `${d.fxDate}T12:00:00+08:00`,
+  }
+}
+
+/** 备源：Open-Meteo 当前天气（仅走接口，不读缓存） */
 async function fetchOpenMeteo(
   latitude: number,
   longitude: number,
@@ -318,7 +425,7 @@ export function formatCacheAge(ageMinutes: number): string {
   return `${Math.floor(hours / 24)} 天前`
 }
 
-/** 双源 + 缓存的内层流程（不含全局硬上限） */
+/** 多源 + 缓存的内层流程（不含全局硬上限）：和风 → Open-Meteo → wttr → 缓存 */
 async function loadWeatherInner(
   latitude: number,
   longitude: number,
@@ -326,6 +433,7 @@ async function loadWeatherInner(
   controllers: Set<AbortController>,
 ): Promise<WeatherResult> {
   const providers: Array<{ name: WeatherProvider; fetch: () => Promise<WeatherInfo> }> = [
+    { name: 'qweather', fetch: () => fetchQWeather(latitude, longitude, cityHint, controllers) },
     { name: 'openmeteo', fetch: () => fetchOpenMeteo(latitude, longitude, cityHint, controllers) },
     { name: 'wttr', fetch: () => fetchWttr(latitude, longitude, cityHint, controllers) },
   ]
@@ -353,7 +461,7 @@ async function loadWeatherInner(
   const cached = readWeatherCache()
   if (cached) {
     const age = cacheAgeMinutes(cached.savedAt)
-    log(`双源均失败，使用本地缓存（${formatCacheAge(age)}）`)
+    log(`全部在线源均失败，使用本地缓存（${formatCacheAge(age)}）`)
     return {
       weather: cached.weather,
       source: 'cache',
@@ -367,10 +475,10 @@ async function loadWeatherInner(
 }
 
 /**
- * 读取天气：按顺序尝试 主源 Open-Meteo → 备用源 wttr.in；
+ * 读取天气：按顺序尝试 主源 和风天气 → 备用 Open-Meteo → 备用 wttr.in；
  * 每个源 8 秒超时 + 重试 1 次，失败切下一个源；
  * 整体受 15 秒全局硬上限约束，到点强制 abort 并降级；
- * 两个源都失败才读本地缓存；缓存也没有则抛出固定失败错误，由页面兜底展示。
+ * 全部在线源失败才读本地缓存；缓存也没有则抛出固定失败错误，由页面兜底展示。
  */
 export function loadWeather(
   latitude: number,
