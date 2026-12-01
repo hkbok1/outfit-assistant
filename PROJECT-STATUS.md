@@ -26,7 +26,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 | 项 | 值 |
 | --- | --- |
 | 远端 | `https://github.com/hkbok1/outfit-assistant.git`（**私有**） |
-| 分支 | `main`；远端 HEAD `43b24eb` |
+| 分支 | `main`；远端 HEAD `3c8f298` |
 | 线上地址 | **https://hkb-outfit.surge.sh** （HTTPS，Surge 免费静态托管，全球 CDN） |
 | 自动部署 | `.github/workflows/deploy-surge.yml`：push `main` 或手动 `workflow_dispatch` → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh` |
 | 流水线鉴权 | 仓库加密 secret `SURGE_TOKEN`（已写入；不在代码里出现） |
@@ -87,7 +87,7 @@ MVP 已部署上线、可作为 PWA 安装；首页 = 天气卡片 + 穿搭推�
 - [x] 天气接口实测返回数据（20.1°C，晴，code=0）；地理编码与逆地理接口 200。
 - [x] 2026-12-01 云主机重新克隆 main，`npm ci` + `npm run build` 通过；产物 JS 哈希与线上一致。
 - [x] 第八步卡死修复 run `46646707232` success（HEAD `43b24eb`）；本地 build 通过、lint 0 错误；离线桩实测双源失败走缓存降级、挂起场景 15s 总闸强制降级，均不永久 loading；线上 JS `index-CCh7UVpx.js` 200，含总闸日志与超时降级文案。
-- [ ] 第九步和风主源接入：本地实测专属 Host 下 now/3d 均 code=200（泉州 18℃ 晴、北京 3℃ 阴、杭州 16℃ 阴）；本地 build 通过、lint 0 错误；本地产物 JS `index-_rh_B_8D.js` 含和风 Host / `/v7/weather/now` / `/v7/weather/3d` / KEY，Open-Meteo 与 wttr 兜底保留。Actions run 与线上包核对结果待发布后回填。
+- [x] 第九步和风主源接入：run `46653943430` success（HEAD `3c8f298`，deploy 各步骤 Checkout / Setup Node / Install / Build / Publish to Surge 全绿）。**本机验证**：专属 Host 下 now/3d 均 code=200（泉州 18℃ 晴、北京 3℃ 阴、杭州 16℃ 阴）；`npm run build` 通过、lint 0 错误；本地产物 JS `index-_rh_B_8D.js` 含和风 Host / `/v7/weather/now` / `/v7/weather/3d` / KEY，Open-Meteo 与 wttr 兜底保留。**线上验证**：线上 JS `index-_rh_B_8D.js`（与本地哈希一致）200，包内含和风 Host、now/3d 端点、KEY 及 Open-Meteo/wttr 兜底、缓存 key；index.html / CSS / manifest / 404.html 均 200。真机手机网络连通性由用户自行复核。
 
 ## 6. 待办与后续路线
 

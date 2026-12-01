@@ -376,10 +376,10 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **本机（泉州网络）直连和风**：专属 Host 下 `/v7/weather/now` 返回 `code=200`——泉州 18℃ 晴、湿度 86%；北京 3℃ 阴、湿度 38%；杭州 16℃ 阴、湿度 64%，跨城经纬度均可用。`/v7/weather/3d` 同样 `code=200`，首日高低温与白天状况齐全，可作回退。
 - 公共域名 `api / devapi.qweather.com` 对本 key 均 403 `Invalid Host`，已确认是死路，代码不打公共域名。
 - 构建 / lint：见本轮提交后的 `npm run build`、`npm run lint` 结果。
-- **线上验证**：发布后核对线上 JS 包内含和风专属 Host 与 `/v7/weather` 请求地址；真机连通性由用户在手机网络下自行复核。
+- **线上验证**：run `46653943430` success（HEAD `3c8f298`）；线上 JS `index-_rh_B_8D.js` 与本地构建哈希一致、返回 200，包内含和风专属 Host、`/v7/weather/now`、`/v7/weather/3d` 与 KEY，Open-Meteo / wttr 兜底与缓存 key 均在；index.html / CSS / manifest / 404.html 均 200。真机手机网络连通性由用户在手机网络下自行复核。
 
 ### 20.5 验收清单
 
 - [ ] 正常网络优先命中和风；和风失败再依次切 Open-Meteo、wttr。
 - [ ] 全部在线源失败仍走本地缓存或固定失败文案，15 秒内走出 loading。
-- [ ] push main 后 Actions 全绿，线上包可检索到和风请求地址。
+- [x] push main 后 Actions 全绿，线上包可检索到和风请求地址。
