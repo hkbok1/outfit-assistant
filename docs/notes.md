@@ -536,3 +536,14 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
   - `ClothForm.tsx`：选图先 `decodeImageFile` 解码校验——仅解码抛错才提示「图片无法读取，请换一张」；可解码的图片一律写入 `file` / 预览。文件名规则 `ruleRecognize` 只用于预填四标签，匹配不到保持默认（品类 / 颜色 / 风格 `OTHER`，季节 `ALL`），不清空、不报错；规则品类为 `OTHER` 时在表单内显示灰色小字「未识别到品类，可点『AI 自动识别』或手动选择」，不阻断。已配 `VITE_AI_API_KEY` 时选图后静默调一次 `requestVisionRecognize(file)` 回填标签，与手动按钮同路径、共用缓存（按 `文件名:大小:lastModified`），二次点击缓存命中不重复请求；失败 / 无 Key 静默保留表单。
 - **改动文件**：`src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx`。
 - **验收**：run `46811137481` success（HEAD `ce98abf`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（4 条既有警告，无新增）；本地与线上 JS `index-CP6AYz48.js` 均含「未识别到品类」「图片无法读取」「AI 自动识别」`createImageBitmap`。随机编码文件名照片进入表单、预览正常；配 Key 自动回填、手动按钮缓存命中不重复请求，模型成功态需真机联网复核。
+
+### 27. 识别增强：多件同框兜底 + AI 起中文名（Part 1）
+
+- **问题**：衣架上两件（西装 + 裤子）合照，回填后四字段全默认 OTHER/ALL；原因 `VISION_SYSTEM_PROMPT` 写死「判断这件衣物」「只判断一件」且要求「判断不准填 OTHER」，多件同框模型整体放弃。附带：文件名无关键词时 name 预填为纯数字文件名，AI 不回填 name。
+- **改动**：
+  - `vision.ts` 提示词：新增多件规则「画面含多件（如上衣和裤子同框），选视觉最显眼的主体一件判断，不要因多件整体放弃」；新增输出 `name`（中文，品类 + 颜色特征，10 字内，如「藏青西装外套」）与 `multi_item`（多件 true / 单件 false），JSON 示例同步更新。
+  - `VisionTagResult` / `normalizeResult`：`name` 为字符串则截断至 20 字否则空串；`multi_item` 布尔缺省 false；其余四字段枚举校验逻辑不变。
+  - `ClothForm.tsx`：记录选图时规则预填名 `prefilledName`；AI 成功回填时，name 仅在当前名仍等于预填值（用户没改过）才覆盖；`multi_item=true` 显示灰字「照片含多件衣物，已识别最显眼一件；其余请单独拍摄或用『批量上传』」；照片选择区下方常驻「一次拍一件，识别更准」。自动 / 手动识别共用 `applyVisionResult`。
+- **改动文件**：`src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx`。
+- **部署备注**：本轮经 Contents API 分两个 commit 入库（`c08dbc0` vision.ts、`503d3b5` ClothForm）；两次 push 触发的并发 deploy 产生竞态，线上一度被旧一次产物覆盖，`workflow_dispatch` 基于最新 HEAD 重跑后产物对齐。
+- **验收**：run `46816368350` / `46816370577` / `46816847239` 均 success（HEAD `503d3b5`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（4 条既有警告，无新增）；本地与线上 JS `index-DOFtQr3v.js` 均含 `multi_item`、「一次拍一件」「照片含多件衣物」「藏青西装外套」「不要因为多件」。单件白 Polo → 四标签回填且 name 变为有意义中文；两件同框 → 至少回填一件标签 + 多件提示；模型成功态需真机联网复核。
