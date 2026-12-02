@@ -49,6 +49,7 @@
 | 穿搭建议文案 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
 | 搭配方案推荐 | 已完成（第十一步）：独立规则引擎按气温六档 + 天气状况 + 风格标签，结合衣橱衣物生成 3 套方案（日常休闲/通勤利落/运动户外），每套附理由；衣橱缺品用 mock 商品兜底；「换一批」换 seed 重排。规则集中在规则引擎，不接真实 AI 接口 | `src/lib/recommend.ts`、`src/components/outfit/OutfitRecommend.tsx`、`src/pages/ProductPage.tsx` |
 | AI 造型师点评 | 已完成（第十二步）：首页新增点评卡片，组装天气/衣橱/档案/档位 prompt 调 DeepSeek `deepseek-flash`；Key 读 `VITE_AI_API_KEY`，8s 超时、会话限次 10、无 Key/失败/超限降级不阻塞首页；缺品卡片改淘宝/京东外链新窗口打开，不做站内下单 | `src/lib/stylist.ts`、`src/lib/shop-links.ts`、`src/components/outfit/StylistCard.tsx` |
+| AI 识衣填标签 | 已完成（第十四步）：衣橱选图后「AI 自动识别」按钮，图片压到 1024px 内转 base64 调 `deepseek-flash`，返回 JSON `category/color/style/season` 经枚举校验后回填下拉，可手改再保存；10s 超时、同图缓存、失败/无 Key 静默回退手动填表不阻塞上传；提示词独立在 `vision.ts` | `src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx` |
 | PWA 可安装 | 已完成：manifest、Service Worker、192/512/maskable 图标、iOS meta；生产环境注册 SW | `public/manifest.webmanifest`、`public/sw.js`、`public/icons/`、`index.html`、`src/main.tsx` |
 | 底部导航 | 四 Tab：首页 / 衣橱 / 发现 / 我的（内测已放开全部入口） | `src/components/BottomNav.tsx` |
 
@@ -94,6 +95,7 @@
 - [x] 第十一步规则引擎穿搭推荐：run `46667440935` success（HEAD `195236d`，deploy 各步骤 Checkout / Setup Node / Install / Build / Publish to Surge 全绿）。**本机验证**：`npm run build` 通过、lint 0 错误（4 条 `set-state-in-effect` 警告，3 条历史 + 1 条新增 ObjectURL 图，沿用既有 `ClothCard` 模式）；本地 preview 实测泉州 18℃ 晴（MILD 档）下三套方案卡片、推荐理由、每套缺品栏、缺品汇总、换一批重排、`/product/mock-...` 详情占位页均正常。**线上验证**：线上 JS `index-COyyBPcZ.js`（与本地哈希一致）200，包内含「今日搭配方案」`/product/`、日常休闲/通勤利落/运动户外三主题、「你衣橱还缺这件」「换一批」；CSS `index-BbuJGvvB.css` / manifest / 404.html 均 200；深链 `/product/...` 走既有 404.html SPA 副本回退。真机点选与天气连通由用户自行复核。
 - [x] 第十二步 AI 造型师 + 外链跳转：run `46676354780` success（HEAD `8660fa9`，deploy 各步骤 Checkout / Setup Node / Install / Build / Publish to Surge 全绿）。**本机验证**：`npm run build` 通过、lint 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）；本地 preview 实测无 Key 态显示「未配置」降级文案；缺品卡片与汇总栏均出淘宝 / 京东按钮，外链关键词为「男式 + 商品名 + 风格词」；造型师卡片标题、正文与底部留白正常，天气与规则搭配不受影响。**线上验证**：线上 JS `index-CXAgbXZh.js`（与本地哈希一致）200，包内含「AI 造型师点评」`deepseek-chat`、`s.taobao.com` / `search.jd.com`、「换一个建议」「未配置」「暂不可用」；CSS `index-BFFtnY5k.css` / manifest / 404.html 均 200。成功态需配置真实 `VITE_AI_API_KEY` 后在线复核；超时 / 失败 / 限次为代码分支降级。真机点选与外链跳转由用户自行复核。
 - [x] 第十三步模型切换 deepseek-flash：run `46799857349` success（HEAD `6ae283c`，deploy 各步骤全绿）。**本机验证**：`npm run build` 通过、lint 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）；本地产物 JS `index-AMDB-4vR.js` 含 `deepseek-flash`、无 `deepseek-chat`。**线上验证**：线上 JS `index-AMDB-4vR.js`（与本地哈希一致）200，`deepseek-flash` 1 处、`deepseek-chat` 0 处；接口端点、Key、8s 超时、限次 10 与各降级分支不变。
+- [x] 第十四步 AI 识衣自动填标签：run `46801577932` success（HEAD `e0123bd`，deploy 各步骤全绿）。**本机验证**：`npm run build` 通过、lint 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）；本地 preview 实测表单「AI 自动识别」按钮在无图时禁用，品类/颜色/风格/季节下拉默认值正常；本地产物 JS `index-BrnrytKg.js` 含「AI 自动识别」`image_url` `image/jpeg` 与枚举标签。**线上验证**：线上 JS `index-BrnrytKg.js`（与本地哈希一致）200，`AI 自动识别` 1 处、`image_url` 2 处、`deepseek-flash` 2 处、`image/jpeg` 1 处；CSS `index-DdtsAELb.css` / manifest / 404.html 均 200。成功识别态需配置真实 `VITE_AI_API_KEY` 并选实物照片在线复核；超时/无 Key/解析异常为静默回退分支，不阻塞保存。真机选图与回填由用户自行复核。
 
 ## 6. 待办与后续路线
 

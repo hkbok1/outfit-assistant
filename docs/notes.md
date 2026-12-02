@@ -508,3 +508,15 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 
 - 把 `src/lib/stylist.ts` 的 `MODEL` 由 `deepseek-chat` 改为 `deepseek-flash`（旧模型非主力、不支持视觉）；`.env.example`、`notes.md`、`PROJECT-STATUS.md` 中的模型名描述同步。接口端点、Key 读取、8s 超时、会话限次 10 与四态降级均不变。
 - **验收**：run `46799857349` success（HEAD `6ae283c`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（4 条既有警告，无新增）；本地与线上 JS `index-AMDB-4vR.js` 均含 `deepseek-flash`、无 `deepseek-chat`。
+
+### 24. AI 识衣自动填标签
+
+- **识衣模块** `src/lib/vision.ts`（与文字点评 `stylist.ts` 分开，系统提示词独立）：
+  - 提示词 `VISION_SYSTEM_PROMPT`：列出品类 / 颜色 / 风格 / 季节四字段的现有枚举（英文 value + 中文 label），要求模型只返回 JSON `{"category","color","style","season"}`，取值必须来自枚举；判断不准填 `OTHER`（季节填 `ALL`）。
+  - 图片处理：canvas 压缩到长边 ≤1024px，转 JPEG（质量 0.85）base64 dataURL；压缩失败返回 error。
+  - 调用：DeepSeek `deepseek-flash`，复用 `VITE_AI_API_KEY`；10s `AbortController` 超时；多模态消息 `image_url`；`temperature 0.2`、`max_tokens 120`。
+  - 解析：从返回文本抠出 JSON 对象，四字段逐一校验是否在枚举内，非法值回退默认（品类 / 颜色 / 风格 `OTHER`，季节 `ALL`）。
+  - 缓存：以 `文件名:大小:lastModified` 为 key 缓存成功结果，同一张图不重复调用。
+  - 状态收敛 `ok / error / no-key`，函数不抛错；失败由表单静默回退手动填表，不阻塞保存流程。
+- **表单接入** `src/components/wardrobe/ClothForm.tsx`：选图后出现「AI 自动识别」按钮（无图禁用）；点击调 `requestVisionRecognize(file)`，`ok` 回填品类 / 颜色 / 风格 / 季节四个下拉，用户可再改后保存；`error / no-key` 静默不改表单。原文件名规则预填与吊牌 OCR 链路保留不变。
+- **验收**：run `46801577932` success（HEAD `e0123bd`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（4 条既有警告，无新增）；本地 preview 实测按钮无图禁用态与下拉默认值正常；线上 JS `index-BrnrytKg.js`（与本地哈希一致）200，含「AI 自动识别」`image_url` `image/jpeg` `deepseek-flash`；CSS `index-DdtsAELb.css` / manifest / 404.html 均 200。成功识别态需配置真实 `VITE_AI_API_KEY` 并选实物照片在线复核；超时 / 无 Key / 解析异常为静默回退分支。
