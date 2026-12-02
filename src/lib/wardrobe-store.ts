@@ -27,6 +27,41 @@ function getStore(db: IDBDatabase, mode: IDBTransactionMode): IDBObjectStore {
   return db.transaction(CLOTHES_STORE, mode).objectStore(CLOTHES_STORE)
 }
 
+/** 同款判定所用的身份字段（记录 / 草稿 / 确认行均可提供） */
+export interface GarmentIdentity {
+  category: ClothCategory
+  color: string
+  style: string
+  name: string
+}
+
+/** 名称归一用于同款比对：trim 并剥离尾部纯数字 / 圈号序号（如「板鞋 2」「板鞋②」） */
+export function normalizeGarmentName(name: string): string {
+  return name
+    .trim()
+    .replace(/\s*\d+$/, '')
+    .replace(/[①-⑳]$/, '')
+    .trim()
+}
+
+/** 同款键：品类 + 颜色 + 风格 + 归一名称 */
+export function garmentKey(g: GarmentIdentity): string {
+  return [g.category, g.color, g.style, normalizeGarmentName(g.name)].join('|')
+}
+
+/** 判断两件是否为同款（同一次识别内去重与跨次保存前重复提醒共用同一口径） */
+export function isSameGarment(a: GarmentIdentity, b: GarmentIdentity): boolean {
+  return garmentKey(a) === garmentKey(b)
+}
+
+/** 在已有记录中查找与候选同款的一条；找不到返回 null */
+export function findExistingSame(
+  candidate: GarmentIdentity,
+  existing: WardrobeRecord[],
+): WardrobeRecord | null {
+  return existing.find((r) => isSameGarment(r, candidate)) ?? null
+}
+
 /** 列出全部衣物，按上传时间倒序 */
 export async function listClothes(): Promise<WardrobeRecord[]> {
   const db = await openDb()

@@ -21,7 +21,7 @@ import { parseSizeLabel } from '../../lib/size'
 import { judgeFit } from '../../lib/fit'
 import { getProfile } from '../../lib/profile-store'
 import type { ClothCategory, Season } from '../../types/models'
-import { saveClothes } from '../../lib/wardrobe-store'
+import { saveClothes, listClothes, findExistingSame } from '../../lib/wardrobe-store'
 
 interface ClothFormProps {
   onSaved: () => void
@@ -56,7 +56,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   /** 拆分确认列表；非空时切换到拆分视图 */
   const [splitRows, setSplitRows] = useState<EditableGarmentRow[] | null>(null)
   const [splitSaving, setSplitSaving] = useState(false)
-  const [splitSuccess, setSplitSuccess] = useState<number | null>(null)
+  const [splitSuccess, setSplitSuccess] = useState<{ success: number; dup: number } | null>(null)
   const [splitPreparing, setSplitPreparing] = useState(false)
   /** 拆分行裁剪预览 URL，卸载时统一释放 */
   const splitPreviewUrls = useRef<string[]>([])
@@ -179,7 +179,12 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
           broken: false,
         })
       }
-      setSplitRows(rows)
+      const existing = await listClothes()
+      const rowsWithDup = rows.map((row) => ({
+        ...row,
+        duplicate: findExistingSame(row, existing) !== null,
+      }))
+      setSplitRows(rowsWithDup)
       setBanner(null)
     } finally {
       setSplitPreparing(false)
@@ -207,6 +212,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     setSplitSaving(true)
     const profile = await getProfile()
     let success = 0
+    let dup = 0
     for (const row of splitRows) {
       if (row.broken || !row.file) continue
       try {
@@ -230,11 +236,12 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
           fit,
         })
         success += 1
+        if (row.duplicate) dup += 1
       } catch {
         // 单条失败不阻断其余记录
       }
     }
-    setSplitSuccess(success)
+    setSplitSuccess({ success, dup })
     setSplitSaving(false)
   }
 
@@ -247,6 +254,12 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     if (!name.trim()) {
       setError('请填写衣物名称')
       return
+    }
+    const existing = await listClothes()
+    const matched = findExistingSame({ category, color, style, name }, existing)
+    if (matched) {
+      const ok = window.confirm(`衣橱已有同款「${matched.name}」，确定仍要保存这件吗？`)
+      if (!ok) return
     }
     setSaving(true)
     setError('')
@@ -296,7 +309,10 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
         <>
           <GarmentConfirmList rows={splitRows} onUpdate={updateSplitRow} onRemove={removeSplitRow} />
           {splitSuccess !== null && (
-            <p className="text-sm text-gray-700">保存完成：成功 {splitSuccess} 件</p>
+            <p className="text-sm text-gray-700">
+              保存完成：成功 {splitSuccess.success} 件
+              {splitSuccess.dup > 0 && `，其中 ${splitSuccess.dup} 件与衣橱已有同款`}
+            </p>
           )}
           <div className="flex justify-end gap-2">
             <button

@@ -22,6 +22,8 @@ export interface EditableGarmentRow {
   broken: boolean
   /** AI 识别失败标记（不阻断，标签保持规则预填 / 默认） */
   aiError?: boolean
+  /** 与衣橱已有记录为同款（保存前提醒，不阻断保存） */
+  duplicate?: boolean
 }
 
 type EditableField = 'name' | 'category' | 'color' | 'style' | 'season'
@@ -42,7 +44,7 @@ export default function GarmentConfirmList({ rows, onUpdate, onRemove }: Garment
       {rows.map((row) => (
         <div
           key={row.id}
-          className={`space-y-2 rounded-xl border p-2.5 ${row.broken ? 'border-red-200 bg-red-50' : 'border-gray-100'}`}
+          className={`space-y-2 rounded-xl border p-2.5 ${row.broken ? 'border-red-200 bg-red-50' : row.duplicate ? 'border-amber-200 bg-amber-50' : 'border-gray-100'}`}
         >
           <div className="flex items-center gap-2.5">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-50">
@@ -65,6 +67,9 @@ export default function GarmentConfirmList({ rows, onUpdate, onRemove }: Garment
               )}
               {!row.broken && row.aiError && (
                 <p className="text-xs text-orange-500">AI 识别失败，标签为默认值，可手动选择</p>
+              )}
+              {!row.broken && row.duplicate && (
+                <p className="text-xs text-amber-600">衣橱已有同款，仍可保存</p>
               )}
             </div>
             <button

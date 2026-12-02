@@ -12,7 +12,7 @@ import type { VisionTagResult } from '../../lib/vision'
 import GarmentConfirmList, { type EditableGarmentRow } from './GarmentConfirmList'
 import { judgeFit } from '../../lib/fit'
 import { getProfile } from '../../lib/profile-store'
-import { saveClothes } from '../../lib/wardrobe-store'
+import { saveClothes, listClothes, findExistingSame } from '../../lib/wardrobe-store'
 
 /** AI 识别串行间隔：每张之间至少 500ms，避免并发请求 */
 const BATCH_INTERVAL_MS = 500
@@ -31,7 +31,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
   const [done, setDone] = useState(0)
   /** 进度按照片张数计；保存汇总按记录条数计 */
   const [photoCount, setPhotoCount] = useState(0)
-  const [summary, setSummary] = useState<{ success: number; fail: number } | null>(null)
+  const [summary, setSummary] = useState<{ success: number; fail: number; dup: number } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const previewUrls = useRef<string[]>([])
 
@@ -124,7 +124,12 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
       await sleep(BATCH_INTERVAL_MS)
     }
 
-    setRows(collected)
+    const existing = await listClothes()
+    const rowsWithDup = collected.map((row) => ({
+      ...row,
+      duplicate: !row.broken && findExistingSame(row, existing) !== null,
+    }))
+    setRows(rowsWithDup)
     setPhase('review')
   }
 
@@ -141,6 +146,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
     const profile = await getProfile()
     let success = 0
     let fail = 0
+    let dup = 0
     const valid = rows.filter((row) => !row.broken && row.file)
 
     for (const row of valid) {
@@ -165,12 +171,13 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
           fit,
         })
         success += 1
+        if (row.duplicate) dup += 1
       } catch {
         fail += 1
       }
     }
 
-    setSummary({ success, fail })
+    setSummary({ success, fail, dup })
     setSaving(false)
   }
 
@@ -220,6 +227,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
           {summary && (
             <p className="text-sm text-gray-700">
               保存完成：成功 {summary.success} 件，失败 {summary.fail} 件
+              {summary.dup > 0 && `，其中 ${summary.dup} 件与衣橱已有同款`}
             </p>
           )}
 
