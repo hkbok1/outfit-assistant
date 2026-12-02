@@ -527,3 +527,12 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **Secret**：未安装 `gh`，改用 GitHub REST API——取仓库 Actions 加密公钥，LibSodium sealed box 加密后 `PUT /actions/secrets/VITE_AI_API_KEY`；Secret 不出现在仓库与前端源码。
 - **Workflow**：`deploy-surge.yml` 的 Build 步骤增加 `env: VITE_AI_API_KEY: ${{ secrets.VITE_AI_API_KEY }}`。该文件属 workflow，当前 PAT 无 `workflow` scope，git push 与 Contents API 均被拒，最终由网页手动提交（`951cb1f`）。
 - **验收**：run `46806729407` success；本地与线上 JS `index-DsIf2Zh0.js` 均含 `sk-` 前缀、无 `import.meta.env` 残留；线上构建已通过 Secret 注入 Key。成功调用模型仍需真机联网复核。
+
+### 26. 修复：上传衣物被文件名规则误拦
+
+- **问题**：`ClothForm.handleMainFileChange` 调本地规则适配器 `recognizeGarment`，底层 `tagging.ruleRecognize` 只按文件名关键词推断品类；文件名无关键词时 `category=OTHER` → `isGarment=false` → 清空图片并报「未识别到衣物特征」。真实照片文件名多为编码 / 随机字符，根本进不了表单，「AI 自动识别」按钮依赖 `file` 状态，永远不可点。
+- **改动**：
+  - `vision.ts`：导出 `decodeImageFile`（`createImageBitmap` 成功并 `close` 返回 true，异常返回 false）、`hasVisionApiKey`；`recognizeGarment` 的 `isGarment` 仅作软提示参考，不再用于阻断上传。
+  - `ClothForm.tsx`：选图先 `decodeImageFile` 解码校验——仅解码抛错才提示「图片无法读取，请换一张」；可解码的图片一律写入 `file` / 预览。文件名规则 `ruleRecognize` 只用于预填四标签，匹配不到保持默认（品类 / 颜色 / 风格 `OTHER`，季节 `ALL`），不清空、不报错；规则品类为 `OTHER` 时在表单内显示灰色小字「未识别到品类，可点『AI 自动识别』或手动选择」，不阻断。已配 `VITE_AI_API_KEY` 时选图后静默调一次 `requestVisionRecognize(file)` 回填标签，与手动按钮同路径、共用缓存（按 `文件名:大小:lastModified`），二次点击缓存命中不重复请求；失败 / 无 Key 静默保留表单。
+- **改动文件**：`src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx`。
+- **验收**：run `46811137481` success（HEAD `ce98abf`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（4 条既有警告，无新增）；本地与线上 JS `index-CP6AYz48.js` 均含「未识别到品类」「图片无法读取」「AI 自动识别」`createImageBitmap`。随机编码文件名照片进入表单、预览正常；配 Key 自动回填、手动按钮缓存命中不重复请求，模型成功态需真机联网复核。

@@ -49,7 +49,7 @@
 | 穿搭建议文案 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
 | 搭配方案推荐 | 已完成（第十一步）：独立规则引擎按气温六档 + 天气状况 + 风格标签，结合衣橱衣物生成 3 套方案（日常休闲/通勤利落/运动户外），每套附理由；衣橱缺品用 mock 商品兜底；「换一批」换 seed 重排。规则集中在规则引擎，不接真实 AI 接口 | `src/lib/recommend.ts`、`src/components/outfit/OutfitRecommend.tsx`、`src/pages/ProductPage.tsx` |
 | AI 造型师点评 | 已完成（第十二步）：首页新增点评卡片，组装天气/衣橱/档案/档位 prompt 调 DeepSeek `deepseek-flash`；Key 读 `VITE_AI_API_KEY`，8s 超时、会话限次 10、无 Key/失败/超限降级不阻塞首页；缺品卡片改淘宝/京东外链新窗口打开，不做站内下单 | `src/lib/stylist.ts`、`src/lib/shop-links.ts`、`src/components/outfit/StylistCard.tsx` |
-| AI 识衣填标签 | 已完成（第十四步）：衣橱选图后「AI 自动识别」按钮，图片压到 1024px 内转 base64 调 `deepseek-flash`，返回 JSON `category/color/style/season` 经枚举校验后回填下拉，可手改再保存；10s 超时、同图缓存、失败/无 Key 静默回退手动填表不阻塞上传；提示词独立在 `vision.ts` | `src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx` |
+| AI 识衣填标签 | 已完成（第十四步）：衣橱选图后「AI 自动识别」按钮，图片压到 1024px 内转 base64 调 `deepseek-flash`，返回 JSON `category/color/style/season` 经枚举校验后回填下拉，可手改再保存；10s 超时、同图缓存、失败/无 Key 静默回退手动填表不阻塞上传；提示词独立在 `vision.ts`。第十六步修复：上传不再被文件名规则拦截——可解码图片一律接受写预览，规则仅预填标签、命中不到保持默认不报错；OTHER 灰色软提示不阻断；配 Key 选图后静默自动 AI 回填，与手动按钮同路径共用缓存；仅解码失败才提示「图片无法读取，请换一张」 | `src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx` |
 | PWA 可安装 | 已完成：manifest、Service Worker、192/512/maskable 图标、iOS meta；生产环境注册 SW | `public/manifest.webmanifest`、`public/sw.js`、`public/icons/`、`index.html`、`src/main.tsx` |
 | 底部导航 | 四 Tab：首页 / 衣橱 / 发现 / 我的（内测已放开全部入口） | `src/components/BottomNav.tsx` |
 
@@ -97,6 +97,7 @@
 - [x] 第十三步模型切换 deepseek-flash：run `46799857349` success（HEAD `6ae283c`，deploy 各步骤全绿）。**本机验证**：`npm run build` 通过、lint 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）；本地产物 JS `index-AMDB-4vR.js` 含 `deepseek-flash`、无 `deepseek-chat`。**线上验证**：线上 JS `index-AMDB-4vR.js`（与本地哈希一致）200，`deepseek-flash` 1 处、`deepseek-chat` 0 处；接口端点、Key、8s 超时、限次 10 与各降级分支不变。
 - [x] 第十四步 AI 识衣自动填标签：run `46801577932` success（HEAD `e0123bd`，deploy 各步骤全绿）。**本机验证**：`npm run build` 通过、lint 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）；本地 preview 实测表单「AI 自动识别」按钮在无图时禁用，品类/颜色/风格/季节下拉默认值正常；本地产物 JS `index-BrnrytKg.js` 含「AI 自动识别」`image_url` `image/jpeg` 与枚举标签。**线上验证**：线上 JS `index-BrnrytKg.js`（与本地哈希一致）200，`AI 自动识别` 1 处、`image_url` 2 处、`deepseek-flash` 2 处、`image/jpeg` 1 处；CSS `index-DdtsAELb.css` / manifest / 404.html 均 200。成功识别态需配置真实 `VITE_AI_API_KEY` 并选实物照片在线复核；超时/无 Key/解析异常为静默回退分支，不阻塞保存。真机选图与回填由用户自行复核。
 - [x] 第十五步 Key 配置与线上注入：run `46806729407` success（HEAD `951cb1f`）。**本机验证**：`.env` 写入 `VITE_AI_API_KEY`（gitignore 忽略，不入库）；代码均走 `import.meta.env.VITE_AI_API_KEY`，无 `process.env`；`npm run build` 产物 JS `index-DsIf2Zh0.js` 含 `sk-` 前缀、无 `import.meta.env` 残留。**线上验证**：Secret `VITE_AI_API_KEY` 已写入仓库 Actions Secrets；workflow Build 步骤 `env: VITE_AI_API_KEY: ${{ secrets.VITE_AI_API_KEY }}`；线上 JS `index-DsIf2Zh0.js`（与本地哈希一致）200，`sk-` 3 处、Key 前缀命中、无变量残留。AI 点评 / 识衣成功态仍需真机联网调用模型复核。
+- [x] 第十六步修复上传被规则误拦：run `46811137481` success（HEAD `ce98abf`，deploy 各步骤全绿）。**本机验证**：`npm run build` 通过、lint 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）；本地产物 JS `index-CP6AYz48.js` 含「未识别到品类」「图片无法读取」「AI 自动识别」`createImageBitmap`；表单内已无 `recognizing` / `isGarment` / `recognizeGarment` 残留。**线上验证**：线上 JS `index-CP6AYz48.js`（与本地哈希一致）200，软提示 1 处、解码失败文案 1 处、`createImageBitmap` 2 处；CSS `index-DdtsAELb.css` / manifest / 404.html 均 200。随机编码文件名照片进表单、预览正常，配 Key 自动回填、手动按钮缓存命中不重复请求；模型成功态需真机联网复核。
 
 ## 6. 待办与后续路线
 
