@@ -699,7 +699,7 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **改动文件**：`src/lib/proxy-config.ts`、`src/lib/vision.ts`、`src/lib/stylist.ts`、`src/components/outfit/StylistCard.tsx`、`src/components/wardrobe/ClothForm.tsx`、`src/components/wardrobe/BatchUploadForm.tsx`、`worker/worker.js`、`worker/README.md`、`.env.example`。
 - **本机验证**：`npm run build` 通过、`npm run lint` 0 错误（4 条既有警告，无新增）；本地产物 `dist` 内 `sk-` 命中 0、`api.deepseek.com` 直连域名命中 0。
 - **处置进展（Secret 源头已切断）**：
-  1. **旧 Key 吊销**：仍需用户本人到 DeepSeek 控制台吊销已泄露的 `sk-ed48…` 并生成新 Key、设用量限额；助手无法代验，只核对用户确认。
+  1. **旧 Key 吊销**：**用户已在 DeepSeek 控制台吊销旧 `sk-ed48…`（已确认）**；新 Key 尚未生成，AI 识衣/点评当前静默降级。后续若恢复 AI，新 Key 只存 Worker secret，不再进前端。
   2. **构建注入源头已删**：网页编辑器提交 workflow 报 `File could not be edited`（分支未保护、账号为 admin/有 push 权限，非分支拦截；PAT 无 workflow scope，API 改 workflow 404）。绕过方案：直接删除 GitHub Actions Secret `VITE_AI_API_KEY`（仅保留 `SURGE_TOKEN`）。Secret 删除后，workflow 中 `env: VITE_AI_API_KEY: ${{ secrets.VITE_AI_API_KEY }}` 解析为空串；`workflow_dispatch` 触发重部署，线上 JS `index-DFX5_S3V.js` 实测 `sk-` 命中 0、`VITE_AI_API_KEY` 仅为空字符串占位，无 Key。workflow 文件里那两行空引用属冗余，不泄露，待后续有权限时清理。
   3. **Worker 部署**：Worker 脚本已入库，但需用户在自己 Cloudflare 账号 `wrangler deploy`、`wrangler secret put DEEPSEEK_API_KEY` 填新 Key，并把 Worker 地址配到前端 `VITE_AI_PROXY_URL`。代理上线前识衣 / 点评按无服务静默降级，不报错。
 - **待线上复核**：Worker 上线后，无痕无 Key 环境识衣 / 点评正常出结果；连打触发 429；断代理降级正常。
