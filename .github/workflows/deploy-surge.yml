@@ -29,8 +29,6 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
-        env:
-          VITE_AI_API_KEY: ${{ secrets.VITE_AI_API_KEY }}
 
       - name: Publish to Surge
         env:
