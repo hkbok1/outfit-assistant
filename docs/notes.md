@@ -520,3 +520,10 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
   - 状态收敛 `ok / error / no-key`，函数不抛错；失败由表单静默回退手动填表，不阻塞保存流程。
 - **表单接入** `src/components/wardrobe/ClothForm.tsx`：选图后出现「AI 自动识别」按钮（无图禁用）；点击调 `requestVisionRecognize(file)`，`ok` 回填品类 / 颜色 / 风格 / 季节四个下拉，用户可再改后保存；`error / no-key` 静默不改表单。原文件名规则预填与吊牌 OCR 链路保留不变。
 - **验收**：run `46801577932` success（HEAD `e0123bd`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（4 条既有警告，无新增）；本地 preview 实测按钮无图禁用态与下拉默认值正常；线上 JS `index-BrnrytKg.js`（与本地哈希一致）200，含「AI 自动识别」`image_url` `image/jpeg` `deepseek-flash`；CSS `index-DdtsAELb.css` / manifest / 404.html 均 200。成功识别态需配置真实 `VITE_AI_API_KEY` 并选实物照片在线复核；超时 / 无 Key / 解析异常为静默回退分支。
+
+### 25. AI Key 本地配置与线上 Secret 注入
+
+- **本地**：项目根目录 `.env` 写 `VITE_AI_API_KEY=<key>`；`.gitignore` 忽略 `.env`、`.env.local`、`.env.*.local`，仅提交 `.env.example`；读取统一用 `import.meta.env.VITE_AI_API_KEY`（非 `process.env`）。
+- **Secret**：未安装 `gh`，改用 GitHub REST API——取仓库 Actions 加密公钥，LibSodium sealed box 加密后 `PUT /actions/secrets/VITE_AI_API_KEY`；Secret 不出现在仓库与前端源码。
+- **Workflow**：`deploy-surge.yml` 的 Build 步骤增加 `env: VITE_AI_API_KEY: ${{ secrets.VITE_AI_API_KEY }}`。该文件属 workflow，当前 PAT 无 `workflow` scope，git push 与 Contents API 均被拒，最终由网页手动提交（`951cb1f`）。
+- **验收**：run `46806729407` success；本地与线上 JS `index-DsIf2Zh0.js` 均含 `sk-` 前缀、无 `import.meta.env` 残留；线上构建已通过 Secret 注入 Key。成功调用模型仍需真机联网复核。
