@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { ScanLine, Upload, X } from 'lucide-react'
+import { ScanLine, Sparkles, Upload, X } from 'lucide-react'
 import {
   CATEGORY_OPTIONS,
   SEASON_OPTIONS,
   COLOR_OPTIONS,
   STYLE_OPTIONS,
 } from '../../lib/tagging'
-import { getVisionAdapter } from '../../lib/vision'
+import { getVisionAdapter, requestVisionRecognize } from '../../lib/vision'
 import { parseSizeLabel } from '../../lib/size'
 import { judgeFit } from '../../lib/fit'
 import { getProfile } from '../../lib/profile-store'
@@ -35,6 +35,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   const [sizeLabel, setSizeLabel] = useState('')
   const [note, setNote] = useState('')
   const [recognizing, setRecognizing] = useState(false)
+  const [aiRecognizing, setAiRecognizing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -81,6 +82,23 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     setLabelPreview(URL.createObjectURL(picked))
     const ocr = await getVisionAdapter().readSizeLabel(picked)
     if (ocr.sizeLabel) setSizeLabel(ocr.sizeLabel)
+  }
+
+  async function handleAiRecognize() {
+    if (!file || aiRecognizing) return
+    setAiRecognizing(true)
+    try {
+      const outcome = await requestVisionRecognize(file)
+      if (outcome.status === 'ok' && outcome.result) {
+        setCategory(outcome.result.category)
+        setColor(outcome.result.color)
+        setStyle(outcome.result.style)
+        setSeason(outcome.result.season)
+      }
+      // error / no-key：静默回退手动填表，不报错、不阻塞保存流程
+    } finally {
+      setAiRecognizing(false)
+    }
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -146,6 +164,15 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
             {recognizing ? '识别中…' : '选择衣物照片'}
             <input type="file" accept="image/*" className="hidden" onChange={handleMainFileChange} />
           </label>
+          <button
+            type="button"
+            onClick={handleAiRecognize}
+            disabled={!file || aiRecognizing || recognizing}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-600 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Sparkles size={15} />
+            {aiRecognizing ? 'AI 识别中…' : 'AI 自动识别'}
+          </button>
           <p className="text-xs text-gray-400">照片将用于判断品类 / 颜色 / 风格</p>
         </div>
       </div>
@@ -232,7 +259,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
         </button>
         <button
           type="submit"
-          disabled={saving || recognizing}
+          disabled={saving || recognizing || aiRecognizing}
           className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm text-white hover:bg-indigo-500 disabled:opacity-50"
         >
           {saving ? '保存中…' : '保存'}
