@@ -601,3 +601,19 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
   - 验收 3 回归：单件 Polo → 长度 1 回填、中文名；批量 2 张（1 单件 + 1 双套）→ 列表 4~6 行、汇总「成功 N 件」。
 - **失败预案**：若只出 2 行（仅外套）或全 OTHER → 提示词强化「外套下方裤子 / 裙子必须独立列出」「被遮挡内搭也要列出」；季节 ALL / 风格 OTHER 偏多 → 补季节风格推断依据，必要时归一化层对默认值规则二次兜底；件数 >8 已由 `slice(0,8)` 防御。
 - **状态**：本轮无代码改动、无新 commit/run；真机结果回传后再判定是否需要调提示词与重新发布。
+
+### 32. 修复：识衣思考链吃光额度致返回空（content=""）
+
+- **现象（真机截图）**：单件上传双套图 `10752.jpg`，表单出橙色「AI 识别失败或超时」，名称为文件名 `10752`，品类/颜色/风格全 OTHER、季节 ALL，AI 结果未落回。
+- **根因（直连接口复现）**：`deepseek-flash` 默认开启思考模式（`reasoning_content`）。识衣请求 `max_tokens: 500`，思考链把 500 个 completion token 全部耗尽，`finish_reason="length"`，最终 `message.content` 为空字符串；前端读到空 content 判为 `error`。**不是图、不是网络、不是 Key、也不是拆分逻辑**——接口 HTTP 200、Key 有效、纯文本对照正常。
+- **三组对照（同一张双套图，直连 DeepSeek）**：
+  - 现状（思考开，max 500）：`finish=length`，`content=""`，`reasoning_tokens=500`、`completion_tokens=500`。
+  - 关思考（`thinking:{type:"disabled"}`，max 1000）：`finish=stop`，一次返回 6 件——`OUTER/BLUE/CASUAL/AUTUMN 蓝色牛仔外套`、`TOP/WHITE/CASUAL/ALL 白色内搭上衣`、`BOTTOM/BLUE/CASUAL/ALL 蓝色牛仔裤`、`OUTER/BROWN/CASUAL/AUTUMN 棕色夹克外套`、`TOP/GRAY/CASUAL/ALL 灰色内搭上衣`、`BOTTOM/BROWN/CASUAL/ALL 棕色长裤`；`completion_tokens=170`。
+  - 关思考（max 500）：同样 6 件，`completion_tokens=169`，500 额度够用。
+- **改动**：`src/lib/vision.ts` 识衣请求体加 `thinking: { type: 'disabled' }`（识衣是枚举分类任务，不需要深度思考）；`max_tokens` 500 → 800（为 8 件 JSON 留余量）。
+- **观察与遗留**：
+  - 实测外套季节落 AUTUMN，内搭/裤子季节保守落 ALL、风格 CASUAL 非 OTHER；季节落值偏保守属模型判断，后续可在提示词补季节推断依据优化。
+  - 验收图实为 App 界面截图（1280×2772，WebP 伪装 `.jpg`），衣物仅为左侧缩略图，模型仍认出 6 件；后续验收建议直接传衣物原图。
+  - 同类隐患：`src/lib/stylist.ts` 造型师点评 `max_tokens: 320` 未关思考，长点评场景可能被思考链挤掉，留待后续评估。
+- **改动文件**：`src/lib/vision.ts`。
+- **验收**：run `46829996357` success（HEAD `40ab18a`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（5 条既有警告，无新增）；本地产物 JS `index-D4Jl90wh.js`；线上 JS `index-D4Jl90wh.js`（与本地哈希一致）200，`thinking` 1、`garments` 3、「AI 识别失败」3；manifest / 404.html 200。关思考后的真机分批落值、保存条数与衣橱增量仍需用户联网复测确认。
