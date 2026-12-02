@@ -42,7 +42,7 @@ const SIZE_PATTERN = /(\d{3}\/\d{2,3}[A-Z]?|XXXL|XXL|XL|\b[SML]\b|\d{2,3})/i
 class LocalRuleVision implements VisionAdapter {
   async recognizeGarment(file: File): Promise<GarmentRecognition> {
     const rule = ruleRecognize(file)
-    // 规则能匹配到具体品类才认为是衣物；落在 OTHER 视为非衣物，提示重传
+    // isGarment 仅表示文件名是否命中规则品类，仅供软提示参考；不再据此清空图片或阻断上传
     const isGarment = rule.category !== 'OTHER'
     return {
       isGarment,
@@ -51,7 +51,7 @@ class LocalRuleVision implements VisionAdapter {
       style: rule.style,
       season: rule.season,
       name: rule.name,
-      reason: isGarment ? '本地规则匹配' : '未识别到衣物特征',
+      reason: isGarment ? '本地规则匹配' : '未命中文件名关键词',
     }
   }
 
@@ -119,8 +119,19 @@ export const VISION_SYSTEM_PROMPT = [
 ].join('\n')
 
 /** 是否已配置 API Key（与造型师复用同一 VITE_AI_API_KEY） */
-function hasVisionApiKey(): boolean {
+export function hasVisionApiKey(): boolean {
   return Boolean(import.meta.env.VITE_AI_API_KEY)
+}
+
+/** 校验图片能否被浏览器解码；不能解码返回 false（用于上传前拦截损坏文件） */
+export async function decodeImageFile(file: File): Promise<boolean> {
+  try {
+    const bitmap = await createImageBitmap(file)
+    bitmap.close()
+    return true
+  } catch {
+    return false
+  }
 }
 
 /** 同一张图识别结果缓存，避免重复调用 */
