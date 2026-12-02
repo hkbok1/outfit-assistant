@@ -255,7 +255,9 @@ export async function requestVisionRecognize(file: File): Promise<VisionRecogniz
           },
         ] satisfies VisionMessage[],
         temperature: 0.2,
-        max_tokens: 500,
+        max_tokens: 800,
+        // 识衣是枚举分类任务，关闭思考模式：避免 reasoning 链吃光额度、最终 content 为空被判 error
+        thinking: { type: 'disabled' },
       }),
     })
 
