@@ -547,3 +547,12 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **改动文件**：`src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx`。
 - **部署备注**：本轮经 Contents API 分两个 commit 入库（`c08dbc0` vision.ts、`503d3b5` ClothForm）；两次 push 触发的并发 deploy 产生竞态，线上一度被旧一次产物覆盖，`workflow_dispatch` 基于最新 HEAD 重跑后产物对齐。
 - **验收**：run `46816368350` / `46816370577` / `46816847239` 均 success（HEAD `503d3b5`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（4 条既有警告，无新增）；本地与线上 JS `index-DOFtQr3v.js` 均含 `multi_item`、「一次拍一件」「照片含多件衣物」「藏青西装外套」「不要因为多件」。单件白 Polo → 四标签回填且 name 变为有意义中文；两件同框 → 至少回填一件标签 + 多件提示；模型成功态需真机联网复核。
+
+### 28. 批量上传（Part 2）
+
+- **入口拆分**：衣橱页头部由单个「上传衣物」拆为「单件上传」（走现有 `ClothForm`，流程不变）与「批量上传」（新组件 `BatchUploadForm`），两按钮互斥。
+- **批量处理**：`input` 多选文件；串行逐张处理——`decodeImageFile` 解码校验，失败该行标红「图片无法读取」并跳过、可移除；通过则生成预览、`ruleRecognize` 规则预填；配 Key 时调 `requestVisionRecognize` 回填，AI `error / no-key` 保持规则预填 / 默认值继续下一张。AI 调用串行，每张间隔 ≥500ms；顶部进度「第 x/n 张」+ 进度条。
+- **确认列表**：每行 = 缩略图 + 名称输入 + 品类 / 颜色 / 风格 / 季节下拉 + 移除按钮；损坏行不显示标签下拉。名称未被改过才用 AI 名覆盖（同单件规则）。
+- **全部保存**：逐条复用 `saveClothes`（含 `judgeFit`，档案只读一次）；单条失败不阻断，结束汇总「成功 x 件，失败 y 件」；空名称行兜底「未命名衣物」；损坏行不参与保存。保存完留页显示汇总，「完成」关闭并刷新衣橱。
+- **改动文件**：`src/components/wardrobe/BatchUploadForm.tsx`（新建）、`src/pages/WardrobePage.tsx`。
+- **验收**：run `46818989361` success（HEAD `5ad1a0e`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（5 条警告：4 条既有 effect 警告 + 批量组件预览 URL cleanup 1 条，沿用既有模式）；本地与线上 JS `index-B7cFZEG0.js` 均含「批量上传」「单件上传」「全部保存」「保存完成」「未命名衣物」「选择多张」。批量选 3 张（含 1 张损坏）→ 进度走完 → 确认列表 3 行（损坏行标红可移除）→ 全部保存后衣橱数量与汇总数字正确；单件上传流程回归不变。真机多选、损坏文件与逐条保存由用户自行复核。

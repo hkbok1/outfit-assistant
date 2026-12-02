@@ -57,7 +57,7 @@
 
 | 模块 | 路由 | 状态 / 关键文件 |
 | --- | --- | --- |
-| 衣橱（上传/展示/筛选/合身标签） | `/wardrobe` | **已放开、可用**。`src/pages/WardrobePage.tsx`、`src/components/wardrobe/*`、`src/lib/wardrobe-store.ts`、`src/lib/tagging.ts` |
+| 衣橱（上传/展示/筛选/合身标签） | `/wardrobe` | **已放开、可用**。上传分「单件上传」（`ClothForm`）与「批量上传」（`BatchUploadForm`：多选串行解码+AI、间隔 ≥500ms、确认列表逐条保存并汇总成功/失败、损坏行标红可移除、空名兜底未命名衣物）。`src/pages/WardrobePage.tsx`、`src/components/wardrobe/*`、`src/lib/wardrobe-store.ts`、`src/lib/tagging.ts` |
 | 我的（身体档案/合身判断） | `/profile` | **已放开、可用**。`src/pages/ProfilePage.tsx`、`src/components/profile/BodyProfileForm.tsx`、`src/lib/fit.ts`、`src/lib/profile-store.ts` |
 | 发现（达人/店铺/订单/购买） | `/discover` | **占位页，功能未开发**；页面已标注未开发清单。`src/pages/DiscoverPage.tsx` |
 | 识别/OCR 适配器 | 本地规则适配器，接口预留可换多模态模型；衣物识别按文件名/规则匹配，吊牌尺码从文件名正则匹配，**真实图片 OCR 未接入** | `src/lib/vision.ts` |
@@ -99,6 +99,7 @@
 - [x] 第十五步 Key 配置与线上注入：run `46806729407` success（HEAD `951cb1f`）。**本机验证**：`.env` 写入 `VITE_AI_API_KEY`（gitignore 忽略，不入库）；代码均走 `import.meta.env.VITE_AI_API_KEY`，无 `process.env`；`npm run build` 产物 JS `index-DsIf2Zh0.js` 含 `sk-` 前缀、无 `import.meta.env` 残留。**线上验证**：Secret `VITE_AI_API_KEY` 已写入仓库 Actions Secrets；workflow Build 步骤 `env: VITE_AI_API_KEY: ${{ secrets.VITE_AI_API_KEY }}`；线上 JS `index-DsIf2Zh0.js`（与本地哈希一致）200，`sk-` 3 处、Key 前缀命中、无变量残留。AI 点评 / 识衣成功态仍需真机联网调用模型复核。
 - [x] 第十六步修复上传被规则误拦：run `46811137481` success（HEAD `ce98abf`，deploy 各步骤全绿）。**本机验证**：`npm run build` 通过、lint 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）；本地产物 JS `index-CP6AYz48.js` 含「未识别到品类」「图片无法读取」「AI 自动识别」`createImageBitmap`；表单内已无 `recognizing` / `isGarment` / `recognizeGarment` 残留。**线上验证**：线上 JS `index-CP6AYz48.js`（与本地哈希一致）200，软提示 1 处、解码失败文案 1 处、`createImageBitmap` 2 处；CSS `index-DdtsAELb.css` / manifest / 404.html 均 200。随机编码文件名照片进表单、预览正常，配 Key 自动回填、手动按钮缓存命中不重复请求；模型成功态需真机联网复核。
 - [x] 第十七步识别增强（多件兜底 + AI 起名）：run `46816368350` / `46816370577` / `46816847239` 均 success（HEAD `503d3b5`，deploy 全绿；末次为并发部署竞态后 `workflow_dispatch` 重跑对齐）。**本机验证**：`npm run build` 通过、lint 0 错误（4 条既有警告，无新增）；本地产物 JS `index-DOFtQr3v.js` 含 `multi_item`、「一次拍一件」「照片含多件衣物」「藏青西装外套」「不要因为多件」。**线上验证**：线上 JS `index-DOFtQr3v.js`（与本地哈希一致）200，上述新文案均命中；CSS / manifest / 404.html 均 200。单件白 Polo 四标签回填且 name 变中文；两件同框至少回填一件标签 + 多件提示；模型成功态与多件判断准确度需真机联网复核。
+- [x] 第十八步批量上传：run `46818989361` success（HEAD `5ad1a0e`，deploy 全绿）。**本机验证**：`npm run build` 通过、lint 0 错误（5 条警告：4 条既有 effect 警告 + 批量组件预览 URL cleanup 1 条）；本地产物 JS `index-B7cFZEG0.js` 含「批量上传」「单件上传」「全部保存」「保存完成」「未命名衣物」「选择多张」。**线上验证**：线上 JS `index-B7cFZEG0.js`（与本地哈希一致）200，上述文案均命中；index.html / manifest / 404.html 均 200。批量多选串行识别、确认列表逐条保存与成功/失败汇总、损坏行标红移除，需真机选图复核；单件上传流程回归不变。
 
 ## 6. 待办与后续路线
 
