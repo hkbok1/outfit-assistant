@@ -25,7 +25,9 @@ export default function ClothCard({ record, onDelete }: ClothCardProps) {
     return () => URL.revokeObjectURL(url)
   }, [record.imageBlob])
 
-  const fit = record.fit ? FIT_META[record.fit.verdict] : FIT_META.UNKNOWN
+  // 仅合身/偏宽松/偏紧显示标签；fit 缺失或 UNKNOWN（数据不足、无档案、无尺码）不渲染灰色标签
+  const verdict = record.fit?.verdict
+  const fit = verdict && verdict !== 'UNKNOWN' ? FIT_META[verdict] : null
 
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -59,9 +61,11 @@ export default function ClothCard({ record, onDelete }: ClothCardProps) {
           <span>{styleLabel(record.style)}</span>
           {record.sizeLabel && <span>· 尺码 {record.sizeLabel}</span>}
         </div>
-        <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${fit.className}`}>
-          {fit.label}
-        </span>
+        {fit && (
+          <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${fit.className}`}>
+            {fit.label}
+          </span>
+        )}
       </div>
     </div>
   )

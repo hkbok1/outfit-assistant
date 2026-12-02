@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { ScanLine, Sparkles, Upload, X } from 'lucide-react'
 import {
@@ -13,6 +13,7 @@ import {
   requestVisionRecognize,
   hasVisionApiKey,
   decodeImageFile,
+  cropBlob,
 } from '../../lib/vision'
 import type { VisionTagResult } from '../../lib/vision'
 import GarmentConfirmList, { type EditableGarmentRow } from './GarmentConfirmList'
@@ -56,11 +57,16 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   const [splitRows, setSplitRows] = useState<EditableGarmentRow[] | null>(null)
   const [splitSaving, setSplitSaving] = useState(false)
   const [splitSuccess, setSplitSuccess] = useState<number | null>(null)
+  const [splitPreparing, setSplitPreparing] = useState(false)
+  /** 拆分行裁剪预览 URL，卸载时统一释放 */
+  const splitPreviewUrls = useRef<string[]>([])
 
   useEffect(() => {
+    const urls = splitPreviewUrls.current
     return () => {
       if (preview) URL.revokeObjectURL(preview)
       if (labelPreview) URL.revokeObjectURL(labelPreview)
+      urls.forEach((u) => URL.revokeObjectURL(u))
     }
   }, [preview, labelPreview])
 
@@ -151,22 +157,33 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     await runVision(file, prefilledName)
   }
 
-  /** 横幅点拆分：把识别出的多件带入确认列表，共用原图 */
-  function openSplit() {
-    if (!banner || !file || !preview) return
-    const rows: EditableGarmentRow[] = banner.map((g) => ({
-      id: crypto.randomUUID(),
-      file,
-      preview,
-      name: g.name || prefilledName,
-      category: g.category,
-      color: g.color,
-      style: g.style,
-      season: g.season,
-      broken: false,
-    }))
-    setSplitRows(rows)
-    setBanner(null)
+  /** 横幅点拆分：按 bbox 为每件裁出专属图与预览，带入确认列表；裁剪失败回退原图 */
+  async function openSplit() {
+    if (!banner || !file || !preview || splitPreparing) return
+    setSplitPreparing(true)
+    try {
+      const rows: EditableGarmentRow[] = []
+      for (const g of banner) {
+        const cropped = await cropBlob(file, g.bbox)
+        const croppedUrl = URL.createObjectURL(cropped)
+        splitPreviewUrls.current.push(croppedUrl)
+        rows.push({
+          id: crypto.randomUUID(),
+          file: cropped,
+          preview: croppedUrl,
+          name: g.name || prefilledName,
+          category: g.category,
+          color: g.color,
+          style: g.style,
+          season: g.season,
+          broken: false,
+        })
+      }
+      setSplitRows(rows)
+      setBanner(null)
+    } finally {
+      setSplitPreparing(false)
+    }
   }
 
   /** 横幅关闭：取第一件回填表单，其余不拆分 */
@@ -340,9 +357,10 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
               <button
                 type="button"
                 onClick={openSplit}
-                className="rounded-md bg-amber-600 px-2 py-0.5 text-white hover:bg-amber-500"
+                disabled={splitPreparing}
+                className="rounded-md bg-amber-600 px-2 py-0.5 text-white hover:bg-amber-500 disabled:opacity-50"
               >
-                拆分为 {banner.length} 条保存
+                {splitPreparing ? '拆分中…' : `拆分为 ${banner.length} 条保存`}
               </button>
               <button type="button" onClick={dismissBanner} aria-label="关闭多件提示" className="text-amber-500 hover:text-amber-700">
                 <X size={14} />

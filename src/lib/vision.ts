@@ -91,6 +91,9 @@ const VISION_TIMEOUT_MS = 15000
 const MAX_EDGE = 1024
 const JPEG_QUALITY = 0.85
 
+/** 归一化包围盒 [x, y, w, h]，坐标与宽高均 0~1 相对整图 */
+export type Bbox = [number, number, number, number]
+
 export interface VisionTagResult {
   category: ClothCategory
   color: string
@@ -98,6 +101,8 @@ export interface VisionTagResult {
   season: Season
   /** AI 起的中文名称（品类 + 颜色特征），取值不可用时为空串 */
   name: string
+  /** 归一化包围盒；缺失 / 非法为 null，保存时回退整图 */
+  bbox: Bbox | null
 }
 
 export type VisionStatus = 'ok' | 'error' | 'no-key'
@@ -115,13 +120,14 @@ export const VISION_SYSTEM_PROMPT = [
   '画面含多件可区分的衣物（上衣与裤子同框、多套并排等）时，每件输出一个对象，按视觉显著性从高到低排列；单件时数组长度为 1；衣物重叠严重实在无法区分时，只输出最显眼的一件；整图无衣物返回 {"garments":[]}。',
   '分层穿搭也算多件：外套敞开、露出内搭（衬衫/T 恤/针织/马甲等）时，内搭与外层外套分别作为独立一件输出，不要只认外层；下装（裤子/裙子）同样独立成一件。',
   '单张图最多输出 8 件；超过 8 件时按视觉显著性从低到高截断，只保留最显眼的 8 件。',
+  '每件给出归一化包围盒 bbox [x, y, w, h]：x/y 为左上角、w/h 为宽高，均为 0~1 相对整张图片的比例；多件并排时各自标注；内搭即使被外套部分遮挡也要尽量给出 bbox。',
   `品类 category：${CATEGORY_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `颜色 color：${COLOR_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `风格 style：${STYLE_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `季节 season：${SEASON_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   '名称 name：用中文给出，含品类 + 颜色特征，10 字以内，例如「藏青西装外套」「白色短袖 Polo 衫」；判断不出可留空字符串。',
   '只输出一个 JSON 对象，不要多余文字、不要 markdown、不要代码块：',
-  '{"garments":[{"category":"...","color":"...","style":"...","season":"...","name":"..."}]}',
+  '{"garments":[{"category":"...","color":"...","style":"...","season":"...","name":"...","bbox":[0,0,0,0]}]}',
 ].join('\n')
 
 /** 是否已配置 API Key（与造型师复用同一 VITE_AI_API_KEY） */
@@ -172,8 +178,51 @@ async function compressToDataUrl(file: File): Promise<string | null> {
   }
 }
 
+/** 按归一化 bbox 从原图裁出一件专属图；bbox 缺失 / 非法 / 裁剪异常静默回退原图 */
+export async function cropBlob(file: Blob, bbox: Bbox | null): Promise<Blob> {
+  if (!bbox) return file
+  try {
+    const bitmap = await createImageBitmap(file)
+    const { width, height } = bitmap
+    const sx = Math.min(Math.max(bbox[0] * width, 0), width)
+    const sy = Math.min(Math.max(bbox[1] * height, 0), height)
+    const sw = Math.min(bbox[2] * width, width - sx)
+    const sh = Math.min(bbox[3] * height, height - sy)
+    // 防御：裁剪面积过小回退整图
+    if (sw < width * 0.05 || sh < height * 0.05) {
+      bitmap.close()
+      return file
+    }
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(sw))
+    canvas.height = Math.max(1, Math.round(sh))
+    const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      bitmap.close()
+      return file
+    }
+    ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, sw, sh)
+    bitmap.close()
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY))
+    return blob ?? file
+  } catch {
+    return file
+  }
+}
+
 function pickEnum<T extends string>(allowed: readonly T[], raw: unknown, fallback: T): T {
   return typeof raw === 'string' && (allowed as readonly string[]).includes(raw) ? (raw as T) : fallback
+}
+
+/** 校验归一化包围盒：4 个有限数、0~1、宽高不小于 0.05 */
+export function isValidBbox(value: unknown): value is Bbox {
+  return (
+    Array.isArray(value) &&
+    value.length === 4 &&
+    value.every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 1) &&
+    value[2] >= 0.05 &&
+    value[3] >= 0.05
+  )
 }
 
 /** 校验单条衣物字段；非法值回退到枚举默认项；条目本身非对象返回 null（丢弃） */
@@ -181,12 +230,14 @@ function normalizeItem(raw: unknown): VisionTagResult | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
   const rawName = typeof r.name === 'string' ? r.name.trim() : ''
+  const bbox = isValidBbox(r.bbox) ? r.bbox : null
   return {
     category: pickEnum(CATEGORY_VALUES, r.category, 'OTHER'),
     color: pickEnum(COLOR_VALUES, r.color, 'OTHER'),
     style: pickEnum(STYLE_VALUES, r.style, 'OTHER'),
     season: pickEnum(SEASON_VALUES, r.season, 'ALL'),
     name: rawName.slice(0, 20),
+    bbox,
   }
 }
 

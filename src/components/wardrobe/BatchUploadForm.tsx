@@ -6,6 +6,7 @@ import {
   requestVisionRecognize,
   hasVisionApiKey,
   decodeImageFile,
+  cropBlob,
 } from '../../lib/vision'
 import type { VisionTagResult } from '../../lib/vision'
 import GarmentConfirmList, { type EditableGarmentRow } from './GarmentConfirmList'
@@ -35,8 +36,9 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
   const previewUrls = useRef<string[]>([])
 
   useEffect(() => {
+    const urls = previewUrls.current
     return () => {
-      previewUrls.current.forEach((url) => URL.revokeObjectURL(url))
+      urls.forEach((url) => URL.revokeObjectURL(url))
     }
   }, [])
 
@@ -98,20 +100,23 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             aiError,
           })
         } else {
-          // 一件照片拆出多条记录，共用该张缩略图
-          garments.forEach((g) =>
+          // 一件照片拆出多条记录；按 bbox 裁出各自专属图，bbox 缺失 / 裁剪失败回退原图
+          for (const g of garments) {
+            const cropped = await cropBlob(file, g.bbox)
+            const croppedUrl = URL.createObjectURL(cropped)
+            previewUrls.current.push(croppedUrl)
             collected.push({
               id: crypto.randomUUID(),
-              file,
-              preview,
+              file: cropped,
+              preview: croppedUrl,
               name: g.name || rule.name,
               category: g.category,
               color: g.color,
               style: g.style,
               season: g.season,
               broken: false,
-            }),
-          )
+            })
+          }
         }
       }
 
@@ -155,7 +160,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
           sizeLabel: '',
           sizeParsed: null,
           note: '',
-          imageBlob: row.file as File,
+          imageBlob: row.file as Blob,
           labelBlob: null,
           fit,
         })

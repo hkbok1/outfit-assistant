@@ -10,7 +10,8 @@ import type { ClothCategory, Season } from '../../types/models'
 /** 确认列表中可编辑的一行衣物；拆分/批量复用同一结构 */
 export interface EditableGarmentRow {
   id: string
-  file: File | null
+  /** 该行保存用图片（裁剪后的专属 Blob，或原图回退） */
+  file: Blob | null
   preview: string | null
   name: string
   category: ClothCategory
