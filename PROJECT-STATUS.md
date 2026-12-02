@@ -1,7 +1,7 @@
 # 项目状态清单 —— 穿搭助手（Outfit Assistant）
 
 > **用途**：对话上下文被压缩/超限后，先读本文件即可恢复全部状态。配套设计细节见 `docs/notes.md`。
-> 最后更新：2026-12-01（第十二步：AI 造型师点评（DeepSeek，超时/限次/降级）+ 缺品淘宝京东外链跳转；远端 HEAD 见第 5 节验收记录）。
+> 最后更新：2026-12-02（第二十三步：修复拆分后卡片同图——bbox 裁剪生成每件专属 Blob/预览；修复误挂「数据不足」标签——fit 缺失/UNKNOWN 不渲染；远端 HEAD 见第 5 节验收记录）。
 
 ## 0. 一句话状态
 
@@ -26,7 +26,7 @@
 | 项 | 值 |
 | --- | --- |
 | 远端 | `https://github.com/hkbok1/outfit-assistant.git`（**私有**） |
-| 分支 | `main`；远端 HEAD `8660fa9` |
+| 分支 | `main`；远端 HEAD `09cf629` |
 | 线上地址 | **https://hkb-outfit.surge.sh** （HTTPS，Surge 免费静态托管，全球 CDN） |
 | 自动部署 | `.github/workflows/deploy-surge.yml`：push `main` 或手动 `workflow_dispatch` → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh` |
 | 流水线鉴权 | 仓库加密 secret `SURGE_TOKEN`（已写入；不在代码里出现） |
@@ -49,7 +49,7 @@
 | 穿搭建议文案 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
 | 搭配方案推荐 | 已完成（第十一步）：独立规则引擎按气温六档 + 天气状况 + 风格标签，结合衣橱衣物生成 3 套方案（日常休闲/通勤利落/运动户外），每套附理由；衣橱缺品用 mock 商品兜底；「换一批」换 seed 重排。规则集中在规则引擎，不接真实 AI 接口 | `src/lib/recommend.ts`、`src/components/outfit/OutfitRecommend.tsx`、`src/pages/ProductPage.tsx` |
 | AI 造型师点评 | 已完成（第十二步）：首页新增点评卡片，组装天气/衣橱/档案/档位 prompt 调 DeepSeek `deepseek-flash`；Key 读 `VITE_AI_API_KEY`，8s 超时、会话限次 10、无 Key/失败/超限降级不阻塞首页；缺品卡片改淘宝/京东外链新窗口打开，不做站内下单 | `src/lib/stylist.ts`、`src/lib/shop-links.ts`、`src/components/outfit/StylistCard.tsx` |
-| AI 识衣填标签 | 已完成（第十四步）：衣橱选图后「AI 自动识别」按钮，图片压到 1024px 内转 base64 调 `deepseek-flash`，返回 JSON `category/color/style/season` 经枚举校验后回填下拉，可手改再保存；10s 超时、同图缓存、失败/无 Key 静默回退手动填表不阻塞上传；提示词独立在 `vision.ts`。第十六步修复：上传不再被文件名规则拦截——可解码图片一律接受写预览，规则仅预填标签、命中不到保持默认不报错；OTHER 灰色软提示不阻断；配 Key 选图后静默自动 AI 回填，与手动按钮同路径共用缓存；仅解码失败才提示「图片无法读取，请换一张」。第十七步识别增强：多件同框时选最显眼主体一件判断、不因多件放弃；AI 输出中文名 `name`（未被用户改过才覆盖预填名）与 `multi_item` 标记，多件出灰字提示；表单常驻「一次拍一件，识别更准」。第十九步：识别结果改 `garments[]` 数组——多件同框每件一对象按显著性降序、单件长度 1、整图无衣物返回空数组；删除 `multi_item`（数组长度即含义），`max_tokens` 500、超时 15s；≥2 件出黄色横幅「检测到 N 件」进拆分确认视图逐条保存（含 `judgeFit`），error/空数组橙字提示「AI 识别失败或超时」可重试或手填，`no-key` 仍静默；拆分多条共用原图缩略图，编辑页暂不支持各自换图。第二十步提示词细化：分层穿搭外套敞开露出内搭时内搭独立成件、下装独立成件；单图最多 8 件按显著性截断（归一化层同步 `slice(0,8)`）。第二十二步修复：识衣请求关闭思考模式（`thinking.disabled`），避免 reasoning 链吃光 `max_tokens` 致 `content` 为空被判 error；额度提至 800 | `src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx`、`src/components/wardrobe/GarmentConfirmList.tsx` |
+| AI 识衣填标签 | 已完成（第十四步）：衣橱选图后「AI 自动识别」按钮，图片压到 1024px 内转 base64 调 `deepseek-flash`，返回 JSON `category/color/style/season` 经枚举校验后回填下拉，可手改再保存；10s 超时、同图缓存、失败/无 Key 静默回退手动填表不阻塞上传；提示词独立在 `vision.ts`。第十六步修复：上传不再被文件名规则拦截——可解码图片一律接受写预览，规则仅预填标签、命中不到保持默认不报错；OTHER 灰色软提示不阻断；配 Key 选图后静默自动 AI 回填，与手动按钮同路径共用缓存；仅解码失败才提示「图片无法读取，请换一张」。第十七步识别增强：多件同框时选最显眼主体一件判断、不因多件放弃；AI 输出中文名 `name`（未被用户改过才覆盖预填名）与 `multi_item` 标记，多件出灰字提示；表单常驻「一次拍一件，识别更准」。第十九步：识别结果改 `garments[]` 数组——多件同框每件一对象按显著性降序、单件长度 1、整图无衣物返回空数组；删除 `multi_item`（数组长度即含义），`max_tokens` 500、超时 15s；≥2 件出黄色横幅「检测到 N 件」进拆分确认视图逐条保存（含 `judgeFit`），error/空数组橙字提示「AI 识别失败或超时」可重试或手填，`no-key` 仍静默；拆分多条共用原图缩略图，编辑页暂不支持各自换图。第二十步提示词细化：分层穿搭外套敞开露出内搭时内搭独立成件、下装独立成件；单图最多 8 件按显著性截断（归一化层同步 `slice(0,8)`）。第二十二步修复：识衣请求关闭思考模式（`thinking.disabled`），避免 reasoning 链吃光 `max_tokens` 致 `content` 为空被判 error；额度提至 800。第二十三步：每件附归一化 bbox `[x,y,w,h]`（0~1），`isValidBbox` 校验（4 有限数、0~1、宽高 ≥0.05），非法回退整图；`cropBlob` 按 bbox 从原图 canvas 矩形裁剪生成每件专属 JPEG Blob，裁剪宽高 <5% / ctx 失败 / `toBlob` 为 null / 异常均静默回退原图；拆分与批量列表预览同步显示裁剪图。`ClothCard` 仅 `FIT/LOOSE/TIGHT` 渲染合身标签，`fit=null` 或 `UNKNOWN` 不渲染「数据不足」 | `src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx`、`src/components/wardrobe/BatchUploadForm.tsx`、`src/components/wardrobe/ClothCard.tsx`、`src/components/wardrobe/GarmentConfirmList.tsx` |
 | PWA 可安装 | 已完成：manifest、Service Worker、192/512/maskable 图标、iOS meta；生产环境注册 SW | `public/manifest.webmanifest`、`public/sw.js`、`public/icons/`、`index.html`、`src/main.tsx` |
 | 底部导航 | 四 Tab：首页 / 衣橱 / 发现 / 我的（内测已放开全部入口） | `src/components/BottomNav.tsx` |
 
@@ -57,7 +57,7 @@
 
 | 模块 | 路由 | 状态 / 关键文件 |
 | --- | --- | --- |
-| 衣橱（上传/展示/筛选/合身标签） | `/wardrobe` | **已放开、可用**。上传分「单件上传」（`ClothForm`）与「批量上传」（`BatchUploadForm`：多选串行解码+AI、间隔 ≥500ms、确认列表逐条保存并汇总成功/失败、损坏行标红可移除、空名兜底未命名衣物；第十九步起每张照片 AI 返回的 `garments` 数组展开为多行、共用该张缩略图，进度仍按照片张数计、保存汇总按记录条数计；单张 error 行内「AI 识别失败」标记不阻断）。`src/pages/WardrobePage.tsx`、`src/components/wardrobe/*`、`src/lib/wardrobe-store.ts`、`src/lib/tagging.ts` |
+| 衣橱（上传/展示/筛选/合身标签） | `/wardrobe` | **已放开、可用**。上传分「单件上传」（`ClothForm`）与「批量上传」（`BatchUploadForm`：多选串行解码+AI、间隔 ≥500ms、确认列表逐条保存并汇总成功/失败、损坏行标红可移除、空名兜底未命名衣物；第十九步起每张照片 AI 返回的 `garments` 数组展开为多行；第二十三步起每件按 bbox 裁剪出专属 Blob 与预览图（裁剪失败回退整图），进度仍按照片张数计、保存汇总按记录条数计；单张 error 行内「AI 识别失败」标记不阻断）。`src/pages/WardrobePage.tsx`、`src/components/wardrobe/*`、`src/lib/wardrobe-store.ts`、`src/lib/tagging.ts` |
 | 我的（身体档案/合身判断） | `/profile` | **已放开、可用**。`src/pages/ProfilePage.tsx`、`src/components/profile/BodyProfileForm.tsx`、`src/lib/fit.ts`、`src/lib/profile-store.ts` |
 | 发现（达人/店铺/订单/购买） | `/discover` | **占位页，功能未开发**；页面已标注未开发清单。`src/pages/DiscoverPage.tsx` |
 | 识别/OCR 适配器 | 本地规则适配器，接口预留可换多模态模型；衣物识别按文件名/规则匹配，吊牌尺码从文件名正则匹配，**真实图片 OCR 未接入** | `src/lib/vision.ts` |
@@ -104,6 +104,7 @@
 - [x] 第二十步提示词细化（分层内搭独立成件 + 单图上限 8 件）：run `46824844570` success（HEAD `e5815b6`，deploy 全绿）。**本机验证**：`npm run build` 通过、lint 0 错误（5 条既有警告，无新增）；本地产物 JS `index-iJXPekT8.js`，含「内搭」「8 件」「分层穿搭」。**线上验证**：线上 JS `index-iJXPekT8.js`（与本地哈希一致）200，「内搭」2、「8 件」3、「分层穿搭」1、`garments` 3、「AI 识别失败」3；manifest / 404.html 200。**验收用例（待真机复核）**：两张人台各一套——左藏青夹克 + 白衬衫 + 蓝牛仔阔腿裤，右棕色连帽外套 + 灰衬衫 + 棕阔腿裤；期望拆分列表 4~6 行（两件外套 + 两条裤子必须有，内搭可见则应有），名称如「藏青夹克」「棕色阔腿裤」，品类落外套/上装/下装，季节风格非默认值；保存后衣橱数量与行数一致、缩略图共用原图；AI 失败时表单必须出橙色提示、不静默全默认。
 - [ ] 第二十一步真机复核（拆分 / 失败分支 / 回归）：**工程侧已核对、真机待点选**。本机 `npm run build` 通过、lint 0 错误（5 条既有警告），工作区干净 HEAD `7e2a34a`；线上 JS `index-iJXPekT8.js` 与本机一致，提示词串命中，manifest / 404 200；链路走查（横幅 → 拆分多行共用缩略图 → 逐条保存计数；error 橙字；no-key 静默；批量展开多行、进度按张、汇总按条）与枚举映射一致；`.env` 未入库、无明文 Key，DeepSeek 探针 200。**待真机**：双套图 `10752.jpg` 拆分 4~6 行、品类/季节/风格落值、中文名、衣橱数=条数；断网/无 Key/超时三分支表现；单件 Polo 回归、批量 2 张汇总条数。本轮无代码改动、无新 commit/run；真机结果回传后再判定是否调提示词。
 - [x] 第二十二步修复识衣思考链空结果：run `46829996357` success（HEAD `40ab18a`，deploy 全绿）。**根因**：deepseek-flash 默认开思考，识衣 `max_tokens 500` 被 `reasoning_content` 耗尽，`finish=length`、`content=""`，前端判 error；接口 200、Key 有效、纯文本对照正常，非图/网络/拆分问题。**修复**：识衣请求加 `thinking:{type:"disabled"}`，`max_tokens` 500→800。**本机验证**：build 通过、lint 0 错误（5 条既有警告），JS `index-D4Jl90wh.js`。**线上验证**：线上同哈希 200，`thinking` 1、`garments` 3、「AI 识别失败」3，manifest/404 200。**直连对照**：关思考后同一张双套图一次返回 6 件（蓝外套/白内搭/蓝牛仔裤/棕夹克/灰内搭/棕长裤，品类 OUTER/TOP/BOTTOM、风格 CASUAL、中文名）；内搭与裤子季节保守落 ALL。关思考后的真机分批落值、保存条数与衣橱增量仍需联网复测。遗留：`stylist.ts` 点评 320 token 未关思考，同类风险待评估。
+- [x] 第二十三步修复拆分卡片同图 + 误挂「数据不足」：run `46836966134` success（HEAD `09cf629`，deploy 全绿；git https 间歇 reset，经 Git Data API 单 commit 入库）。**bbox 探测**：同参数直连（flash / 关思考 / 800 token / 0.2）同图 3 次，JSON 解析 3/3、bbox 合法 12/12（4 有限数、0~1、宽高 ≥0.05）；仅认出 4 件漏内搭、坐标偏小（输入为截图缩略图），格式可行故做裁剪。**问题 1（裁剪）**：`vision.ts` 增 `Bbox` 类型 / `bbox` 字段 / `isValidBbox` / `cropBlob`；提示词补 bbox 规则与示例；`normalizeItem` 非法 bbox 置 null；按 bbox canvas 裁出每件专属 JPEG Blob，预览同步裁剪图；失败（null/非法/宽高 <5%/ctx 失败/toBlob null/异常）静默回退原图。**问题 2（标签）**：`ClothCard` 仅 `FIT/LOOSE/TIGHT` 渲染标签，`fit=null`/`UNKNOWN` 返回 null 不输出；`judgeFit` 链路不改。**本机验证**：build 通过、lint 0 错误（4 条既有警告，两处预览 cleanup 警告已消除），JS `index-BOowCvH0.js`、CSS `index-CqYqHEwa.css`。**线上验证**：线上 JS `index-BOowCvH0.js`（与本地哈希一致）200，`bbox` 8、`garments` 3、「数据不足」2（仅存于未引用的 `FIT_META.UNKNOWN` 条目）、「合身」5、「偏宽松」1。**待真机**：双套图拆 6 件后 6 张卡图片各不相同且无「数据不足」；单件回归；带吊牌尺码 + 身体档案仍显合身/偏宽松/偏紧；bbox 缺失/裁剪失败回退整图不报错。遗留：截图缩略图漏内搭、bbox 偏小；建议后续直接传衣物原图。
 
 ## 6. 待办与后续路线
 

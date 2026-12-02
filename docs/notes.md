@@ -617,3 +617,19 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
   - 同类隐患：`src/lib/stylist.ts` 造型师点评 `max_tokens: 320` 未关思考，长点评场景可能被思考链挤掉，留待后续评估。
 - **改动文件**：`src/lib/vision.ts`。
 - **验收**：run `46829996357` success（HEAD `40ab18a`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（5 条既有警告，无新增）；本地产物 JS `index-D4Jl90wh.js`；线上 JS `index-D4Jl90wh.js`（与本地哈希一致）200，`thinking` 1、`garments` 3、「AI 识别失败」3；manifest / 404.html 200。关思考后的真机分批落值、保存条数与衣橱增量仍需用户联网复测确认。
+
+### 33. 修复 P0：拆分后卡片同图（bbox 裁剪）+ 误挂「数据不足」标签
+
+- **现象（真机截图，单件上传双套图 `10752.jpg`）**：
+  - 问题 1：同一张双套图拆分保存后，衣橱所有卡片都显示同一张原图。根因：`BatchUploadForm.handleSaveAll` / 拆分保存把同一个原文件 `row.file` 原样存进每条记录的 `imageBlob`，从未按衣物裁剪，N 条记录共用同一原图引用。
+  - 问题 2：每张卡都显示灰色「数据不足」标签。根因：批量保存硬编码 `sizeLabel:''` → `judgeFit` 必返回 `UNKNOWN`；且 `ClothCard` 对 `fit=null` 与 `verdict=UNKNOWN` 都兜底渲染 `FIT_META.UNKNOWN` 标签。
+- **bbox 可行性探测（先于裁剪实现）**：按 `vision.ts` 同参数直连 DeepSeek——`deepseek-flash`、`thinking:{type:"disabled"}`、`max_tokens:800`、`temperature 0.2`，同一张双套图连跑 3 次。结论：JSON 解析成功率 100%（3/3），bbox 合法率 100%（12/12：4 个 0~1 有限数、宽高 ≥0.05）。**格式可行，进入裁剪实现**。观察：每次只认出 4 件（外套 + 裤子），内搭衬衫漏标；bbox 宽高约 0.10~0.14 / 0.08~0.10、集中在 y 0.31~0.38——输入图是 1280×2772 的 App 界面竖截图，衣物只是页面中部一个小缩略图。漏内搭与坐标偏小作为遗留观察记录，本轮不强行解决（后续建议直接传衣物原图）。
+- **问题 1 实现（bbox 裁剪）**：
+  - `vision.ts`：新增导出类型 `Bbox = [number,number,number,number]`；`VisionTagResult` 增加 `bbox: Bbox | null`；新增导出 `isValidBbox(value)`（4 个有限数、均在 0~1、`w/h ≥ 0.05`）；`normalizeItem` 解析 `r.bbox`，非法置 `null`。提示词 `VISION_SYSTEM_PROMPT` 增加 bbox 规则（左上角 `x/y`、宽高 `w/h` 归一化 0~1，多件并排各自标注，内搭被遮挡也要尽量给 bbox）与 JSON 示例字段。新增导出 `cropBlob(file: Blob, bbox: Bbox|null): Promise<Blob>`：`createImageBitmap` 后按比例算 `sx/sy/sw/sh` 并 clamp 到界内；裁剪宽高小于原图 5%、取 ctx 失败、`toBlob` 返回 `null` 或抛异常，均**静默回退原图 `file`** 不抛错；成功则 canvas 输出 JPEG（0.85），bitmap 用完 `close()`。
+  - `GarmentConfirmList.tsx`：`EditableGarmentRow.file` 类型由 `File|null` 放宽为 `Blob|null`（注释：裁剪后专属 Blob 或原图回退）。
+  - `ClothForm.tsx`：新增 `splitPreviewUrls` ref 与 `splitPreparing` 态；`openSplit` 改 async，遍历横幅每件 `cropBlob` → `URL.createObjectURL` 裁剪预览入 ref → 构造行；横幅按钮在准备中禁用并显示「拆分中…」；卸载 cleanup 内把 ref 拷贝到局部变量再 revoke。拆分保存仍逐条 `saveClothes`（含 `judgeFit`），`imageBlob: row.file`。
+  - `BatchUploadForm.tsx`：`garments` 展开循环由同步 `forEach` 改 async `for...of`，每件裁剪生成专属 Blob + 裁剪预览 URL 入 `previewUrls.current`；规则预填 / 失败行仍用原图；保存断言由 `row.file as File` 改 `row.file as Blob`；cleanup 同样局部拷贝消警告。列表 `row.preview` 同步显示裁剪图。
+- **问题 2 实现（标签兜底）**：`ClothCard.tsx` 原逻辑 `record.fit ? FIT_META[verdict] : FIT_META.UNKNOWN`，`fit` 缺失也兜底成「数据不足」。改为取 `record.fit?.verdict`，仅当为 `FIT/LOOSE/TIGHT` 时取 `FIT_META` 渲染标签；`null` 或 `UNKNOWN` 返回 `null`，条件渲染不输出该 span。`judgeFit` 判断链路本身不改——带吊牌尺码 + 身体档案时仍能算出 `FIT/LOOSE/TIGHT` 并显示。`FIT_META.UNKNOWN` 条目保留（`Record<FitVerdict,…>` 需覆盖四键），其 label 字符串仍打包但不再被引用。
+- **改动文件**：`src/lib/vision.ts`、`src/components/wardrobe/ClothCard.tsx`、`src/components/wardrobe/ClothForm.tsx`、`src/components/wardrobe/BatchUploadForm.tsx`、`src/components/wardrobe/GarmentConfirmList.tsx`。
+- **验收**：run `46836966134` success（HEAD `09cf629`，deploy 全绿；git https 通道间歇 reset，经 Git Data API 单 commit 入库）。本机 `npm run build` 通过、`npm run lint` 0 错误（4 条既有 `set-state-in-effect` 警告，无新增；两处预览 URL cleanup 警告已消除）；本地产物 JS `index-BOowCvH0.js`、CSS `index-CqYqHEwa.css`；线上 JS `index-BOowCvH0.js`（与本地哈希一致）200，`bbox` 8、`garments` 3、「数据不足」2（仅保留在 `FIT_META.UNKNOWN` 未引用条目）、「合身」5、「偏宽松」1。裁剪回退条件：bbox 为 null/非法、裁剪宽高 < 原图 5%、ctx 取不到、`toBlob` 为 null、任何异常 → 直接返回原图，不报错。
+- **待真机复核**：双套图拆 6 件保存后，衣橱 6 张卡图片各不相同（若做了裁剪）且不再出现「数据不足」；单件上传回归正常；带吊牌尺码 + 身体档案时仍显示合身/偏宽松/偏紧；bbox 缺失或裁剪失败回退整图不报错。遗留：截图缩略图上模型漏内搭、bbox 坐标偏小；`stylist.ts` 点评 320 token 未关思考的同类风险仍待评估。
