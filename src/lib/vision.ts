@@ -119,7 +119,7 @@ export const VISION_SYSTEM_PROMPT = [
   '只能从下列枚举中选择取值，并原样返回枚举英文 value，不要自创类别；颜色、风格判断不准填 OTHER；季节不要轻易填 ALL，按下面的季节先例判断。',
   '画面含多件可区分的衣物（上衣与裤子同框、多套并排等）时，每件输出一个对象，按视觉显著性从高到低排列；单件时数组长度为 1；衣物重叠严重实在无法区分时，只输出最显眼的一件；整图无衣物返回 {"garments":[]}。',
   '分层穿搭也算多件：外套敞开、露出内搭（衬衫/T 恤/针织/马甲等）时，内搭与外层外套分别作为独立一件输出，不要只认外层；下装（裤子/裙子）同样独立成一件。',
-  '成对穿戴物品（鞋、袜子、手套等）按「双」计数：左右两只属于同一双，合并输出一个对象，bbox 框住整双；图中并排几双就输出几件；只有确实是单只（如样鞋单独拍摄）才输出一件。上衣、裤子、外套等单件衣物不适用本规则，仍逐件拆分。',
+  '成对穿戴物品（鞋、袜子、手套等）按「双」计数，按外观判同、与摆放位置无关：颜色与款式相同的两只即为同一双，无论左右、上下、斜对角还是交错摆放；同款 4 只 = 2 双，按颜色/款式两两合并输出 2 个对象，bbox 框住同色两只的并集区域；颜色或款式不同则分别成双；只有确实是单只（如样鞋单独拍摄）才输出一件。上衣、裤子、外套等单件衣物不适用本规则，仍逐件拆分。',
   '单张图最多输出 8 件；超过 8 件时按视觉显著性从低到高截断，只保留最显眼的 8 件。',
   '每件给出归一化包围盒 bbox [x, y, w, h]：x/y 为左上角、w/h 为宽高，均为 0~1 相对整张图片的比例；多件并排时各自标注；内搭即使被外套部分遮挡也要尽量给出 bbox。',
   '季节 season 先例：外套/夹克/卫衣/毛衣必须落到具体季节（春 SPRING、夏 SUMMER、秋 AUTUMN、冬 WINTER 选一）；衬衫/牛仔裤/长裤优先春或秋；只有真正四季皆可的基础款（白 T、背心、薄内搭）才允许填 ALL。',
@@ -243,12 +243,56 @@ function normalizeItem(raw: unknown): VisionTagResult | null {
   }
 }
 
+/** 名称归一用于去重比对：trim 并剥离尾部纯数字 / 圈号序号（如「粉色印花板鞋 2」「…板鞋②」） */
+function normalizeNameKey(name: string): string {
+  return name
+    .trim()
+    .replace(/\s*\d+$/, '')
+    .replace(/[①-⑳]$/, '')
+    .trim()
+}
+
+/** 两个 bbox 取并集：左上 min、右下 max 后回推宽高；任一为 null 则取非空的那个 */
+function unionBbox(a: Bbox | null, b: Bbox | null): Bbox | null {
+  if (!a) return b
+  if (!b) return a
+  const x1 = Math.min(a[0], b[0])
+  const y1 = Math.min(a[1], b[1])
+  const x2 = Math.max(a[0] + a[2], b[0] + b[2])
+  const y2 = Math.max(a[1] + a[3], b[1] + b[3])
+  const w = Math.min(Math.max(x2 - x1, 0), 1)
+  const h = Math.min(Math.max(y2 - y1, 0), 1)
+  if (w < 0.05 || h < 0.05) return null
+  return [x1, y1, w, h]
+}
+
+/**
+ * 同一次识别批次内合并重复件：category+color+style+name 完全一致的多件并为 1 件，
+ * bbox 取并集，保留首件顺序与其余字段。仅作用于本次识别结果，已存衣橱数据不改动。
+ */
+function mergeDuplicates(items: VisionTagResult[]): VisionTagResult[] {
+  const out: VisionTagResult[] = []
+  const indexByKey = new Map<string, number>()
+  for (const item of items) {
+    const key = [item.category, item.color, item.style, normalizeNameKey(item.name)].join('|')
+    const prev = indexByKey.get(key)
+    if (prev === undefined) {
+      indexByKey.set(key, out.length)
+      out.push(item)
+    } else {
+      out[prev] = { ...out[prev], bbox: unionBbox(out[prev].bbox, item.bbox) }
+    }
+  }
+  return out
+}
+
 /** 校验并归一化模型返回的 garments 数组；非法条目丢弃；结构不符返回 null（按 error 处理） */
 function normalizeResults(raw: unknown): VisionTagResult[] | null {
   if (!raw || typeof raw !== 'object') return null
   const list = (raw as Record<string, unknown>).garments
   if (!Array.isArray(list)) return null
-  return list.map(normalizeItem).filter((g): g is VisionTagResult => g !== null).slice(0, 8)
+  const normalized = list.map(normalizeItem).filter((g): g is VisionTagResult => g !== null)
+  return mergeDuplicates(normalized).slice(0, 8)
 }
 
 function extractJsonObject(text: string): unknown {
