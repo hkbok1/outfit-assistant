@@ -14,6 +14,7 @@ import {
   hasVisionApiKey,
   decodeImageFile,
 } from '../../lib/vision'
+import type { VisionTagResult } from '../../lib/vision'
 import { parseSizeLabel } from '../../lib/size'
 import { judgeFit } from '../../lib/fit'
 import { getProfile } from '../../lib/profile-store'
@@ -44,6 +45,10 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [ruleHint, setRuleHint] = useState('')
+  /** 选图时规则预填的名称；用户未改过则允许 AI 名称覆盖 */
+  const [prefilledName, setPrefilledName] = useState('')
+  /** 画面含多件衣物时的提示 */
+  const [multiHint, setMultiHint] = useState('')
 
   useEffect(() => {
     return () => {
@@ -52,11 +57,23 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     }
   }, [preview, labelPreview])
 
+  /** AI 识别成功后回填：四标签 + 名称（未被用户改过才覆盖）+ 多件提示 */
+  function applyVisionResult(result: VisionTagResult) {
+    setCategory(result.category)
+    setColor(result.color)
+    setStyle(result.style)
+    setSeason(result.season)
+    if (result.name && name === prefilledName) setName(result.name)
+    setMultiHint(result.multi_item ? '照片含多件衣物，已识别最显眼一件；其余请单独拍摄或用「批量上传」' : '')
+    if (result.category !== 'OTHER') setRuleHint('')
+  }
+
   async function handleMainFileChange(event: ChangeEvent<HTMLInputElement>) {
     const picked = event.target.files?.[0]
     if (!picked) return
     setError('')
     setRuleHint('')
+    setMultiHint('')
 
     // 仅当图片确实无法解码时才拦截；可解码的图片一律接受，不再按文件名规则清空
     const readable = await decodeImageFile(picked)
@@ -72,6 +89,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     // 文件名规则仅用于预填标签；匹配不到保持默认（OTHER / ALL），不报错、不清空图片
     const rule = ruleRecognize(picked)
     setName(rule.name)
+    setPrefilledName(rule.name)
     setCategory(rule.category)
     setColor(rule.color)
     setStyle(rule.style)
@@ -85,13 +103,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
       setAiRecognizing(true)
       try {
         const outcome = await requestVisionRecognize(picked)
-        if (outcome.status === 'ok' && outcome.result) {
-          setCategory(outcome.result.category)
-          setColor(outcome.result.color)
-          setStyle(outcome.result.style)
-          setSeason(outcome.result.season)
-          if (outcome.result.category !== 'OTHER') setRuleHint('')
-        }
+        if (outcome.status === 'ok' && outcome.result) applyVisionResult(outcome.result)
       } finally {
         setAiRecognizing(false)
       }
@@ -113,13 +125,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     setAiRecognizing(true)
     try {
       const outcome = await requestVisionRecognize(file)
-      if (outcome.status === 'ok' && outcome.result) {
-        setCategory(outcome.result.category)
-        setColor(outcome.result.color)
-        setStyle(outcome.result.style)
-        setSeason(outcome.result.season)
-        if (outcome.result.category !== 'OTHER') setRuleHint('')
-      }
+      if (outcome.status === 'ok' && outcome.result) applyVisionResult(outcome.result)
       // error / no-key：静默回退手动填表，不报错、不阻塞保存流程
     } finally {
       setAiRecognizing(false)
@@ -199,7 +205,9 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
             {aiRecognizing ? 'AI 识别中…' : 'AI 自动识别'}
           </button>
           {ruleHint && <p className="text-xs text-gray-400">{ruleHint}</p>}
+          {multiHint && <p className="text-xs text-gray-400">{multiHint}</p>}
           <p className="text-xs text-gray-400">照片将用于判断品类 / 颜色 / 风格</p>
+          <p className="text-xs text-gray-300">一次拍一件，识别更准</p>
         </div>
       </div>
 
