@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Shirt } from 'lucide-react'
+import { Images, Plus, Shirt } from 'lucide-react'
 import FilterBar, { type WardrobeFilters } from '../components/wardrobe/FilterBar'
 import ClothCard from '../components/wardrobe/ClothCard'
 import ClothForm from '../components/wardrobe/ClothForm'
+import BatchUploadForm from '../components/wardrobe/BatchUploadForm'
 import { listClothes, removeClothes, type WardrobeRecord } from '../lib/wardrobe-store'
 
 export default function WardrobePage() {
   const [records, setRecords] = useState<WardrobeRecord[]>([])
   const [loading, setLoading] = useState(true)
-  const [showForm, setShowForm] = useState(false)
+  const [showSingle, setShowSingle] = useState(false)
+  const [showBatch, setShowBatch] = useState(false)
   const [filters, setFilters] = useState<WardrobeFilters>({ category: '', color: '', season: '' })
 
   const refresh = useCallback(async () => {
@@ -44,21 +46,45 @@ export default function WardrobePage() {
           <h1 className="text-lg font-semibold text-gray-800">我的衣橱</h1>
           <p className="text-xs text-gray-400">共 {records.length} 件衣物</p>
         </div>
-        <button
-          onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-3 py-1.5 text-sm text-white hover:bg-indigo-500"
-        >
-          <Plus size={16} /> 上传衣物
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => {
+              setShowBatch(false)
+              setShowSingle((v) => !v)
+            }}
+            className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-3 py-1.5 text-sm text-white hover:bg-indigo-500"
+          >
+            <Plus size={16} /> 单件上传
+          </button>
+          <button
+            onClick={() => {
+              setShowSingle(false)
+              setShowBatch((v) => !v)
+            }}
+            className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm text-indigo-600 hover:bg-indigo-100"
+          >
+            <Images size={16} /> 批量上传
+          </button>
+        </div>
       </div>
 
-      {showForm && (
+      {showSingle && (
         <ClothForm
           onSaved={() => {
-            setShowForm(false)
+            setShowSingle(false)
             refresh()
           }}
-          onCancel={() => setShowForm(false)}
+          onCancel={() => setShowSingle(false)}
+        />
+      )}
+
+      {showBatch && (
+        <BatchUploadForm
+          onSaved={() => {
+            setShowBatch(false)
+            refresh()
+          }}
+          onCancel={() => setShowBatch(false)}
         />
       )}
 
