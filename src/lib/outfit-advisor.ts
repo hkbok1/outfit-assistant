@@ -64,8 +64,14 @@ const BAND_ADVICE: Record<TempBand, { top: string; bottom: string; outer: string
   },
 }
 
-/** 北半球月份 → 季节文案 */
-function seasonOf(month: number): string {
+/**
+ * 季节标签：以气温体感优先，落在中间带（8~15℃）再用月份辅助。
+ * ≥22℃ 夏季；15~22℃ 秋季；<8℃ 冬季；8~15℃ 按月份判春 / 夏 / 秋 / 冬。
+ */
+function seasonOf(temperature: number, month: number): string {
+  if (temperature >= 22) return '夏季'
+  if (temperature >= 15) return '秋季'
+  if (temperature < 8) return '冬季'
   if (month >= 3 && month <= 5) return '春季'
   if (month >= 6 && month <= 8) return '夏季'
   if (month >= 9 && month <= 11) return '秋季'
@@ -110,7 +116,7 @@ export function adviseOutfit(weather: WeatherInfo, profile: BodyProfile | null):
   if (weather.condition === 'CLEAR' && weather.temperature >= 28) tips.push('紫外线强，注意防晒')
   if (weather.humidity >= 70) tips.push('湿度偏高，选速干透气面料')
 
-  const season = seasonOf(new Date().getMonth() + 1)
+  const season = seasonOf(weather.temperature, new Date().getMonth() + 1)
   const summary = `${weather.conditionLabel} ${weather.temperature}℃，${base.summary}`
 
   return {
