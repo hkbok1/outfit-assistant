@@ -503,3 +503,8 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **本机验证**：`npm run build` 通过；`npm run lint` 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）。本地 preview 实测：无 Key 态显示未配置文案；三套方案缺品卡片与汇总栏均出淘宝 / 京东按钮，外链关键词为「男式 + 商品名 + 风格词」；造型师卡片标题、正文与底部留白正常，不影响天气与规则搭配。
 - **线上验证**：run `46676354780` success（HEAD `8660fa9`，Checkout / Setup Node / Install / Build / Publish to Surge 全绿）；线上 JS `index-CXAgbXZh.js` 与本地哈希一致、200，包内含「AI 造型师点评」`deepseek-chat`、淘宝 / 京东域名、「换一个建议」「未配置」「暂不可用」；CSS / manifest / 404.html 均 200。
 - **待在线复核**：成功态需在环境配置真实 `VITE_AI_API_KEY` 后调用模型实测；超时 / 失败 / 限次为代码分支降级，文案已在产物中。真机点选与外链跳转由用户自行复核。
+
+### 23.5 模型切换为 deepseek-flash
+
+- 把 `src/lib/stylist.ts` 的 `MODEL` 由 `deepseek-chat` 改为 `deepseek-flash`（旧模型非主力、不支持视觉）；`.env.example`、`notes.md`、`PROJECT-STATUS.md` 中的模型名描述同步。接口端点、Key 读取、8s 超时、会话限次 10 与四态降级均不变。
+- **验收**：run `46799857349` success（HEAD `6ae283c`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（4 条既有警告，无新增）；本地与线上 JS `index-AMDB-4vR.js` 均含 `deepseek-flash`、无 `deepseek-chat`。
