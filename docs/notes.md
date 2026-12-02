@@ -633,3 +633,20 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **改动文件**：`src/lib/vision.ts`、`src/components/wardrobe/ClothCard.tsx`、`src/components/wardrobe/ClothForm.tsx`、`src/components/wardrobe/BatchUploadForm.tsx`、`src/components/wardrobe/GarmentConfirmList.tsx`。
 - **验收**：run `46836966134` success（HEAD `09cf629`，deploy 全绿；git https 通道间歇 reset，经 Git Data API 单 commit 入库）。本机 `npm run build` 通过、`npm run lint` 0 错误（4 条既有 `set-state-in-effect` 警告，无新增；两处预览 URL cleanup 警告已消除）；本地产物 JS `index-BOowCvH0.js`、CSS `index-CqYqHEwa.css`；线上 JS `index-BOowCvH0.js`（与本地哈希一致）200，`bbox` 8、`garments` 3、「数据不足」2（仅保留在 `FIT_META.UNKNOWN` 未引用条目）、「合身」5、「偏宽松」1。裁剪回退条件：bbox 为 null/非法、裁剪宽高 < 原图 5%、ctx 取不到、`toBlob` 为 null、任何异常 → 直接返回原图，不报错。
 - **待真机复核**：双套图拆 6 件保存后，衣橱 6 张卡图片各不相同（若做了裁剪）且不再出现「数据不足」；单件上传回归正常；带吊牌尺码 + 身体档案时仍显示合身/偏宽松/偏紧；bbox 缺失或裁剪失败回退整图不报错。遗留：截图缩略图上模型漏内搭、bbox 坐标偏小；`stylist.ts` 点评 320 token 未关思考的同类风险仍待评估。
+
+### 34. 收尾：成对物品按双计数 + stylist 关思考 + 季节落具体季先例
+
+- **背景（P0/P1 三条）**：
+  - A（P0）成对计数：一张图里 2 双外观相同的鞋被逐只识别，保存出 4 条记录，应为 2 条。原拆分规则无成对约定。
+  - B（P1）stylist 关思考：`stylist.ts` 请求体缺 `thinking:{type:'disabled'}`，在 `temperature 0.8` + `max_tokens 320` 下思考链会吃光 token 或触发 8 秒超时，导致 `content` 为空判 error（与上一轮 vision 空结果同类隐患）。
+  - C（P1）季节偏保守：系统提示词「判断不准填 OTHER（季节填 ALL）」让模型轻易落通用，双套图实测季节 0/11 全 ALL。
+- **改动**：
+  - `vision.ts` `VISION_SYSTEM_PROMPT`：① 新增成对规则——鞋/袜子/手套等成对穿戴物，左右两只属同一双，合并输出一个对象，bbox 框住整双；并排几双出几件；仅确实单只（样鞋单拍）才一件；上衣/裤子/外套等单件不适用本规则，仍逐件拆。② 新增季节先例——外套/夹克/卫衣/毛衣必须落具体季（SPRING/SUMMER/AUTUMN/WINTER 选一）；衬衫/牛仔裤/长裤优先春或秋；仅白 T/背心/薄内搭等四季基础款允许 ALL。③ 兜底句收窄：颜色/风格判断不准填 OTHER，季节不轻易填 ALL。
+  - `stylist.ts`：请求体补齐 `thinking:{ type: 'disabled' }`；`temperature 0.8`、`max_tokens 320`、8 秒超时不变。
+- **直连探测（同 vision.ts 参数：flash / 关思考 / 800 token / 0.2）**：
+  - 两双鞋图（左黑一双、右白一双并排）旧规则与新规则各 3 次，均稳定输出 2 件（黑一双、白一双），未逐只拆；鞋为四季基础款落 ALL 属允许范围。
+  - 双套图 `10752.jpg`：旧规则 2 次季节 0/11 全 ALL；新规则 3 次共 14 件，具体季节 14/14——外套落 AUTUMN，衬衫/牛仔/长裤落 SPRING/AUTUMN。
+  - stylist 关思考后直连 2 次：`finish=stop`、无 `reasoning_content` 字段，文案 136 / 147 字（在 100~150 区间），含风格方向 + 点睛单品 + 雷区，质量未掉。
+- **改动文件**：`src/lib/vision.ts`、`src/lib/stylist.ts`。
+- **验收**：run `46856492217` success（HEAD `5ff23fe`，deploy 全绿；git https 间歇 reset，经 Git Data API 单 commit 入库）。本机 `npm run build` 通过、`npm run lint` 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）；本地产物 JS `index-C_aNMoXS.js`；线上 JS `index-C_aNMoXS.js`（与本地哈希一致）200，`thinking` 2（vision + stylist 各一）、「成对」1、「先例」2。
+- **待真机复核**：2 双鞋图 → 衣橱 2 条、每条裁剪图是一双；衣服上下装拆分回归正常；造型师点评正常出文案。遗留：探测鞋图为黑白不同色，外观相同 4 只平铺场景的成对计数仅由提示词约束，代码层未做同品类去重；双套图内搭（白 T）在新规则下仍偶被落具体季，属宽松边界。
