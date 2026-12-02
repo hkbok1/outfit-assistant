@@ -686,3 +686,44 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **改动文件**：`src/lib/wardrobe-store.ts`、`src/components/wardrobe/GarmentConfirmList.tsx`、`src/components/wardrobe/ClothForm.tsx`、`src/components/wardrobe/BatchUploadForm.tsx`。
 - **验收**：run `46883100992` success（HEAD `29c99ac`，deploy 全绿；git https 间歇不通，经 Git Data API 单 commit 入库）。本机 `npm run build` 通过、`npm run lint` 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）；本地产物 JS `index-PFzaeBRQ.js`；线上 JS `index-PFzaeBRQ.js`（与本地哈希一致）200，「衣橱已有同款」4、「与衣橱已有同款」2；manifest / 404.html 200。
 - **待真机复核**：单件再传一件衣橱已有同款 → 弹确认；拆分 / 批量列表重复行出黄色提示；汇总注明重复条数；确有两双同款不同码时仍能选择保存。历史已存的 4 条重复本轮不自动清理，可由卡片垃圾桶手动删除；后续可加「清理重复」入口与视觉相似度兜底。
+
+### 37. 前端剥离 API Key + AI 调用代理化（Key 不再进 bundle）
+
+- **泄露实锤**：线上 `index-PFzaeBRQ.js`（575KB）中 `Authorization: Bearer sk-…` 出现 2 处（识衣 + 点评各一），35 位真实 Key 随公开构建产物暴露。此前「源码包扫 0 命中」只覆盖源码，不覆盖构建产物。
+- **根因**：workflow Build 步骤把 Secret `VITE_AI_API_KEY` 注入构建环境；Vite 把 `VITE_` 前缀变量内联进 bundle 的 `import.meta.env` 对象，前端代码又读取并拼进 `Authorization` 头。`VITE_` 变量必然打进前端产物，不能再用于放密钥。
+- **改动（代码层）**：
+  - 新增 `src/lib/proxy-config.ts`：只读公开的代理基地址 `VITE_AI_PROXY_URL`（非密钥），`proxyBaseUrl()` / `hasProxy()`；代理未配置即按服务不可用静默降级。
+  - `vision.ts` / `stylist.ts`：删除 `VITE_AI_API_KEY` 读取与 `Authorization` 头；请求改打 `${proxyBaseUrl()}/vision`、`/stylist`；`hasVisionApiKey` / `hasStylistApiKey` 判定改为「代理可用」；点评 429 走 `limit` 分支（稍后重试），识衣 429 归失败分支可重试。超时语义不变（识衣 15s、点评 8s）。
+  - `worker/worker.js`：Cloudflare Worker 透传 DeepSeek。Key 从 Worker secret `DEEPSEEK_API_KEY` 读取；CORS 仅放行 `https://hkb-outfit.surge.sh` 与 `http://localhost:5199`；请求体 ≤2MB；限额每 IP 每分钟 10 次、全站每日 500 次，超限 429；`worker/README.md` 写部署与 secret 配置步骤。
+  - `.env.example`：移除 `VITE_AI_API_KEY`，改为 `VITE_AI_PROXY_URL` 说明；本地 `.env` 旧 Key 已清空。
+- **改动文件**：`src/lib/proxy-config.ts`、`src/lib/vision.ts`、`src/lib/stylist.ts`、`src/components/outfit/StylistCard.tsx`、`src/components/wardrobe/ClothForm.tsx`、`src/components/wardrobe/BatchUploadForm.tsx`、`worker/worker.js`、`worker/README.md`、`.env.example`。
+- **本机验证**：`npm run build` 通过、`npm run lint` 0 错误（4 条既有警告，无新增）；本地产物 `dist` 内 `sk-` 命中 0、`api.deepseek.com` 直连域名命中 0。
+- **未达成 / 阻塞（必须用户处理）**：
+  1. **旧 Key 吊销**：需用户本人到 DeepSeek 控制台吊销已泄露的 `sk-ed48…` 并生成新 Key、设用量限额；助手无法代验，只核对用户确认。
+  2. **workflow 注入行清理**：`.github/workflows/deploy-surge.yml` 的 Build 步骤仍残留 `env: VITE_AI_API_KEY: ${{ secrets.VITE_AI_API_KEY }}`。当前 PAT 无 `workflow` scope，Git Data API 与 Contents API 改 workflow 均 404（与历史一致）。只要该行还在，线上构建环境仍带旧 Secret，Vite 会把它内联进 `import.meta.env` 对象——线上 `index-CpvEtXgA.js` 实测仍有 1 处 `VITE_AI_API_KEY:"sk-…"`。**需用户在 GitHub 网页手动删除该 env 两行，或给 PAT 补 workflow scope 后由助手提交**；删除后下次构建产物该变量消失。
+  3. **Worker 部署**：Worker 脚本已入库，但需用户在自己 Cloudflare 账号 `wrangler deploy`、`wrangler secret put DEEPSEEK_API_KEY` 填新 Key，并把 Worker 地址配到前端 `VITE_AI_PROXY_URL`。代理上线前识衣 / 点评按无服务静默降级，不报错。
+- **待线上复核**：workflow 清理 + Worker 上线后，无痕无 Key 环境识衣 / 点评正常出结果；连打触发 429；断代理降级正常；bundle 内 `sk-` 命中 0。
+
+### 38. 衣橱 / 档案导出与导入备份
+
+- **目标**：IndexedDB 数据可一键带走，换设备 / 清缓存不丢衣橱。
+- **口径**：
+  - 「我的」页「导出备份」：全部衣橱记录（`imageBlob` / `labelBlob` 转 base64 dataURL）+ 身体档案打包单个 JSON，文件名 `outfit-backup-YYYYMMDD-HHmm.json`，带 `schemaVersion`（当前 1）。
+  - 「导入备份」：先解析校验 schemaVersion 与必填字段（名称、图片 dataURL；枚举非法回退默认）→ 预览「将导入 N 件」→ 确认后写入；默认跳过已存在同款（复用 `findExistingSame` / `garmentKey` 口径），不覆盖、不删除现有数据；汇总「新增 x、跳过同款 y、失败 z（共 N）」。
+  - 文件 >100MB 前置提示「建议桌面浏览器导入或按季度分批」，用户确认后仍可继续；单条图片 base64 逐条处理，防内存爆；非法 JSON 在解析阶段即报错，不半写入。身体档案仅在当前无档案时导入，已有档案不覆盖。
+- **改动文件**：`src/lib/backup.ts`（新建：`buildBackup` / `backupFileName` / `parseBackup` / `importBackup` / 阈值常量）、`src/pages/ProfilePage.tsx`（导出 / 导入按钮、文件选择、大小确认、条数预览、汇总与错误提示）。
+- **本机验证**：build 通过、lint 0 错误。
+- **待真机复核**：导出 → 清空 → 导入完整还原；重复导入不产生重复；坏文件不污染现有数据；超大文件前置提示出现。
+
+### 39. 季节标签改为气温体感优先
+
+- **问题**：`outfit-advisor.ts` 的 `seasonOf` 原先按日历月判季（12 月 → 冬季），泉州 20℃ 实测显示「冬季」，与体感不符。
+- **改法**：`seasonOf(temperature, month)` 气温优先——≥22℃ 夏季、15~22℃ 秋季、<8℃ 冬季；8~15℃ 中间带再按月份辅助判春 / 夏 / 秋 / 冬。调用处传入 `weather.temperature`。
+- **改动文件**：`src/lib/outfit-advisor.ts`。
+- **验收**：20℃ 显示秋季（不再冬季）；0℃ 以下仍冬季；25℃ 夏季。
+
+### 40. 隐藏「发现」入口（四 → 三）
+
+- **改动**：`BottomNav.tsx` 去掉发现 Tab，导航三格（首页 / 衣橱 / 我的）；`App.tsx` 的 `/discover` 路由改为重定向首页（`<Navigate to="/" replace />`），`DiscoverPage.tsx` 占位组件保留不删。
+- **改动文件**：`src/components/BottomNav.tsx`、`src/App.tsx`。
+- **验收**：底部导航三 Tab；直访 `/discover` 不出现空占位页，回首页。
