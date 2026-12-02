@@ -145,6 +145,7 @@ export async function requestStylistAdvice(input: StylistInput): Promise<Stylist
       }),
     })
 
+    if (response.status === 429) return { status: 'limit' }
     if (!response.ok) return { status: 'error' }
     const data: unknown = await response.json()
     const text = (data as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content?.trim()
