@@ -86,7 +86,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
         }
 
         if (garments.length === 0) {
-          // 无 Key / 失败 / 未识别出条目：保留规则预填一行，失败挂标记，不阻断
+          // 代理未配置 / 失败 / 未识别出条目：保留规则预填一行，失败挂标记，不阻断
           collected.push({
             id: crypto.randomUUID(),
             file,

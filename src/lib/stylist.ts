@@ -1,11 +1,12 @@
 // AI 造型师：把当前天气、衣橱清单、身体档案、温度档位组装成 prompt，调用大模型给出一段穿搭点评。
-// 当前接入 DeepSeek（deepseek-flash）；Key 从 VITE_AI_API_KEY 环境变量读取，仓库不写死。
-// 失败 / 超时 / 无 Key / 超出限次都在本层收敛为状态，卡片据此降级，绝不阻塞首页其他内容。
+// 经代理服务透传 DeepSeek（deepseek-flash）；Key 保存在代理侧，前端不读取、不携带密钥。
+// 失败 / 超时 / 代理未配置 / 超出限次都在本层收敛为状态，卡片据此降级，绝不阻塞首页其他内容。
 import type { BodyProfile } from '../types/models'
 import type { WeatherInfo } from './weather'
 import type { WardrobeRecord } from './wardrobe-store'
 import { bandInfo, bandOf } from './recommend'
 import { categoryLabel, colorLabel, seasonLabel, styleLabel } from './tagging'
+import { proxyBaseUrl, hasProxy } from './proxy-config'
 
 // ---------- 造型师人设与输出约束（系统提示词，独立成文件便于调整） ----------
 
@@ -22,7 +23,6 @@ export const STYLIST_SYSTEM_PROMPT = [
 
 // ---------- 调用配置 ----------
 
-const API_URL = 'https://api.deepseek.com/chat/completions'
 const MODEL = 'deepseek-flash'
 /** 请求超时：8 秒 */
 const TIMEOUT_MS = 8000
@@ -48,9 +48,9 @@ export interface StylistResult {
   text?: string
 }
 
-/** 是否已配置 API Key；未配置时入口显示「未配置」而不是报错 */
+/** 代理是否可用；未配置时入口显示「未配置」而不是报错 */
 export function hasStylistApiKey(): boolean {
-  return Boolean(import.meta.env.VITE_AI_API_KEY)
+  return hasProxy()
 }
 
 /** 剩余可调用次数（内测防刷展示用） */
@@ -128,12 +128,9 @@ export async function requestStylistAdvice(input: StylistInput): Promise<Stylist
   const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS)
 
   try {
-    const response = await fetch(API_URL, {
+    const response = await fetch(`${proxyBaseUrl()}/stylist`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${import.meta.env.VITE_AI_API_KEY}`,
-      },
+      headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({
         model: MODEL,

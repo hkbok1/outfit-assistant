@@ -82,7 +82,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
 
   /** 调 AI 识别并按结果分支：单件回填 / 多件出横幅 / 失败可见提示 */
   async function runVision(target: File, ruleName: string) {
-    if (!hasVisionApiKey()) return // no-key 维持静默
+    if (!hasVisionApiKey()) return // 代理未配置：维持静默
     setAiRecognizing(true)
     try {
       const outcome = await requestVisionRecognize(target)

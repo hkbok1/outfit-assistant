@@ -77,7 +77,7 @@ export default function StylistCard({ weather, clothes, profile }: StylistCardPr
       )}
 
       {status === 'no-key' && (
-        <p className="text-sm text-gray-400">AI 造型师点评未配置（缺少 API Key），先看上方规则搭配。</p>
+        <p className="text-sm text-gray-400">AI 造型师点评服务暂未配置，先看上方规则搭配。</p>
       )}
 
       {status === 'limit' && (

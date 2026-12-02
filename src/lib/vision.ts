@@ -7,6 +7,7 @@ import {
   SEASON_OPTIONS,
 } from './tagging'
 import { parseSizeLabel } from './size'
+import { proxyBaseUrl, hasProxy } from './proxy-config'
 
 // ---------- 适配器接口 ----------
 
@@ -83,7 +84,7 @@ const COLOR_VALUES = COLOR_OPTIONS.map((o) => o.value)
 const STYLE_VALUES = STYLE_OPTIONS.map((o) => o.value)
 const SEASON_VALUES = SEASON_OPTIONS.map((o) => o.value)
 
-const VISION_API_URL = 'https://api.deepseek.com/chat/completions'
+/** 代理识衣端点；Key 由代理服务侧持有，前端不带 Authorization */
 const VISION_MODEL = 'deepseek-flash'
 /** 识别请求超时：15 秒（多件分析更慢） */
 const VISION_TIMEOUT_MS = 15000
@@ -132,9 +133,9 @@ export const VISION_SYSTEM_PROMPT = [
   '{"garments":[{"category":"...","color":"...","style":"...","season":"...","name":"...","bbox":[0,0,0,0]}]}',
 ].join('\n')
 
-/** 是否已配置 API Key（与造型师复用同一 VITE_AI_API_KEY） */
+/** 代理是否可用；未配置代理时识衣按无服务静默降级 */
 export function hasVisionApiKey(): boolean {
-  return Boolean(import.meta.env.VITE_AI_API_KEY)
+  return hasProxy()
 }
 
 /** 校验图片能否被浏览器解码；不能解码返回 false（用于上传前拦截损坏文件） */
@@ -332,12 +333,9 @@ export async function requestVisionRecognize(file: File): Promise<VisionRecogniz
   const timer = window.setTimeout(() => controller.abort(), VISION_TIMEOUT_MS)
 
   try {
-    const response = await fetch(VISION_API_URL, {
+    const response = await fetch(`${proxyBaseUrl()}/vision`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${import.meta.env.VITE_AI_API_KEY}`,
-      },
+      headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({
         model: VISION_MODEL,
