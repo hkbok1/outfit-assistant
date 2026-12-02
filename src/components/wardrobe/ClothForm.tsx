@@ -15,6 +15,7 @@ import {
   decodeImageFile,
 } from '../../lib/vision'
 import type { VisionTagResult } from '../../lib/vision'
+import GarmentConfirmList, { type EditableGarmentRow } from './GarmentConfirmList'
 import { parseSizeLabel } from '../../lib/size'
 import { judgeFit } from '../../lib/fit'
 import { getProfile } from '../../lib/profile-store'
@@ -45,10 +46,16 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [ruleHint, setRuleHint] = useState('')
+  /** AI 识别失败 / 超时的橙色提示；成功回填后清除 */
+  const [aiError, setAiError] = useState('')
   /** 选图时规则预填的名称；用户未改过则允许 AI 名称覆盖 */
   const [prefilledName, setPrefilledName] = useState('')
-  /** 画面含多件衣物时的提示 */
-  const [multiHint, setMultiHint] = useState('')
+  /** 检测到多件时的横幅数据；点拆分进入确认视图，点 × 取第一件回填表单 */
+  const [banner, setBanner] = useState<VisionTagResult[] | null>(null)
+  /** 拆分确认列表；非空时切换到拆分视图 */
+  const [splitRows, setSplitRows] = useState<EditableGarmentRow[] | null>(null)
+  const [splitSaving, setSplitSaving] = useState(false)
+  const [splitSuccess, setSplitSuccess] = useState<number | null>(null)
 
   useEffect(() => {
     return () => {
@@ -57,15 +64,40 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     }
   }, [preview, labelPreview])
 
-  /** AI 识别成功后回填：四标签 + 名称（未被用户改过才覆盖）+ 多件提示 */
-  function applyVisionResult(result: VisionTagResult) {
+  /** 单件回填：四标签 + 名称（未被用户改过才覆盖） */
+  function applySingle(result: VisionTagResult, ruleName: string) {
     setCategory(result.category)
     setColor(result.color)
     setStyle(result.style)
     setSeason(result.season)
-    if (result.name && name === prefilledName) setName(result.name)
-    setMultiHint(result.multi_item ? '照片含多件衣物，已识别最显眼一件；其余请单独拍摄或用「批量上传」' : '')
+    if (result.name && name === ruleName) setName(result.name)
     if (result.category !== 'OTHER') setRuleHint('')
+  }
+
+  /** 调 AI 识别并按结果分支：单件回填 / 多件出横幅 / 失败可见提示 */
+  async function runVision(target: File, ruleName: string) {
+    if (!hasVisionApiKey()) return // no-key 维持静默
+    setAiRecognizing(true)
+    try {
+      const outcome = await requestVisionRecognize(target)
+      if (outcome.status === 'error') {
+        setAiError('AI 识别失败或超时，可点「AI 自动识别」重试，或手动选择')
+        return
+      }
+      const list = outcome.result ?? []
+      if (list.length === 0) {
+        setAiError('AI 识别失败或超时，可点「AI 自动识别」重试，或手动选择')
+        return
+      }
+      setAiError('')
+      if (list.length >= 2) {
+        setBanner(list)
+      } else {
+        applySingle(list[0], ruleName)
+      }
+    } finally {
+      setAiRecognizing(false)
+    }
   }
 
   async function handleMainFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -73,9 +105,12 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     if (!picked) return
     setError('')
     setRuleHint('')
-    setMultiHint('')
+    setAiError('')
+    setBanner(null)
+    setSplitRows(null)
+    setSplitSuccess(null)
 
-    // 仅当图片确实无法解码时才拦截；可解码的图片一律接受，不再按文件名规则清空
+    // 仅当图片确实无法解码时才拦截；可解码的图片一律接受
     const readable = await decodeImageFile(picked)
     if (!readable) {
       setError('图片无法读取，请换一张')
@@ -98,16 +133,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
       setRuleHint('未识别到品类，可点「AI 自动识别」或手动选择')
     }
 
-    // 已配置 Key：静默自动调一次 AI 回填标签；与手动按钮同一路径、共用缓存，失败保持静默
-    if (hasVisionApiKey()) {
-      setAiRecognizing(true)
-      try {
-        const outcome = await requestVisionRecognize(picked)
-        if (outcome.status === 'ok' && outcome.result) applyVisionResult(outcome.result)
-      } finally {
-        setAiRecognizing(false)
-      }
-    }
+    await runVision(picked, rule.name)
   }
 
   async function handleLabelFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -122,14 +148,77 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
 
   async function handleAiRecognize() {
     if (!file || aiRecognizing) return
-    setAiRecognizing(true)
-    try {
-      const outcome = await requestVisionRecognize(file)
-      if (outcome.status === 'ok' && outcome.result) applyVisionResult(outcome.result)
-      // error / no-key：静默回退手动填表，不报错、不阻塞保存流程
-    } finally {
-      setAiRecognizing(false)
+    await runVision(file, prefilledName)
+  }
+
+  /** 横幅点拆分：把识别出的多件带入确认列表，共用原图 */
+  function openSplit() {
+    if (!banner || !file || !preview) return
+    const rows: EditableGarmentRow[] = banner.map((g) => ({
+      id: crypto.randomUUID(),
+      file,
+      preview,
+      name: g.name || prefilledName,
+      category: g.category,
+      color: g.color,
+      style: g.style,
+      season: g.season,
+      broken: false,
+    }))
+    setSplitRows(rows)
+    setBanner(null)
+  }
+
+  /** 横幅关闭：取第一件回填表单，其余不拆分 */
+  function dismissBanner() {
+    if (banner?.length) applySingle(banner[0], prefilledName)
+    setBanner(null)
+  }
+
+  function updateSplitRow(id: string, field: 'name' | 'category' | 'color' | 'style' | 'season', value: string) {
+    setSplitRows((prev) =>
+      prev?.map((row) => (row.id === id ? { ...row, [field]: value } : row)) ?? prev,
+    )
+  }
+
+  function removeSplitRow(id: string) {
+    setSplitRows((prev) => prev?.filter((row) => row.id !== id) ?? prev)
+  }
+
+  async function handleSplitSave() {
+    if (!splitRows) return
+    setSplitSaving(true)
+    const profile = await getProfile()
+    let success = 0
+    for (const row of splitRows) {
+      if (row.broken || !row.file) continue
+      try {
+        const fit = judgeFit({
+          category: row.category,
+          sizeParsed: null,
+          sizeLabel: '',
+          profile,
+        })
+        await saveClothes({
+          name: row.name.trim() || '未命名衣物',
+          category: row.category,
+          color: row.color,
+          style: row.style,
+          season: row.season,
+          sizeLabel: '',
+          sizeParsed: null,
+          note: note.trim(),
+          imageBlob: row.file,
+          labelBlob: labelFile,
+          fit,
+        })
+        success += 1
+      } catch {
+        // 单条失败不阻断其余记录
+      }
     }
+    setSplitSuccess(success)
+    setSplitSaving(false)
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -173,132 +262,184 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     }
   }
 
+  const splitValidCount = splitRows?.filter((row) => !row.broken && row.file).length ?? 0
+
   return (
     <form onSubmit={handleSubmit} className="mx-4 space-y-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-gray-800">上传衣物</h2>
+        <h2 className="text-sm font-semibold text-gray-800">
+          {splitRows ? `拆分确认（${splitRows.length} 件）` : '上传衣物'}
+        </h2>
         <button type="button" onClick={onCancel} aria-label="关闭表单" className="text-gray-400 hover:text-gray-600">
           <X size={18} />
         </button>
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-50">
-          {preview ? (
-            <img src={preview} alt="衣物预览" className="h-full w-full object-cover" />
-          ) : (
-            <Upload size={22} className="text-gray-300" />
+      {splitRows ? (
+        <>
+          <GarmentConfirmList rows={splitRows} onUpdate={updateSplitRow} onRemove={removeSplitRow} />
+          {splitSuccess !== null && (
+            <p className="text-sm text-gray-700">保存完成：成功 {splitSuccess} 件</p>
           )}
-        </div>
-        <div className="space-y-1">
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-indigo-400 hover:text-indigo-500">
-            选择衣物照片
-            <input type="file" accept="image/*" className="hidden" onChange={handleMainFileChange} />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={onSaved}
+              className="rounded-lg px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-50"
+            >
+              完成
+            </button>
+            {splitSuccess === null && (
+              <button
+                type="button"
+                onClick={handleSplitSave}
+                disabled={splitSaving || splitValidCount === 0}
+                className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm text-white hover:bg-indigo-500 disabled:opacity-50"
+              >
+                {splitSaving ? '保存中…' : `全部保存（${splitValidCount}）`}
+              </button>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center gap-3">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-50">
+              {preview ? (
+                <img src={preview} alt="衣物预览" className="h-full w-full object-cover" />
+              ) : (
+                <Upload size={22} className="text-gray-300" />
+              )}
+            </div>
+            <div className="space-y-1">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-indigo-400 hover:text-indigo-500">
+                选择衣物照片
+                <input type="file" accept="image/*" className="hidden" onChange={handleMainFileChange} />
+              </label>
+              <button
+                type="button"
+                onClick={handleAiRecognize}
+                disabled={!file || aiRecognizing}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-600 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Sparkles size={15} />
+                {aiRecognizing ? 'AI 识别中…' : 'AI 自动识别'}
+              </button>
+              {ruleHint && <p className="text-xs text-gray-400">{ruleHint}</p>}
+              {aiError && <p className="text-xs text-orange-500">{aiError}</p>}
+              <p className="text-xs text-gray-400">照片将用于判断品类 / 颜色 / 风格</p>
+              <p className="text-xs text-gray-300">一次拍一件，识别更准</p>
+            </div>
+          </div>
+
+          {banner && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
+              <span>
+                检测到 {banner.length} 件：{banner.map((g) => g.name || '未命名衣物').join('、')}
+              </span>
+              <button
+                type="button"
+                onClick={openSplit}
+                className="rounded-md bg-amber-600 px-2 py-0.5 text-white hover:bg-amber-500"
+              >
+                拆分为 {banner.length} 条保存
+              </button>
+              <button type="button" onClick={dismissBanner} aria-label="关闭多件提示" className="text-amber-500 hover:text-amber-700">
+                <X size={14} />
+              </button>
+            </div>
+          )}
+
+          <label className="block space-y-1">
+            <span className="text-xs text-gray-400">名称</span>
+            <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="例如：白色短袖 T 恤" />
           </label>
-          <button
-            type="button"
-            onClick={handleAiRecognize}
-            disabled={!file || aiRecognizing}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-600 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Sparkles size={15} />
-            {aiRecognizing ? 'AI 识别中…' : 'AI 自动识别'}
-          </button>
-          {ruleHint && <p className="text-xs text-gray-400">{ruleHint}</p>}
-          {multiHint && <p className="text-xs text-gray-400">{multiHint}</p>}
-          <p className="text-xs text-gray-400">照片将用于判断品类 / 颜色 / 风格</p>
-          <p className="text-xs text-gray-300">一次拍一件，识别更准</p>
-        </div>
-      </div>
 
-      <label className="block space-y-1">
-        <span className="text-xs text-gray-400">名称</span>
-        <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="例如：白色短袖 T 恤" />
-      </label>
+          <div className="grid grid-cols-3 gap-2">
+            <label className="block space-y-1">
+              <span className="text-xs text-gray-400">品类</span>
+              <select className={inputClass} value={category} onChange={(e) => setCategory(e.target.value as ClothCategory)}>
+                {CATEGORY_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-gray-400">颜色</span>
+              <select className={inputClass} value={color} onChange={(e) => setColor(e.target.value)}>
+                {COLOR_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-gray-400">风格</span>
+              <select className={inputClass} value={style} onChange={(e) => setStyle(e.target.value)}>
+                {STYLE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        <label className="block space-y-1">
-          <span className="text-xs text-gray-400">品类</span>
-          <select className={inputClass} value={category} onChange={(e) => setCategory(e.target.value as ClothCategory)}>
-            {CATEGORY_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs text-gray-400">颜色</span>
-          <select className={inputClass} value={color} onChange={(e) => setColor(e.target.value)}>
-            {COLOR_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs text-gray-400">风格</span>
-          <select className={inputClass} value={style} onChange={(e) => setStyle(e.target.value)}>
-            {STYLE_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block space-y-1">
+              <span className="text-xs text-gray-400">季节</span>
+              <select className={inputClass} value={season} onChange={(e) => setSeason(e.target.value as Season)}>
+                {SEASON_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-gray-400">尺码（如 175/92A、L）</span>
+              <input className={inputClass} value={sizeLabel} onChange={(e) => setSizeLabel(e.target.value)} placeholder="可由吊牌识别回填" />
+            </label>
+          </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <label className="block space-y-1">
-          <span className="text-xs text-gray-400">季节</span>
-          <select className={inputClass} value={season} onChange={(e) => setSeason(e.target.value as Season)}>
-            {SEASON_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs text-gray-400">尺码（如 175/92A、L）</span>
-          <input className={inputClass} value={sizeLabel} onChange={(e) => setSizeLabel(e.target.value)} placeholder="可由吊牌识别回填" />
-        </label>
-      </div>
+          <div className="flex items-center gap-3">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-50">
+              {labelPreview ? (
+                <img src={labelPreview} alt="吊牌预览" className="h-full w-full object-cover" />
+              ) : (
+                <ScanLine size={20} className="text-gray-300" />
+              )}
+            </div>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-indigo-400 hover:text-indigo-500">
+              拍水洗标 / 吊牌（可选）
+              <input type="file" accept="image/*" className="hidden" onChange={handleLabelFileChange} />
+            </label>
+          </div>
 
-      <div className="flex items-center gap-3">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-50">
-          {labelPreview ? (
-            <img src={labelPreview} alt="吊牌预览" className="h-full w-full object-cover" />
-          ) : (
-            <ScanLine size={20} className="text-gray-300" />
-          )}
-        </div>
-        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-indigo-400 hover:text-indigo-500">
-          拍水洗标 / 吊牌（可选）
-          <input type="file" accept="image/*" className="hidden" onChange={handleLabelFileChange} />
-        </label>
-      </div>
+          <label className="block space-y-1">
+            <span className="text-xs text-gray-400">备注（可选）</span>
+            <textarea className={inputClass} rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="品牌、材质等" />
+          </label>
 
-      <label className="block space-y-1">
-        <span className="text-xs text-gray-400">备注（可选）</span>
-        <textarea className={inputClass} rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="品牌、材质等" />
-      </label>
+          {error && <p className="text-xs text-red-500">{error}</p>}
 
-      {error && <p className="text-xs text-red-500">{error}</p>}
-
-      <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className="rounded-lg px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-50">
-          取消
-        </button>
-        <button
-          type="submit"
-          disabled={saving || aiRecognizing}
-          className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm text-white hover:bg-indigo-500 disabled:opacity-50"
-        >
-          {saving ? '保存中…' : '保存'}
-        </button>
-      </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={onCancel} className="rounded-lg px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-50">
+              取消
+            </button>
+            <button
+              type="submit"
+              disabled={saving || aiRecognizing}
+              className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm text-white hover:bg-indigo-500 disabled:opacity-50"
+            >
+              {saving ? '保存中…' : '保存'}
+            </button>
+          </div>
+        </>
+      )}
     </form>
   )
 }

@@ -85,8 +85,8 @@ const SEASON_VALUES = SEASON_OPTIONS.map((o) => o.value)
 
 const VISION_API_URL = 'https://api.deepseek.com/chat/completions'
 const VISION_MODEL = 'deepseek-flash'
-/** 识别请求超时：10 秒 */
-const VISION_TIMEOUT_MS = 10000
+/** 识别请求超时：15 秒（多件分析更慢） */
+const VISION_TIMEOUT_MS = 15000
 /** 压缩后图片长边上限（px） */
 const MAX_EDGE = 1024
 const JPEG_QUALITY = 0.85
@@ -98,31 +98,28 @@ export interface VisionTagResult {
   season: Season
   /** AI 起的中文名称（品类 + 颜色特征），取值不可用时为空串 */
   name: string
-  /** 画面是否含多件衣物 */
-  multi_item: boolean
 }
 
 export type VisionStatus = 'ok' | 'error' | 'no-key'
 
 export interface VisionRecognizeOutcome {
   status: VisionStatus
-  /** ok 时回填表单的四个标签 */
-  result?: VisionTagResult
+  /** ok 时识别出的衣物列表（单件长度为 1，多件每件一项） */
+  result?: VisionTagResult[]
 }
 
 /** 系统提示词：枚举取值来自现有表单选项，要求模型原样返回 value */
 export const VISION_SYSTEM_PROMPT = [
-  '你是衣物标签识别助手。根据用户提供的衣物照片，判断这件衣物的品类、主色、风格与适合季节。',
+  '你是衣物标签识别助手。根据用户提供的衣物照片，识别其中的衣物，给出每件的品类、主色、风格、适合季节与中文名称。',
   '只能从下列枚举中选择取值，并原样返回枚举英文 value，不要自创类别；判断不准的字段填 OTHER（季节填 ALL）。',
-  '若画面中有多件衣物（如上衣和裤子同框），选择视觉最显眼的主体一件进行判断，不要因为多件而整体放弃判断。',
+  '画面含多件可区分的衣物（上衣与裤子同框、多套并排等）时，每件输出一个对象，按视觉显著性从高到低排列；单件时数组长度为 1；衣物重叠严重实在无法区分时，只输出最显眼的一件；整图无衣物返回 {"garments":[]}。',
   `品类 category：${CATEGORY_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `颜色 color：${COLOR_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `风格 style：${STYLE_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `季节 season：${SEASON_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   '名称 name：用中文给出，含品类 + 颜色特征，10 字以内，例如「藏青西装外套」「白色短袖 Polo 衫」；判断不出可留空字符串。',
-  'multi_item：画面中含两件及以上衣物时为 true，单件为 false。',
   '只输出一个 JSON 对象，不要多余文字、不要 markdown、不要代码块：',
-  '{"category":"...","color":"...","style":"...","season":"...","name":"...","multi_item":false}',
+  '{"garments":[{"category":"...","color":"...","style":"...","season":"...","name":"..."}]}',
 ].join('\n')
 
 /** 是否已配置 API Key（与造型师复用同一 VITE_AI_API_KEY） */
@@ -141,8 +138,8 @@ export async function decodeImageFile(file: File): Promise<boolean> {
   }
 }
 
-/** 同一张图识别结果缓存，避免重复调用 */
-const visionCache = new Map<string, VisionTagResult>()
+/** 同一张图识别结果缓存（衣物数组），避免重复调用 */
+const visionCache = new Map<string, VisionTagResult[]>()
 
 function cacheKey(file: File): string {
   return `${file.name}:${file.size}:${file.lastModified}`
@@ -177,8 +174,8 @@ function pickEnum<T extends string>(allowed: readonly T[], raw: unknown, fallbac
   return typeof raw === 'string' && (allowed as readonly string[]).includes(raw) ? (raw as T) : fallback
 }
 
-/** 校验并归一化模型返回的字段；非法值回退到枚举默认项 */
-function normalizeResult(raw: unknown): VisionTagResult | null {
+/** 校验单条衣物字段；非法值回退到枚举默认项；条目本身非对象返回 null（丢弃） */
+function normalizeItem(raw: unknown): VisionTagResult | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
   const rawName = typeof r.name === 'string' ? r.name.trim() : ''
@@ -188,8 +185,15 @@ function normalizeResult(raw: unknown): VisionTagResult | null {
     style: pickEnum(STYLE_VALUES, r.style, 'OTHER'),
     season: pickEnum(SEASON_VALUES, r.season, 'ALL'),
     name: rawName.slice(0, 20),
-    multi_item: typeof r.multi_item === 'boolean' ? r.multi_item : false,
   }
+}
+
+/** 校验并归一化模型返回的 garments 数组；非法条目丢弃；结构不符返回 null（按 error 处理） */
+function normalizeResults(raw: unknown): VisionTagResult[] | null {
+  if (!raw || typeof raw !== 'object') return null
+  const list = (raw as Record<string, unknown>).garments
+  if (!Array.isArray(list)) return null
+  return list.map(normalizeItem).filter((g): g is VisionTagResult => g !== null)
 }
 
 function extractJsonObject(text: string): unknown {
@@ -249,7 +253,7 @@ export async function requestVisionRecognize(file: File): Promise<VisionRecogniz
           },
         ] satisfies VisionMessage[],
         temperature: 0.2,
-        max_tokens: 120,
+        max_tokens: 500,
       }),
     })
 
@@ -258,8 +262,8 @@ export async function requestVisionRecognize(file: File): Promise<VisionRecogniz
     const content = (data as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content?.trim()
     if (!content) return { status: 'error' }
 
-    const parsed = normalizeResult(extractJsonObject(content))
-    if (!parsed) return { status: 'error' }
+    const parsed = normalizeResults(extractJsonObject(content))
+    if (parsed === null) return { status: 'error' }
 
     visionCache.set(key, parsed)
     return { status: 'ok', result: parsed }

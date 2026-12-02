@@ -1,0 +1,146 @@
+import { Trash2, Upload } from 'lucide-react'
+import {
+  CATEGORY_OPTIONS,
+  SEASON_OPTIONS,
+  COLOR_OPTIONS,
+  STYLE_OPTIONS,
+} from '../../lib/tagging'
+import type { ClothCategory, Season } from '../../types/models'
+
+/** 确认列表中可编辑的一行衣物；拆分/批量复用同一结构 */
+export interface EditableGarmentRow {
+  id: string
+  file: File | null
+  preview: string | null
+  name: string
+  category: ClothCategory
+  color: string
+  style: string
+  season: Season
+  /** 解码失败：标红，可移除，不参与保存 */
+  broken: boolean
+  /** AI 识别失败标记（不阻断，标签保持规则预填 / 默认） */
+  aiError?: boolean
+}
+
+type EditableField = 'name' | 'category' | 'color' | 'style' | 'season'
+
+interface GarmentConfirmListProps {
+  rows: EditableGarmentRow[]
+  onUpdate: (id: string, field: EditableField, value: string) => void
+  onRemove: (id: string) => void
+}
+
+const inputClass =
+  'w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 outline-none focus:border-indigo-400'
+
+/** 拆分 / 批量共用的确认列表：缩略图 + 名称 + 四标签下拉 + 移除 */
+export default function GarmentConfirmList({ rows, onUpdate, onRemove }: GarmentConfirmListProps) {
+  return (
+    <div className="space-y-3">
+      {rows.map((row) => (
+        <div
+          key={row.id}
+          className={`space-y-2 rounded-xl border p-2.5 ${row.broken ? 'border-red-200 bg-red-50' : 'border-gray-100'}`}
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-50">
+              {row.preview ? (
+                <img src={row.preview} alt="衣物预览" className="h-full w-full object-cover" />
+              ) : (
+                <Upload size={20} className="text-gray-300" />
+              )}
+            </div>
+            <div className="flex-1 space-y-1">
+              {row.broken ? (
+                <p className="text-xs text-red-500">图片无法读取，请移除后重新上传</p>
+              ) : (
+                <input
+                  className={inputClass}
+                  value={row.name}
+                  placeholder="未命名衣物"
+                  onChange={(e) => onUpdate(row.id, 'name', e.target.value)}
+                />
+              )}
+              {!row.broken && row.aiError && (
+                <p className="text-xs text-orange-500">AI 识别失败，标签为默认值，可手动选择</p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => onRemove(row.id)}
+              aria-label="移除该行"
+              className="shrink-0 text-gray-400 hover:text-red-500"
+            >
+              <Trash2 size={16} />
+            </button>
+          </div>
+
+          {!row.broken && (
+            <div className="grid grid-cols-3 gap-2">
+              <label className="block space-y-1">
+                <span className="text-xs text-gray-400">品类</span>
+                <select
+                  className={inputClass}
+                  value={row.category}
+                  onChange={(e) => onUpdate(row.id, 'category', e.target.value)}
+                >
+                  {CATEGORY_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-gray-400">颜色</span>
+                <select
+                  className={inputClass}
+                  value={row.color}
+                  onChange={(e) => onUpdate(row.id, 'color', e.target.value)}
+                >
+                  {COLOR_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-gray-400">风格</span>
+                <select
+                  className={inputClass}
+                  value={row.style}
+                  onChange={(e) => onUpdate(row.id, 'style', e.target.value)}
+                >
+                  {STYLE_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+
+          {!row.broken && (
+            <label className="block space-y-1">
+              <span className="text-xs text-gray-400">季节</span>
+              <select
+                className={inputClass}
+                value={row.season}
+                onChange={(e) => onUpdate(row.id, 'season', e.target.value)}
+              >
+                {SEASON_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
