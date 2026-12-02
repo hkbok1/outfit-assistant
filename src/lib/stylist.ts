@@ -143,6 +143,8 @@ export async function requestStylistAdvice(input: StylistInput): Promise<Stylist
         ] satisfies DeepSeekMessage[],
         temperature: 0.8,
         max_tokens: 320,
+        // 点评是短文案生成，关闭思考模式：避免 reasoning 链吃光 320 token 或拖到 8 秒超时，导致 content 为空判 error
+        thinking: { type: 'disabled' },
       }),
     })
 
