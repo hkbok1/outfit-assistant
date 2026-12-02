@@ -1,5 +1,5 @@
 // AI 造型师：把当前天气、衣橱清单、身体档案、温度档位组装成 prompt，调用大模型给出一段穿搭点评。
-// 当前接入 DeepSeek（deepseek-chat）；Key 从 VITE_AI_API_KEY 环境变量读取，仓库不写死。
+// 当前接入 DeepSeek（deepseek-flash）；Key 从 VITE_AI_API_KEY 环境变量读取，仓库不写死。
 // 失败 / 超时 / 无 Key / 超出限次都在本层收敛为状态，卡片据此降级，绝不阻塞首页其他内容。
 import type { BodyProfile } from '../types/models'
 import type { WeatherInfo } from './weather'
@@ -23,7 +23,7 @@ export const STYLIST_SYSTEM_PROMPT = [
 // ---------- 调用配置 ----------
 
 const API_URL = 'https://api.deepseek.com/chat/completions'
-const MODEL = 'deepseek-chat'
+const MODEL = 'deepseek-flash'
 /** 请求超时：8 秒 */
 const TIMEOUT_MS = 8000
 /** 每会话最多调用次数（内测防刷） */

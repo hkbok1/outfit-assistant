@@ -467,7 +467,7 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **造型师调用层** `src/lib/stylist.ts`：
   - 系统提示词（人设 + 输出约束）独立成文件：懂法式 / 韩系 / 通勤 / 街头，结合身材扬长避短；输出 100~150 字纯文本，无 markdown / 列表符号，不编造品牌与价格，含风格方向、点睛单品、避雷提示。
   - prompt 组装：当前天气（城市 / 温度 / 状况 / 风速 / 湿度 / 降水）、衣橱清单（品类·颜色·风格·季节，最多 20 件）、身体档案（身高 / 体重 / 围度 / 尺码，无档案注明未填）、温度档位与要点。
-  - 接口：DeepSeek `https://api.deepseek.com/chat/completions`，模型 `deepseek-chat`；Key 从 `VITE_AI_API_KEY` 读取，仓库不写死；`AbortController` 8 秒超时；会话内最多调用 10 次，超出返回限次状态。
+  - 接口：DeepSeek `https://api.deepseek.com/chat/completions`，模型 `deepseek-flash`；Key 从 `VITE_AI_API_KEY` 读取，仓库不写死；`AbortController` 8 秒超时；会话内最多调用 10 次，超出返回限次状态。
   - 状态收敛为 `ok / error / no-key / limit`，函数不抛错；卡片按状态渲染，失败不阻塞首页其他内容。
 - **点评卡片** `src/components/outfit/StylistCard.tsx`：`idle` 获取按钮 → `loading` 文案 → `ok` 正文 +「换一个建议」；`error` 降级文案 + 重试；`no-key` 未配置提示；`limit` 稍后再试。初始无 Key 直接落 `no-key`，不留空白卡片。
 - **外链跳转** `src/lib/shop-links.ts`：

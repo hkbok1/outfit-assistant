@@ -48,7 +48,7 @@
 | 天气卡片 | 已完成：定位城市；定位失败回退默认泉州（24.93,118.61）；可搜索其他城市；展示温度/晴雨/风速/湿度/降水。多源：主 和风天气（国内直连，专属 Host + key；实时 now 优先，退 3d 首日近似）→ 备用 Open-Meteo → 备用 wttr.in；每源 8 秒超时、重试 1 次，失败自动切下一个源；全部在线源都败才读 localStorage 缓存，无缓存显示「天气获取失败，请检查网络」。城市搜索：离线库优先（中文瞬时命中），在线兜底，300ms 防抖 + loading + 结果/无结果/失败文案。第八步加固：整条链路 15s 全局硬超时总闸（到点 abort 强制降级）；控制器按批次隔离；定位移出首屏主链路后台补刷；init/pickCity try/finally 收敛终态；定位与档案读取带兜底超时；防重入守卫；全链路 `[weather]` 日志 | `src/lib/weather.ts`、`src/lib/cities-cn.json`、`src/pages/HomePage.tsx`、`src/lib/profile-store.ts` |
 | 穿搭建议文案 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
 | 搭配方案推荐 | 已完成（第十一步）：独立规则引擎按气温六档 + 天气状况 + 风格标签，结合衣橱衣物生成 3 套方案（日常休闲/通勤利落/运动户外），每套附理由；衣橱缺品用 mock 商品兜底；「换一批」换 seed 重排。规则集中在规则引擎，不接真实 AI 接口 | `src/lib/recommend.ts`、`src/components/outfit/OutfitRecommend.tsx`、`src/pages/ProductPage.tsx` |
-| AI 造型师点评 | 已完成（第十二步）：首页新增点评卡片，组装天气/衣橱/档案/档位 prompt 调 DeepSeek `deepseek-chat`；Key 读 `VITE_AI_API_KEY`，8s 超时、会话限次 10、无 Key/失败/超限降级不阻塞首页；缺品卡片改淘宝/京东外链新窗口打开，不做站内下单 | `src/lib/stylist.ts`、`src/lib/shop-links.ts`、`src/components/outfit/StylistCard.tsx` |
+| AI 造型师点评 | 已完成（第十二步）：首页新增点评卡片，组装天气/衣橱/档案/档位 prompt 调 DeepSeek `deepseek-flash`；Key 读 `VITE_AI_API_KEY`，8s 超时、会话限次 10、无 Key/失败/超限降级不阻塞首页；缺品卡片改淘宝/京东外链新窗口打开，不做站内下单 | `src/lib/stylist.ts`、`src/lib/shop-links.ts`、`src/components/outfit/StylistCard.tsx` |
 | PWA 可安装 | 已完成：manifest、Service Worker、192/512/maskable 图标、iOS meta；生产环境注册 SW | `public/manifest.webmanifest`、`public/sw.js`、`public/icons/`、`index.html`、`src/main.tsx` |
 | 底部导航 | 四 Tab：首页 / 衣橱 / 发现 / 我的（内测已放开全部入口） | `src/components/BottomNav.tsx` |
 
