@@ -1,7 +1,7 @@
 # 项目状态清单 —— 穿搭助手（Outfit Assistant）
 
 > **用途**：对话上下文被压缩/超限后，先读本文件即可恢复全部状态。配套设计细节见 `docs/notes.md`。
-> 最后更新：2026-12-02（第二十五步：成对改为按外观判同、位置无关；批次内同物去重合并 + bbox 并集兜底；远端 HEAD 见第 5 节验收记录）。
+> 最后更新：2026-12-02（第二十六步：保存前同款检测提醒——单件确认、拆分/批量列表标重复并汇总注明；软提醒不拦截；远端 HEAD 见第 5 节验收记录）。
 
 ## 0. 一句话状态
 
@@ -26,7 +26,7 @@
 | 项 | 值 |
 | --- | --- |
 | 远端 | `https://github.com/hkbok1/outfit-assistant.git`（**私有**） |
-| 分支 | `main`；远端 HEAD `1031520` |
+| 分支 | `main`；远端 HEAD `29c99ac` |
 | 线上地址 | **https://hkb-outfit.surge.sh** （HTTPS，Surge 免费静态托管，全球 CDN） |
 | 自动部署 | `.github/workflows/deploy-surge.yml`：push `main` 或手动 `workflow_dispatch` → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh` |
 | 流水线鉴权 | 仓库加密 secret `SURGE_TOKEN`（已写入；不在代码里出现） |
@@ -57,7 +57,7 @@
 
 | 模块 | 路由 | 状态 / 关键文件 |
 | --- | --- | --- |
-| 衣橱（上传/展示/筛选/合身标签） | `/wardrobe` | **已放开、可用**。上传分「单件上传」（`ClothForm`）与「批量上传」（`BatchUploadForm`：多选串行解码+AI、间隔 ≥500ms、确认列表逐条保存并汇总成功/失败、损坏行标红可移除、空名兜底未命名衣物；第十九步起每张照片 AI 返回的 `garments` 数组展开为多行；第二十三步起每件按 bbox 裁剪出专属 Blob 与预览图（裁剪失败回退整图），进度仍按照片张数计、保存汇总按记录条数计；单张 error 行内「AI 识别失败」标记不阻断）。`src/pages/WardrobePage.tsx`、`src/components/wardrobe/*`、`src/lib/wardrobe-store.ts`、`src/lib/tagging.ts` |
+| 衣橱（上传/展示/筛选/合身标签） | `/wardrobe` | **已放开、可用**。上传分「单件上传」（`ClothForm`）与「批量上传」（`BatchUploadForm`：多选串行解码+AI、间隔 ≥500ms、确认列表逐条保存并汇总成功/失败、损坏行标红可移除、空名兜底未命名衣物；第十九步起每张照片 AI 返回的 `garments` 数组展开为多行；第二十三步起每件按 bbox 裁剪出专属 Blob 与预览图（裁剪失败回退整图），进度仍按照片张数计、保存汇总按记录条数计；单张 error 行内「AI 识别失败」标记不阻断）。第二十六步：保存前比对衣橱已有同款（品类+颜色+风格+归一名称一致），单件弹确认可继续存，拆分/批量重复行黄色标注「衣橱已有同款」、汇总注明重复条数；软提醒不拦截，不改动已存数据。`src/pages/WardrobePage.tsx`、`src/components/wardrobe/*`、`src/lib/wardrobe-store.ts`、`src/lib/tagging.ts` |
 | 我的（身体档案/合身判断） | `/profile` | **已放开、可用**。`src/pages/ProfilePage.tsx`、`src/components/profile/BodyProfileForm.tsx`、`src/lib/fit.ts`、`src/lib/profile-store.ts` |
 | 发现（达人/店铺/订单/购买） | `/discover` | **占位页，功能未开发**；页面已标注未开发清单。`src/pages/DiscoverPage.tsx` |
 | 识别/OCR 适配器 | 本地规则适配器，接口预留可换多模态模型；衣物识别按文件名/规则匹配，吊牌尺码从文件名正则匹配，**真实图片 OCR 未接入** | `src/lib/vision.ts` |
@@ -107,6 +107,7 @@
 - [x] 第二十三步修复拆分卡片同图 + 误挂「数据不足」：run `46836966134` success（HEAD `09cf629`，deploy 全绿；git https 间歇 reset，经 Git Data API 单 commit 入库）。**bbox 探测**：同参数直连（flash / 关思考 / 800 token / 0.2）同图 3 次，JSON 解析 3/3、bbox 合法 12/12（4 有限数、0~1、宽高 ≥0.05）；仅认出 4 件漏内搭、坐标偏小（输入为截图缩略图），格式可行故做裁剪。**问题 1（裁剪）**：`vision.ts` 增 `Bbox` 类型 / `bbox` 字段 / `isValidBbox` / `cropBlob`；提示词补 bbox 规则与示例；`normalizeItem` 非法 bbox 置 null；按 bbox canvas 裁出每件专属 JPEG Blob，预览同步裁剪图；失败（null/非法/宽高 <5%/ctx 失败/toBlob null/异常）静默回退原图。**问题 2（标签）**：`ClothCard` 仅 `FIT/LOOSE/TIGHT` 渲染标签，`fit=null`/`UNKNOWN` 返回 null 不输出；`judgeFit` 链路不改。**本机验证**：build 通过、lint 0 错误（4 条既有警告，两处预览 cleanup 警告已消除），JS `index-BOowCvH0.js`、CSS `index-CqYqHEwa.css`。**线上验证**：线上 JS `index-BOowCvH0.js`（与本地哈希一致）200，`bbox` 8、`garments` 3、「数据不足」2（仅存于未引用的 `FIT_META.UNKNOWN` 条目）、「合身」5、「偏宽松」1。**待真机**：双套图拆 6 件后 6 张卡图片各不相同且无「数据不足」；单件回归；带吊牌尺码 + 身体档案仍显合身/偏宽松/偏紧；bbox 缺失/裁剪失败回退整图不报错。遗留：截图缩略图漏内搭、bbox 偏小；建议后续直接传衣物原图。
 - [x] 第二十四步成对计数 + 季节先例 + stylist 关思考：run `46856492217` success（HEAD `5ff23fe`，deploy 全绿；git https 间歇 reset，经 Git Data API 单 commit 入库）。**A 成对**：提示词约定鞋/袜/手套按双计数、左右两只合并一件、bbox 框整双，并排几双出几件，单件衣物仍逐件拆。**C 季节**：外套/夹克/卫衣/毛衣必须具体季，衬衫/牛仔/长裤优先春秋，仅白 T/背心/薄内搭允许 ALL；兜底句收窄为颜色/风格填 OTHER。**B stylist**：请求体补 `thinking:{type:'disabled'}`，0.8 温度、320 token、8s 超时不变。**直连探测**：两双鞋图新旧规则各 3 次均稳定 2 件（黑/白各一双），未逐只拆；双套图旧规则季节 0/11 全 ALL，新规则 14/14 具体季（外套 AUTUMN、衬衫/牛仔/长裤 SPRING/AUTUMN）；stylist 关思考 2 次 `finish=stop`、无 reasoning_content、文案 136/147 字在 100~150 区间。**本机验证**：build 通过、lint 0 错误（4 条既有警告），JS `index-C_aNMoXS.js`。**线上验证**：线上同哈希 200，`thinking` 2、「成对」1、「先例」2。**待真机**：2 双鞋图 → 衣橱 2 条、每条裁剪图是一双；上下装拆分回归；造型师点评正常出文案。遗留：外观相同 4 只平铺的成对计数仅提示词约束、代码层未做同品类去重。
 - [x] 第二十五步成对计数修复 + 批次去重兜底：run `46861051173` success（HEAD `1031520`，deploy 全绿；git https 间歇不通，经 Git Data API 单 commit 入库）。**现象**：2×2 网格同款两双鞋（粉/蓝各一双）被逐只识别成 4 条，期望 2 条。**改动**：① 提示词成对规则由「左右位置配对」改为「按外观判同、位置无关」——同色同款两只即一双，无论左右/上下/斜对角/交错；同款 4 只=2 双按色款两两合并、bbox 框并集；异色异款分别成双；单只样鞋 1 件；单件衣物仍逐件拆。② `vision.ts` 新增 `mergeDuplicates`：归一后同次识别内 `category+color+style+名称(trim 并剥离尾部数字/圈号序号)` 一致的多件并 1 件，bbox 取并集（左上 min、右下 max 回推宽高），保留首件顺序与其余字段；去重仅作用本次结果，不动已存衣橱，分两次上传同款仍各存一条。**探测**：两双鞋 3 次均 2 件；三双不同款 2 次均 3 件；单只 3 次均 1 件（一次偶发解析失败，重跑正常）；双套衣服 2 次各 4 件逐件拆、未误并、季节 8/8 具体；本地去重单测 10/10（含序号名剥离、bbox 并集、混合不并、品类不同不并、空 bbox 取非空）。**本机验证**：build 通过、lint 0 错误（4 条既有警告），JS `index-B89PBIwU.js`。**线上验证**：线上同哈希 200，「外观判同」1、「并集」1、「成对」1，manifest/404 200。**待真机**：2 双鞋图 → 衣橱 2 条且裁剪图各为一整双；上下装拆分回归；同款分两次上传仍各存 1 条。遗留：去重基于文本键，同款两只被起不同名时可能漏并，后续可加视觉相似度兜底。
+- [x] 第二十六步保存前同款检测提醒：run `46883100992` success（HEAD `29c99ac`，deploy 全绿；git https 间歇不通，经 Git Data API 单 commit 入库）。**现象**：衣橱同款各存两遍（蓝鞋 ×2、粉鞋 ×2），保存时无提醒。**根因**：上一步去重只合并同次识别数组内条目，保存层不比对已有记录，跨次上传重复入库。**改动**：`wardrobe-store` 新增同款判定（`garmentKey`/`isSameGarment`/`findExistingSame`，品类+颜色+风格+归一名称一致，名称剥离尾部序号）；单件保存前 `confirm` 提示已有同款、取消不存；拆分/批量确认列表重复行黄色标注、汇总注明「其中 N 件与衣橱已有同款」；软提醒不拦截、不改动已存数据。**本机验证**：build 通过、lint 0 错误（4 条既有警告），JS `index-PFzaeBRQ.js`。**线上验证**：线上同哈希 200，「衣橱已有同款」4、「与衣橱已有同款」2，manifest/404 200。**待真机**：单件再传同款弹确认；拆分/批量重复行出黄标；汇总注明重复；两双同款不同码仍可选择保存。历史 4 条重复不自动清理，可手动删除；后续可加「清理重复」入口与视觉相似度兜底。
 
 ## 6. 待办与后续路线
 

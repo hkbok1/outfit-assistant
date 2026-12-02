@@ -669,3 +669,20 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **改动文件**：`src/lib/vision.ts`。
 - **验收**：run `46861051173` success（HEAD `1031520`，deploy 全绿；git https 间歇不通，经 Git Data API 单 commit 入库）。本机 `npm run build` 通过、`npm run lint` 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）；本地产物 JS `index-B89PBIwU.js`；线上 JS `index-B89PBIwU.js`（与本地哈希一致）200，「外观判同」1、「并集」1、「成对」1；manifest / 404.html 200。
 - **待真机复核**：2 双鞋图 → 衣橱 2 条、裁剪图各为一整双；上下装拆分回归正常；同款分两次上传仍可各存 1 条。遗留：去重键基于品类 + 颜色 + 风格 + 名称文本，若模型把同款两只起了不同名（如一只「板鞋」一只「运动鞋」）仍可能漏并；后续可在视觉特征层做相似度兜底。
+
+### 36. 保存前同款检测提醒（跨次重复入库兜底）
+
+- **现象（真机截图）**：衣橱出现 4 条——「蓝色白勾板鞋」×2、「粉色玫瑰印花板鞋」×2，同款各存一遍；保存时没有任何重复提醒。
+- **根因**：第三十五步的去重只作用于「同一次 AI 返回数组内」合并；保存层（`saveClothes` / 三个表单入口）从不比对衣橱已有记录，分两次上传同款（或历史旧数据）就会重复入库。
+- **口径（用户未在线确认，按保守方案落地）**：
+  - 同款判定：品类 + 颜色 + 风格 + 归一名称一致（与识别层去重同一口径，名称 trim 并剥离尾部数字 / 圈号序号）。
+  - 命中后**软提醒、不强制拦截**：避免误伤真有两双同款不同码的情况；用户确认后仍可保存。
+- **改动**：
+  - `wardrobe-store.ts`：新增 `GarmentIdentity`、`normalizeGarmentName`、`garmentKey`、`isSameGarment`、`findExistingSame`；供识别层与保存层复用同一同款口径。
+  - `GarmentConfirmList.tsx`：`EditableGarmentRow` 增加 `duplicate?`；重复行黄色边框 + 「衣橱已有同款，仍可保存」提示。
+  - `ClothForm.tsx`：单件保存前拉取 `listClothes()` 比对，命中 `window.confirm`「衣橱已有同款『X』，确定仍要保存吗？」，取消则不存；拆分确认列表进入前标记 `duplicate`，保存汇总注明「其中 N 件与衣橱已有同款」。
+  - `BatchUploadForm.tsx`：识别出确认行后拉取已有衣橱标记 `duplicate`；批量保存汇总同样注明重复条数。
+  - 去重 / 提醒只读取本次与已有记录做比对，**不自动删除或改动已存衣橱数据**。
+- **改动文件**：`src/lib/wardrobe-store.ts`、`src/components/wardrobe/GarmentConfirmList.tsx`、`src/components/wardrobe/ClothForm.tsx`、`src/components/wardrobe/BatchUploadForm.tsx`。
+- **验收**：run `46883100992` success（HEAD `29c99ac`，deploy 全绿；git https 间歇不通，经 Git Data API 单 commit 入库）。本机 `npm run build` 通过、`npm run lint` 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）；本地产物 JS `index-PFzaeBRQ.js`；线上 JS `index-PFzaeBRQ.js`（与本地哈希一致）200，「衣橱已有同款」4、「与衣橱已有同款」2；manifest / 404.html 200。
+- **待真机复核**：单件再传一件衣橱已有同款 → 弹确认；拆分 / 批量列表重复行出黄色提示；汇总注明重复条数；确有两双同款不同码时仍能选择保存。历史已存的 4 条重复本轮不自动清理，可由卡片垃圾桶手动删除；后续可加「清理重复」入口与视觉相似度兜底。
