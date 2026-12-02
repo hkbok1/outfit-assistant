@@ -573,3 +573,16 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **改动文件**：`src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx`、`src/components/wardrobe/BatchUploadForm.tsx`、`src/components/wardrobe/GarmentConfirmList.tsx`（新建）。
 - **部署备注**：git https 通道 443 reset/timeout 多次不通，改走 Git Data API（blobs → tree → commit → 更新 ref）单 commit `de4b264` 入库，仅触发一次 deploy，规避上一轮的并发部署竞态。
 - **验收**：run `46823301176` success（HEAD `de4b264`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（5 条既有警告，无新增）；本地产物 JS `index-CPwaRg5b.js`、CSS `index-CqYqHEwa.css`；线上 JS `index-CPwaRg5b.js`（与本地哈希一致）200，`garments` 3、「检测到」1、「拆分为」1、「AI 识别失败」3、「未命名衣物」5；index.html / manifest / 404.html / CSS 均 200。单件白 Polo → 数组长度 1 回填表单、name 为中文名；两件同框 →「检测到 2 件」横幅 → 拆分确认 2 行、品类各自正确（外套/下装）→ 全部保存衣橱 +2、两行名称不同；断网/无 Key → 出现「AI 识别失败」提示、手动填表流程可用；批量选 2 张（1 单件 + 1 两件）→ 确认列表 3 行、汇总「成功 3 件」。真机联网调模型的拆分准确度、批量条数与衣橱增量由用户自行复核。
+
+### 30. 提示词细化：分层内搭独立成件 + 单图上限 8 件（含人台双套验收用例）
+
+- **提示词补充**（`vision.ts` `VISION_SYSTEM_PROMPT`）：
+  - 分层穿搭也算多件：外套敞开、露出内搭（衬衫/T 恤/针织/马甲等）时，内搭与外层外套分别作为独立一件输出，不要只认外层；下装（裤子/裙子）同样独立成一件。
+  - 单张图最多输出 8 件；超过 8 件按视觉显著性从低到高截断，只保留最显眼的 8 件。归一化层 `normalizeResults` 同步 `slice(0, 8)` 防御截断。
+- **验收用例（用户实测图，需真机覆盖）**：两张人台各一套完整穿搭——左：藏青夹克 + 白色衬衫 + 蓝牛仔阔腿裤；右：棕色连帽外套 + 灰色衬衫 + 棕色阔腿裤。
+  - 拆分确认列表出现 4~6 行：两件外套 + 两条裤子必须有；内搭衬衫可见则应有。
+  - 名称示例「藏青夹克」「棕色阔腿裤」；品类分别落外套 / 上装 / 下装；季节、风格非默认值（非 ALL / OTHER）。
+  - 全部保存后衣橱数量与行数一致；拆分出的多条记录共用原图缩略图。
+  - 若该图 AI 调用失败（断网 / 超时 / 无响应 / 解析异常），表单必须出现 Part A 橙色失败提示，不允许静默全默认；`no-key` 仍按既有约定静默。
+- **改动文件**：`src/lib/vision.ts`。
+- **验收**：run `46824844570` success（HEAD `e5815b6`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（5 条既有警告，无新增）；本地产物 JS `index-iJXPekT8.js`；线上 JS `index-iJXPekT8.js`（与本地哈希一致）200，「内搭」2、「8 件」3、「分层穿搭」1、`garments` 3、「AI 识别失败」3；manifest / 404.html 200。人台双套拆分行数、品类/季节/风格落值与衣橱增量需用户配真实 Key 联网真机复核。
