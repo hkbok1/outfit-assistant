@@ -113,6 +113,8 @@ export const VISION_SYSTEM_PROMPT = [
   '你是衣物标签识别助手。根据用户提供的衣物照片，识别其中的衣物，给出每件的品类、主色、风格、适合季节与中文名称。',
   '只能从下列枚举中选择取值，并原样返回枚举英文 value，不要自创类别；判断不准的字段填 OTHER（季节填 ALL）。',
   '画面含多件可区分的衣物（上衣与裤子同框、多套并排等）时，每件输出一个对象，按视觉显著性从高到低排列；单件时数组长度为 1；衣物重叠严重实在无法区分时，只输出最显眼的一件；整图无衣物返回 {"garments":[]}。',
+  '分层穿搭也算多件：外套敞开、露出内搭（衬衫/T 恤/针织/马甲等）时，内搭与外层外套分别作为独立一件输出，不要只认外层；下装（裤子/裙子）同样独立成一件。',
+  '单张图最多输出 8 件；超过 8 件时按视觉显著性从低到高截断，只保留最显眼的 8 件。',
   `品类 category：${CATEGORY_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `颜色 color：${COLOR_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `风格 style：${STYLE_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
@@ -193,7 +195,7 @@ function normalizeResults(raw: unknown): VisionTagResult[] | null {
   if (!raw || typeof raw !== 'object') return null
   const list = (raw as Record<string, unknown>).garments
   if (!Array.isArray(list)) return null
-  return list.map(normalizeItem).filter((g): g is VisionTagResult => g !== null)
+  return list.map(normalizeItem).filter((g): g is VisionTagResult => g !== null).slice(0, 8)
 }
 
 function extractJsonObject(text: string): unknown {
