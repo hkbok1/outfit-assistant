@@ -96,6 +96,10 @@ export interface VisionTagResult {
   color: string
   style: string
   season: Season
+  /** AI 起的中文名称（品类 + 颜色特征），取值不可用时为空串 */
+  name: string
+  /** 画面是否含多件衣物 */
+  multi_item: boolean
 }
 
 export type VisionStatus = 'ok' | 'error' | 'no-key'
@@ -110,12 +114,15 @@ export interface VisionRecognizeOutcome {
 export const VISION_SYSTEM_PROMPT = [
   '你是衣物标签识别助手。根据用户提供的衣物照片，判断这件衣物的品类、主色、风格与适合季节。',
   '只能从下列枚举中选择取值，并原样返回枚举英文 value，不要自创类别；判断不准的字段填 OTHER（季节填 ALL）。',
+  '若画面中有多件衣物（如上衣和裤子同框），选择视觉最显眼的主体一件进行判断，不要因为多件而整体放弃判断。',
   `品类 category：${CATEGORY_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `颜色 color：${COLOR_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `风格 style：${STYLE_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `季节 season：${SEASON_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
+  '名称 name：用中文给出，含品类 + 颜色特征，10 字以内，例如「藏青西装外套」「白色短袖 Polo 衫」；判断不出可留空字符串。',
+  'multi_item：画面中含两件及以上衣物时为 true，单件为 false。',
   '只输出一个 JSON 对象，不要多余文字、不要 markdown、不要代码块：',
-  '{"category":"...","color":"...","style":"...","season":"..."}',
+  '{"category":"...","color":"...","style":"...","season":"...","name":"...","multi_item":false}',
 ].join('\n')
 
 /** 是否已配置 API Key（与造型师复用同一 VITE_AI_API_KEY） */
@@ -170,15 +177,18 @@ function pickEnum<T extends string>(allowed: readonly T[], raw: unknown, fallbac
   return typeof raw === 'string' && (allowed as readonly string[]).includes(raw) ? (raw as T) : fallback
 }
 
-/** 校验并归一化模型返回的四字段；非法值回退到枚举默认项 */
+/** 校验并归一化模型返回的字段；非法值回退到枚举默认项 */
 function normalizeResult(raw: unknown): VisionTagResult | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
+  const rawName = typeof r.name === 'string' ? r.name.trim() : ''
   return {
     category: pickEnum(CATEGORY_VALUES, r.category, 'OTHER'),
     color: pickEnum(COLOR_VALUES, r.color, 'OTHER'),
     style: pickEnum(STYLE_VALUES, r.style, 'OTHER'),
     season: pickEnum(SEASON_VALUES, r.season, 'ALL'),
+    name: rawName.slice(0, 20),
+    multi_item: typeof r.multi_item === 'boolean' ? r.multi_item : false,
   }
 }
 
