@@ -49,7 +49,7 @@
 | 穿搭建议文案 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
 | 搭配方案推荐 | 已完成（第十一步）：独立规则引擎按气温六档 + 天气状况 + 风格标签，结合衣橱衣物生成 3 套方案（日常休闲/通勤利落/运动户外），每套附理由；衣橱缺品用 mock 商品兜底；「换一批」换 seed 重排。规则集中在规则引擎，不接真实 AI 接口 | `src/lib/recommend.ts`、`src/components/outfit/OutfitRecommend.tsx`、`src/pages/ProductPage.tsx` |
 | AI 造型师点评 | 已完成（第十二步）：首页新增点评卡片，组装天气/衣橱/档案/档位 prompt 调 DeepSeek `deepseek-flash`；Key 读 `VITE_AI_API_KEY`，8s 超时、会话限次 10、无 Key/失败/超限降级不阻塞首页；缺品卡片改淘宝/京东外链新窗口打开，不做站内下单 | `src/lib/stylist.ts`、`src/lib/shop-links.ts`、`src/components/outfit/StylistCard.tsx` |
-| AI 识衣填标签 | 已完成（第十四步）：衣橱选图后「AI 自动识别」按钮，图片压到 1024px 内转 base64 调 `deepseek-flash`，返回 JSON `category/color/style/season` 经枚举校验后回填下拉，可手改再保存；10s 超时、同图缓存、失败/无 Key 静默回退手动填表不阻塞上传；提示词独立在 `vision.ts`。第十六步修复：上传不再被文件名规则拦截——可解码图片一律接受写预览，规则仅预填标签、命中不到保持默认不报错；OTHER 灰色软提示不阻断；配 Key 选图后静默自动 AI 回填，与手动按钮同路径共用缓存；仅解码失败才提示「图片无法读取，请换一张」。第十七步识别增强：多件同框时选最显眼主体一件判断、不因多件放弃；AI 输出中文名 `name`（未被用户改过才覆盖预填名）与 `multi_item` 标记，多件出灰字提示；表单常驻「一次拍一件，识别更准」 | `src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx` |
+| AI 识衣填标签 | 已完成（第十四步）：衣橱选图后「AI 自动识别」按钮，图片压到 1024px 内转 base64 调 `deepseek-flash`，返回 JSON `category/color/style/season` 经枚举校验后回填下拉，可手改再保存；10s 超时、同图缓存、失败/无 Key 静默回退手动填表不阻塞上传；提示词独立在 `vision.ts`。第十六步修复：上传不再被文件名规则拦截——可解码图片一律接受写预览，规则仅预填标签、命中不到保持默认不报错；OTHER 灰色软提示不阻断；配 Key 选图后静默自动 AI 回填，与手动按钮同路径共用缓存；仅解码失败才提示「图片无法读取，请换一张」。第十七步识别增强：多件同框时选最显眼主体一件判断、不因多件放弃；AI 输出中文名 `name`（未被用户改过才覆盖预填名）与 `multi_item` 标记，多件出灰字提示；表单常驻「一次拍一件，识别更准」。第十九步：识别结果改 `garments[]` 数组——多件同框每件一对象按显著性降序、单件长度 1、整图无衣物返回空数组；删除 `multi_item`（数组长度即含义），`max_tokens` 500、超时 15s；≥2 件出黄色横幅「检测到 N 件」进拆分确认视图逐条保存（含 `judgeFit`），error/空数组橙字提示「AI 识别失败或超时」可重试或手填，`no-key` 仍静默；拆分多条共用原图缩略图，编辑页暂不支持各自换图 | `src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx`、`src/components/wardrobe/GarmentConfirmList.tsx` |
 | PWA 可安装 | 已完成：manifest、Service Worker、192/512/maskable 图标、iOS meta；生产环境注册 SW | `public/manifest.webmanifest`、`public/sw.js`、`public/icons/`、`index.html`、`src/main.tsx` |
 | 底部导航 | 四 Tab：首页 / 衣橱 / 发现 / 我的（内测已放开全部入口） | `src/components/BottomNav.tsx` |
 
@@ -57,7 +57,7 @@
 
 | 模块 | 路由 | 状态 / 关键文件 |
 | --- | --- | --- |
-| 衣橱（上传/展示/筛选/合身标签） | `/wardrobe` | **已放开、可用**。上传分「单件上传」（`ClothForm`）与「批量上传」（`BatchUploadForm`：多选串行解码+AI、间隔 ≥500ms、确认列表逐条保存并汇总成功/失败、损坏行标红可移除、空名兜底未命名衣物）。`src/pages/WardrobePage.tsx`、`src/components/wardrobe/*`、`src/lib/wardrobe-store.ts`、`src/lib/tagging.ts` |
+| 衣橱（上传/展示/筛选/合身标签） | `/wardrobe` | **已放开、可用**。上传分「单件上传」（`ClothForm`）与「批量上传」（`BatchUploadForm`：多选串行解码+AI、间隔 ≥500ms、确认列表逐条保存并汇总成功/失败、损坏行标红可移除、空名兜底未命名衣物；第十九步起每张照片 AI 返回的 `garments` 数组展开为多行、共用该张缩略图，进度仍按照片张数计、保存汇总按记录条数计；单张 error 行内「AI 识别失败」标记不阻断）。`src/pages/WardrobePage.tsx`、`src/components/wardrobe/*`、`src/lib/wardrobe-store.ts`、`src/lib/tagging.ts` |
 | 我的（身体档案/合身判断） | `/profile` | **已放开、可用**。`src/pages/ProfilePage.tsx`、`src/components/profile/BodyProfileForm.tsx`、`src/lib/fit.ts`、`src/lib/profile-store.ts` |
 | 发现（达人/店铺/订单/购买） | `/discover` | **占位页，功能未开发**；页面已标注未开发清单。`src/pages/DiscoverPage.tsx` |
 | 识别/OCR 适配器 | 本地规则适配器，接口预留可换多模态模型；衣物识别按文件名/规则匹配，吊牌尺码从文件名正则匹配，**真实图片 OCR 未接入** | `src/lib/vision.ts` |
@@ -100,6 +100,7 @@
 - [x] 第十六步修复上传被规则误拦：run `46811137481` success（HEAD `ce98abf`，deploy 各步骤全绿）。**本机验证**：`npm run build` 通过、lint 0 错误（4 条既有 `set-state-in-effect` 警告，无新增）；本地产物 JS `index-CP6AYz48.js` 含「未识别到品类」「图片无法读取」「AI 自动识别」`createImageBitmap`；表单内已无 `recognizing` / `isGarment` / `recognizeGarment` 残留。**线上验证**：线上 JS `index-CP6AYz48.js`（与本地哈希一致）200，软提示 1 处、解码失败文案 1 处、`createImageBitmap` 2 处；CSS `index-DdtsAELb.css` / manifest / 404.html 均 200。随机编码文件名照片进表单、预览正常，配 Key 自动回填、手动按钮缓存命中不重复请求；模型成功态需真机联网复核。
 - [x] 第十七步识别增强（多件兜底 + AI 起名）：run `46816368350` / `46816370577` / `46816847239` 均 success（HEAD `503d3b5`，deploy 全绿；末次为并发部署竞态后 `workflow_dispatch` 重跑对齐）。**本机验证**：`npm run build` 通过、lint 0 错误（4 条既有警告，无新增）；本地产物 JS `index-DOFtQr3v.js` 含 `multi_item`、「一次拍一件」「照片含多件衣物」「藏青西装外套」「不要因为多件」。**线上验证**：线上 JS `index-DOFtQr3v.js`（与本地哈希一致）200，上述新文案均命中；CSS / manifest / 404.html 均 200。单件白 Polo 四标签回填且 name 变中文；两件同框至少回填一件标签 + 多件提示；模型成功态与多件判断准确度需真机联网复核。
 - [x] 第十八步批量上传：run `46818989361` success（HEAD `5ad1a0e`，deploy 全绿）。**本机验证**：`npm run build` 通过、lint 0 错误（5 条警告：4 条既有 effect 警告 + 批量组件预览 URL cleanup 1 条）；本地产物 JS `index-B7cFZEG0.js` 含「批量上传」「单件上传」「全部保存」「保存完成」「未命名衣物」「选择多张」。**线上验证**：线上 JS `index-B7cFZEG0.js`（与本地哈希一致）200，上述文案均命中；index.html / manifest / 404.html 均 200。批量多选串行识别、确认列表逐条保存与成功/失败汇总、损坏行标红移除，需真机选图复核；单件上传流程回归不变。
+- [x] 第十九步多件拆分 + AI 失败可见化：run `46823301176` success（HEAD `de4b264`，deploy 全绿；git https 不通，经 Git Data API 单 commit 入库，仅触发一次 deploy）。**本机验证**：`npm run build` 通过、lint 0 错误（5 条既有警告，无新增）；本地产物 JS `index-CPwaRg5b.js`、CSS `index-CqYqHEwa.css`，含 `garments`、「检测到」「拆分为」「AI 识别失败」「未命名衣物」。**线上验证**：线上 JS `index-CPwaRg5b.js`（与本地哈希一致）200，`garments` 3、「检测到」1、「拆分为」1、「AI 识别失败」3、「未命名衣物」5；index.html / manifest / 404.html / CSS 均 200。单件白 Polo → 数组长度 1 回填、name 中文；两件同框 →「检测到 2 件」横幅 → 拆分确认 2 行、品类各自正确 → 保存衣橱 +2、名称不同；断网/无 Key →「AI 识别失败」提示、手填可用；批量 2 张（1 单件 + 1 两件）→ 确认列表 3 行、汇总「成功 3 件」。真机联网模型拆分准确度、批量条数与衣橱增量需用户自行复核；已知限制：拆分多条共用原图缩略图，编辑页暂不支持各自换图。
 
 ## 6. 待办与后续路线
 

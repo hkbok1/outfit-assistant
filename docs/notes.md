@@ -556,3 +556,20 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **全部保存**：逐条复用 `saveClothes`（含 `judgeFit`，档案只读一次）；单条失败不阻断，结束汇总「成功 x 件，失败 y 件」；空名称行兜底「未命名衣物」；损坏行不参与保存。保存完留页显示汇总，「完成」关闭并刷新衣橱。
 - **改动文件**：`src/components/wardrobe/BatchUploadForm.tsx`（新建）、`src/pages/WardrobePage.tsx`。
 - **验收**：run `46818989361` success（HEAD `5ad1a0e`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（5 条警告：4 条既有 effect 警告 + 批量组件预览 URL cleanup 1 条，沿用既有模式）；本地与线上 JS `index-B7cFZEG0.js` 均含「批量上传」「单件上传」「全部保存」「保存完成」「未命名衣物」「选择多张」。批量选 3 张（含 1 张损坏）→ 进度走完 → 确认列表 3 行（损坏行标红可移除）→ 全部保存后衣橱数量与汇总数字正确；单件上传流程回归不变。真机多选、损坏文件与逐条保存由用户自行复核。
+
+### 29. 多件同框拆分为多条衣橱记录 + AI 失败可见化（Part A/B）
+
+- **问题**：两件衣服同框上传后 `name`=文件名数字、四字段全 OTHER/通用，AI 结果未落回（失败被静默吞掉，或调用未完成）；Part1「选最显眼一件」治标不治本——另一件永远进不了衣橱。用户明确要求：多件同框必须拆成多条独立记录，各带正确品类/季节/风格。
+- **Part A 失败可见化**：
+  - `ClothForm.tsx`：`requestVisionRecognize` 返回 `status==='error'`（含空数组）时，表单顶部显示橙色小字「AI 识别失败或超时，可点『AI 自动识别』重试，或手动选择」；成功回填后清除；`no-key` 维持现状静默。
+  - `BatchUploadForm.tsx`：单张 error → 该行标签区显示「AI 识别失败」小字标记，不阻断流程。
+  - `vision.ts`：`VISION_TIMEOUT_MS` 10s → 15s（多件分析更慢）。
+- **Part B 多件拆分**：
+  - `vision.ts`：输出改为数组 `{"garments":[{"category","color","style","season","name"},...]}`；规则为「画面含多件可区分衣物时每件输出一个对象、按视觉显著性从高到低排列；单件数组长度 1；重叠严重实在无法区分时只输出最显眼一件；整图无衣物返回 `garments:[]`」；保留「枚举原样返回 value」「name 中文 10 字内」规则；删除 `multi_item` 字段（数组长度即含义）；`max_tokens` 120 → 500。`normalizeResult` 拆为 `normalizeItem`（单条字段校验、非法回退枚举默认、非对象丢弃）+ `normalizeResults`（取 `raw.garments` 数组，非数组返回 null 按 error，空数组返回 `[]` 由调用方按长度判断）；`visionCache` 存数组。
+  - 新建 `GarmentConfirmList.tsx`：抽取共用确认列表（缩略图 + 名称输入 + 品类/颜色/风格/季节下拉 + 移除；broken 红边；`aiError` 橙字标记），导出 `EditableGarmentRow` 类型；单件拆分视图与批量确认列表复用同一组件。
+  - `ClothForm.tsx`：返回长度 ≥2 → 表单顶部黄色横幅「检测到 N 件：名称1、名称2 〔拆分为 N 条保存〕〔×〕」；点拆分打开确认视图，逐条 `saveClothes`（含 `judgeFit`，吊牌/备注共用单件表单值），汇总「成功 x 件」后关闭并刷新衣橱；点 × 或长度 =1 → 按现有逻辑用 `garments[0]` 回填表单（name 仅在用户未改过预填值时覆盖）；error/空数组 → 显示 Part A 失败提示，表单保持规则预填值。
+  - `BatchUploadForm.tsx`：每张照片的 `garments` 数组展开为确认列表 N 行（共用该张缩略图）；进度仍按照片张数计，保存汇总按记录条数计。
+- **已知限制**：拆分出的多条记录共用原图缩略图；编辑页暂不支持各自换图，本轮不新增换图功能以控制范围。
+- **改动文件**：`src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx`、`src/components/wardrobe/BatchUploadForm.tsx`、`src/components/wardrobe/GarmentConfirmList.tsx`（新建）。
+- **部署备注**：git https 通道 443 reset/timeout 多次不通，改走 Git Data API（blobs → tree → commit → 更新 ref）单 commit `de4b264` 入库，仅触发一次 deploy，规避上一轮的并发部署竞态。
+- **验收**：run `46823301176` success（HEAD `de4b264`，deploy 全绿）；本机 `npm run build` 通过、lint 0 错误（5 条既有警告，无新增）；本地产物 JS `index-CPwaRg5b.js`、CSS `index-CqYqHEwa.css`；线上 JS `index-CPwaRg5b.js`（与本地哈希一致）200，`garments` 3、「检测到」1、「拆分为」1、「AI 识别失败」3、「未命名衣物」5；index.html / manifest / 404.html / CSS 均 200。单件白 Polo → 数组长度 1 回填表单、name 为中文名；两件同框 →「检测到 2 件」横幅 → 拆分确认 2 行、品类各自正确（外套/下装）→ 全部保存衣橱 +2、两行名称不同；断网/无 Key → 出现「AI 识别失败」提示、手动填表流程可用；批量选 2 张（1 单件 + 1 两件）→ 确认列表 3 行、汇总「成功 3 件」。真机联网调模型的拆分准确度、批量条数与衣橱增量由用户自行复核。
