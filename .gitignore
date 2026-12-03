@@ -12,14 +12,12 @@ dist
 dist-ssr
 *.local
 
-# SQLite 本地数据库
-*.db
+# SQLite 鏈湴鏁版嵁搴?*.db
 *.db-journal
 *.db-wal
 *.db-shm
 
-# 本地环境变量（含密钥，不入库；仅 .env.example 作为示例提交）
-.env
+# 鏈湴鐜鍙橀噺锛堝惈瀵嗛挜锛屼笉鍏ュ簱锛涗粎 .env.example 浣滀负绀轰緥鎻愪氦锛?.env
 .env.local
 .env.*.local
 !.env.example
@@ -35,10 +33,13 @@ dist-ssr
 *.sln
 *.sw?
 
-# 插画中间源图（构建期产物；最终透明 PNG 入 public/illustrations，锚点 prompt 存档 docs/notes.md）
-scripts/illustrations/raw/
-# 待核验临时附件目录（清理入库后移除，不随包提交）
+# 鎻掔敾涓棿婧愬浘锛堟瀯寤烘湡浜х墿锛涙渶缁堥€忔槑 PNG 鍏?public/illustrations锛岄敋鐐?prompt 瀛樻。 docs/notes.md锛?scripts/illustrations/raw/
+# 寰呮牳楠屼复鏃堕檮浠剁洰褰曪紙娓呯悊鍏ュ簱鍚庣Щ闄わ紝涓嶉殢鍖呮彁浜わ級
 .assets-review/
 
-# 一次性诊断 / 叠图调试脚本（正式构建脚本为 illustrations-to-alpha.mjs / illustrations-outfits.mjs）
-scripts/_*.mjs
+# 涓€娆℃€ц瘖鏂?/ 鍙犲浘璋冭瘯鑴氭湰锛堟寮忔瀯寤鸿剼鏈负 illustrations-to-alpha.mjs / 旧合成脚本（已删除）锛?scripts/_*.mjs
+
+# batch5 v1: generated raw/incoming/watermarked intermediates must never be committed
+incoming/
+scripts/illustrations/generated/
+

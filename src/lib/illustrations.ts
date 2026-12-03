@@ -4,22 +4,6 @@ import type { SceneKey, Slot, TempBand } from './recommend'
 
 export const ILLUS_BASE = '/illustrations'
 
-/** 512 系槽位框（与 scripts/illustrations-outfits.mjs 对齐；分层色块兜底态共用） */
-export interface SlotBox {
-  x: number
-  y: number
-  w: number
-  h: number
-}
-
-export const SLOT_BOX: Record<Slot, SlotBox> = {
-  TOP: { x: 190, y: 127, w: 132, h: 110 },
-  BOTTOM: { x: 206, y: 246, w: 100, h: 186 },
-  OUTER: { x: 176, y: 128, w: 160, h: 162 },
-  SHOES: { x: 198, y: 432, w: 116, h: 54 },
-  ACCESSORY: { x: 216, y: 152, w: 80, h: 76 },
-}
-
 /**
  * 整套图路径：优先场景图 `<SCENE>-<BAND>.png`，无场景 / 场景图缺失回落默认 `<BAND>.png`。
  * 两级回落由视图 onError 链式处理；本函数只给首选路径。

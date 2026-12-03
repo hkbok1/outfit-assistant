@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { bandImageSrc, ILLUS_BASE, outfitImageSrc, SLOT_BOX, type ItemMeta } from '../../lib/illustrations'
+import { bandImageSrc, ILLUS_BASE, outfitImageSrc, type ItemMeta } from '../../lib/illustrations'
 import type { FormulaPiece, SceneKey, Slot, TempBand } from '../../lib/recommend'
 
 /**
@@ -9,7 +9,16 @@ import type { FormulaPiece, SceneKey, Slot, TempBand } from '../../lib/recommend
  * 红线：不调 AI、不接试穿 API、不发起外链请求。
  */
 
-/** 分层色块兜底态填充色（槽位框坐标见 SLOT_BOX） */
+/** 分层色块兜底态自己的坐标：只用于色块，不参与 PNG 叠穿/合成 */
+const FALLBACK_SLOT_RECTS: Record<Slot, { x: number; y: number; w: number; h: number }> = {
+  TOP: { x: 190, y: 127, w: 132, h: 110 },
+  BOTTOM: { x: 206, y: 246, w: 100, h: 186 },
+  OUTER: { x: 176, y: 128, w: 160, h: 162 },
+  SHOES: { x: 198, y: 432, w: 116, h: 54 },
+  ACCESSORY: { x: 216, y: 152, w: 80, h: 76 },
+}
+
+/** 分层色块兜底态填充色 */
 const SLOT_FILL: Record<Slot, string> = {
   TOP: 'rgba(219, 234, 254, 0.85)',
   BOTTOM: 'rgba(231, 216, 196, 0.85)',
@@ -75,7 +84,7 @@ export default function MannequinView({ pieces, band, sceneKey }: MannequinViewP
             />
             {LAYER_ORDER.map((slot) => {
               if (!bySlot.has(slot)) return null
-              const area = SLOT_BOX[slot]
+              const area = FALLBACK_SLOT_RECTS[slot]
               return (
                 <div
                   key={slot}

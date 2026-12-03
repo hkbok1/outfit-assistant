@@ -1,6 +1,6 @@
 // 分享穿搭卡片：把冷启动公式方案绘制成一张竖屏图片。
 // 只画公式文案与规则，不出现 mock 商品、价格、购物链接；中文走系统字体栈，不引外部字体文件。
-import { bandImageSrc, ILLUS_BASE, outfitImageSrc, SLOT_BOX } from './illustrations'
+import { bandImageSrc, ILLUS_BASE, outfitImageSrc } from './illustrations'
 import type { FormulaOutfit, FormulaPiece, Slot } from './recommend'
 
 const CARD_WIDTH = 1080
@@ -20,7 +20,16 @@ const SLOT_LABEL: Record<FormulaPiece['slot'], string> = {
 /** 人偶在分享图上的显示边长（px）；内部按 512 坐标系缩放 */
 const FIGURE_SIZE = 180
 
-/** 分层色块兜底态填充色（槽位框坐标见 SLOT_BOX） */
+/** 分层色块兜底态自己的坐标：只用于 canvas 色块，不参与任何 PNG 叠穿/合成 */
+const FALLBACK_SLOT_RECTS: Record<Slot, { x: number; y: number; w: number; h: number }> = {
+  TOP: { x: 190, y: 127, w: 132, h: 110 },
+  BOTTOM: { x: 206, y: 246, w: 100, h: 186 },
+  OUTER: { x: 176, y: 128, w: 160, h: 162 },
+  SHOES: { x: 198, y: 432, w: 116, h: 54 },
+  ACCESSORY: { x: 216, y: 152, w: 80, h: 76 },
+}
+
+/** 分层色块兜底态填充色 */
 const SLOT_FILL: Record<Slot, string> = {
   TOP: 'rgba(219, 234, 254, 0.85)',
   BOTTOM: 'rgba(231, 216, 196, 0.85)',
@@ -82,7 +91,7 @@ async function drawMannequin(
   const order: Slot[] = ['BOTTOM', 'TOP', 'OUTER', 'ACCESSORY', 'SHOES']
   for (const slot of order) {
     if (!bySlot.has(slot)) continue
-    const a = SLOT_BOX[slot]
+    const a = FALLBACK_SLOT_RECTS[slot]
     ctx.fillStyle = SLOT_FILL[slot]
     roundRect(ctx, a.x, a.y, a.w, a.h, 8)
     ctx.fill()
