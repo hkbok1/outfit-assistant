@@ -90,7 +90,7 @@ export default function FormulaOutfitCard({ weather, sceneKey }: FormulaOutfitCa
           ))}
         </div>
       ) : (
-        <MannequinView pieces={outfit.pieces} />
+        <MannequinView pieces={outfit.pieces} band={outfit.band} />
       )}
 
       <p className="rounded-xl bg-indigo-50/60 px-3 py-2.5 text-xs text-indigo-700">{outfit.rule}</p>

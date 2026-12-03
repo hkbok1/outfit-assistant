@@ -1,0 +1,53 @@
+// 插画资产映射：按温度档 + 公式槽位选一件代表单品图层。
+// 资产为本地自有 PNG（public/illustrations/，构建期去底压缩），运行时不联网、不调 AI。
+import type { Slot, TempBand } from './recommend'
+
+export const ILLUS_BASE = '/illustrations'
+
+/** 各温度档每个槽位对应的资产名（不含扩展名）；缺槽位留空，视图回退占位色块 */
+const MAP: Record<TempBand, Partial<Record<Slot, string>>> = {
+  HOT: {
+    TOP: 'top-tee-white-cropped',
+    BOTTOM: 'shorts-cotton',
+    SHOES: 'sandals',
+    ACCESSORY: 'accessory-necklace-gold',
+  },
+  WARM: {
+    TOP: 'top-tee-white-cropped',
+    BOTTOM: 'bottom-jeans-wide-blue',
+    SHOES: 'sneakers-white',
+    ACCESSORY: 'accessory-bag-white-chain',
+  },
+  MILD: {
+    TOP: 'shirt-chambray',
+    BOTTOM: 'pants-straight',
+    OUTER: 'knit-cardigan',
+    SHOES: 'loafers-casual',
+  },
+  COOL: {
+    TOP: 'knit-sweater',
+    BOTTOM: 'pants-straight',
+    OUTER: 'jacket-olive',
+    SHOES: 'loafers-casual',
+  },
+  CHILLY: {
+    TOP: 'knit-sweater',
+    BOTTOM: 'pants-straight',
+    OUTER: 'jacket-padded',
+    SHOES: 'boots-ankle',
+    ACCESSORY: 'accessory-necklace-gold',
+  },
+  FREEZING: {
+    TOP: 'knit-sweater',
+    BOTTOM: 'pants-straight',
+    OUTER: 'down-light',
+    SHOES: 'boots-ankle',
+    ACCESSORY: 'accessory-necklace-gold',
+  },
+}
+
+/** 返回该槽位插画的同源路径；无对应资产时返回 null（视图回退占位色块） */
+export function illustrationFor(band: TempBand, slot: Slot): string | null {
+  const asset = MAP[band]?.[slot]
+  return asset ? `${ILLUS_BASE}/${asset}.png` : null
+}

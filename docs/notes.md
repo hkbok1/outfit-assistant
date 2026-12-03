@@ -764,17 +764,29 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **任务 4 场景选择器**：`recommend.ts` 新增 `SceneKey`（COMMUTE / DATE / INTERVIEW / SPORT）、`Scene`、`SCENES` 四场景与 `SCENE_RULE` 场景约束表；`FormulaOutfit` 增补 `sceneKey?/sceneLabel?/tagline?`；`buildFormulaOutfit(weather, sceneKey?)` 在选中场景时用场景规则覆盖温度档默认规则。新建 `SceneSelector.tsx`：四按钮受控 `value/onChange`，再点已选场景回 `null`（回默认）。`OutfitRecommend` 加 `scene` state，`sceneTheme` 由场景查表得到；`visibleOutfits = sceneTheme ? outfits.filter(o.theme===sceneTheme) : outfits`；`missingAll` 基于 `visibleOutfits` 汇总。空衣橱分支渲染 `SceneSelector + FormulaOutfitCard(weather, sceneKey) + StylistCard`；有衣橱分支标题行下渲染 `SceneSelector`，列表改 `visibleOutfits.map`，缺品汇总随之收敛。
   - 场景映射：通勤 → FORMAL「利落耐看，适合日常上班」；约会 → CASUAL「干净精致，带一点松弛感」；面试 → FORMAL「稳重得体，避开运动感」；运动 → SPORT「轻便透气，方便活动」。面试选中只保留 FORMAL 主题方案，过滤掉 SPORT，不出运动装。纯本地规则，不调 AI；与冷启动卡共用渲染组件；衣橱有货优先 `pickWardrobe` 组合已有衣物，无货出公式。
 - **任务 5 公式方案视觉化（骨架 + 存档，样图闸门搁置）**：
-  - **风格锚点 prompt（固定，量产唯一基准；中途不换临时 prompt）**：
-    > 扁平矢量时装插画；中性无性别人偶正面全身立绘；简洁几何剪裁、哑光平涂色块；描边 2px、深灰 `#374151`；柔和低饱和色板——米白 `#F3F4F6`、雾蓝 `#DBEAFE`、卡其 `#E7D8C4`、浅灰 `#E5E7EB`；居中构图，比例统一 3:4，衣物分层清晰便于叠穿；无面部五官、无品牌标识、无文字、无阴影高光渐变、无背景道具。
-  - **资产清单（规划 12 件，命名 `槽位-品类-色板`，小写连字符，落 `public/illustrations/`）**：
-    - TOP：`tee-white`、`shirt-chambray`、`knit-gray`、`hoodie-navy`
-    - BOTTOM：`pants-straight`、`chino-khaki`、`shorts-cotton`、`skirt-midi`
-    - OUTER：`trench-beige`、`jacket-olive`、`jacket-padded`、`down-light`
-    - SHOES：`sneakers-white`、`loafers-casual`、`boots-ankle`、`sandals`
-  - **版权凭据**：插画为 AI 生成的自有资产，锚点 prompt / 色板 / 线条 / 视角统一存档于本条目；禁止抓网图、禁止外链图床。
-  - **透明底口径**：模型直出透明若带白边 / 杂边，改为纯色底生成 + 程序化去底与边缘清理；交付物必须带真实 alpha 通道，真机相册核验，不以「文件是 PNG」代替。
-  - **呈现骨架（本轮无插画资产，全部本地渲染）**：`MannequinView.tsx` 本地 SVG 中性人偶轮廓 1 个，插画衣物按公式槽位分层叠穿（固定锚点），本轮图层用中性色板占位色块，量产插画就位后把 `<rect>` 替换为 `<image href="/illustrations/...">` 即可，不改视图结构；`FormulaOutfitCard` 加「看看上身效果」按钮切换文字公式 / 人偶视图；`share-card.ts` 右侧 canvas 绘入简笔人偶 + 槽位色块占位，文字公式条目保留在左列。红线：运行时不调 AI 生图、不接试穿 API、不新增网络请求与 Key。首屏 3 秒红线只考核文字公式卡；插画懒加载 / 异步补上，文字不等图（本轮人偶为本地 SVG，天然不阻塞）。可选增强（不做不验收）：有衣橱用户衣物层替换为该件裁剪缩略图。
-  - **样图闸门（当前搁置，等用户通知再做）**：用最终锚点出样——单件 3 张（白 T / 直筒裤 / 运动鞋）+ 组合态 1 张（同三件上人偶），发用户把关风格；组合态通过才量产 12 张；风格被否只改锚点重出样，不全量返工。本轮不调用任何生图工具。
+  - **风格锚点 prompt（B 路线定稿，量产唯一基准；中途不换临时 prompt）**：
+    > 日系水彩时装穿搭插画；纤细褐色描边（非粗黑卡通轮廓线）；柔和低饱和平涂 + 清水彩明暗，轻柔布料纹理；正面全身、统一角度；无品牌标识、无任何文字与水印、无投影残留、无背景道具。
+    - 人偶底图：米白水彩纸底；单品图层：一律纯白底（构建期抠透明底）。
+    - **人偶四条修正**：① 无脸——面部留白，或极淡一条线暗示，不画眼睛（二选一容差，不因措辞对不上重跑）；② 约 5 头身，头宽不超肩宽，骨架结构正确，正面自然站姿；③ 双臂自然垂放身体两侧，肩线 / 腰线 / 下摆三处槽位区无遮挡；姿势禁词：插兜、抱臂、手叉腰；④ 纸底晕染只用于人偶底图，单品图层白底。
+    - **路线取舍**：A 写实摄影放弃——单品平铺/侧面与人台正面角度不对齐，只能整套出图，组合数爆炸，撑不起「换一件试试」；B 单件统一正面角度出图层，12 件单品 = 12 个文件，任意组合实时拼。质感差距靠锚点面料描述补；分享图为 Canvas 整体合成导出，画风统一在 B。
+  - **已过闸资产（用户产出，槽位映射；待清理后入库 `public/illustrations/`）**：
+    | 文件 | 槽位 | 品类 | 备注 |
+    | --- | --- | --- | --- |
+    | `top-tee-white-cropped` | TOP | 白短 T | 水彩白 T，褐描边 |
+    | `outer-tweed-beige` | OUTER | 杏色粗花呢短外套 | 金扣编织滚边 |
+    | `bottom-jeans-wide-blue` | BOTTOM | 浅蓝阔腿牛仔裤 | 腰头皮标小字待擦 |
+    | `shoes-flats-white` | SHOES | 米白尖头平底单鞋 | 鞋垫小字待擦 |
+    | `accessory-bag-white-chain` | ACCESSORY | 白链条小方包 | 包面/锁头伪品牌文字待擦 |
+    | `accessory-necklace-gold` | ACCESSORY | 金圆牌项链 | 无文字，可直接用 |
+    | `ref-outfit-female` | — | 小香风整套女版 | 仅作风控/人台参考，不入叠穿图层 |
+  - **已收资产待清理项**：全部左上角「超级小爱 AI 生成」水印需裁除/擦除；包面、锁头、鞋垫、腰头皮标上的伪品牌乱码文字擦除；右侧与脚下投影在抠图时一并去掉，不留灰边；JPG 白底构建期转真实 alpha 透明 PNG，边缘清理后真机相册核验，不以「文件是 PNG」代替。
+  - **缺口清单（按锚点生成，统一白底、正面、平铺无人物、无文字水印）**：
+    - 第一批未收到原图：`shirt-chambray`（浅蓝衬衫，TOP）、`pants-straight`（米白直筒裤，BOTTOM）、`shorts-cotton`（牛仔短裤，BOTTOM）、`sneakers-white`（白帆布鞋，SHOES）、`knit-cardigan`（针织开衫，OUTER）。
+    - 其余按温度档补齐：`dress-floral`（碎花连衣裙，DRESS）、`shorts-khaki`（卡其短裤，BOTTOM）、`trench-beige`（风衣，OUTER）、`skirt-pleated`（百褶半裙，BOTTOM）、`sandals`（凉鞋，SHOES）；毛衣/卫衣/夹克/棉服/羽绒服/板鞋/短靴等按需补。
+  - **版权凭据**：插画为 AI 生成的自有资产，锚点 prompt / 色板 / 线条 / 视角统一存档于本条目；用户产出的过闸图同属自有资产；禁止抓网图、禁止外链图床。
+  - **透明底口径**：模型直出透明若带白边 / 杂边，改为纯色底生成 + 程序化去底与边缘清理；交付物必须带真实 alpha 通道。
+  - **呈现骨架**：人偶底图 + 单品图层按公式槽位分层合成；`MannequinView` 由 SVG 占位色块改为真实插画图层映射；`FormulaOutfitCard`「看看上身效果」切换文字公式 / 人偶视图；`share-card.ts` Canvas 绘入叠穿结果，文字公式保留。红线：运行时不调 AI 生图、不接试穿 API、不新增网络请求与 Key。首屏 3 秒红线只考核文字公式卡；插画懒加载 / 异步补上，文字不等图。可选增强（不做不验收）：有衣橱用户衣物层替换为该件裁剪缩略图。
+  - **任务 6 端侧抠图红线口径（评审结论）**：分割模型（ONNX / U2-Net / MobileSAM）权重打包进 `public/` 同源静态资源、浏览器本地 WebGL/WASM 推理，不带 Key、不调第三方抠图 API → **不触**「新增运行时网络请求 + Key」红线（权重是随包静态文件，非运行时外部请求）；权重几十 MB 必须懒加载，首屏不载入。禁：服务端抠图 API、传统色域魔棒、运行时 AI 生图、自动抚平褶皱。v1 只做四点缩放 / 旋转微调对齐槽位，皱褶接受不熨平；v2 再做四点 warp。
 - **顺手项 C 天气源一致性核对（结论：定位差异，非代码缺陷，不改代码）**：
   - 现象：同日桌面端「泉州 20℃ 雾」，手机分享卡「当前位置 28℃ 晴」。
   - 取值链路：首屏先用默认泉州坐标 `24.93,118.61` 起天气，`refreshByGeo` 后台定位补刷；定位成功后用真实 GPS 经纬度但不传 `cityHint`，逆地理失败回退「当前位置」。源顺序：和风 now → 和风 3d 首日高低温均值 → Open-Meteo → wttr.in → localStorage 缓存。
@@ -784,4 +796,17 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **本机验证**：`npm run lint` 0 错误（5 条既有 `set-state-in-effect` / catch 未用警告，无新增）；`npm run build` 通过。产物扫描：`sk-[a-z0-9]{20,}` 0、`api.deepseek.com` 0、`Bearer` 0、`VITE_AI_API_KEY` 0、`ghp_` 0；`deepseek` 2 处均为模型名 `deepseek-flash`（走代理，无直连域名、无 Key）；`fcapp.run` 1（代理兜底，正常）。
 - **线上验证**：commit `3e72429`，run `47055766915` success；线上 JS `index-D0CJq1ky.js`（哈希与本地因 Actions 构建环境压缩略有差异，内容逐条核对）200，CSS `index-DAAKObos.css` 与本地一致；`拍一件试试`、四场景名、`看看上身效果`/`返回公式`、四条场景 tagline 均命中；安全扫描同本机全 0；`/`、manifest、`404.html`、CSS、图标均 200。
 - **待真机复核（归 #63）**：新用户首页点入口 → 传真实衣物照 → 中文名 + 四标签回填 + 专属缩略图，全程零配置；失败分支回归不变。四场景各点一遍方案与场景匹配（面试不出运动装）；场景方案下分享卡片可生成、内容正确。空衣橱点按钮出人偶、槽位与公式一致；分享图真机无错位、中文正常；弱网 / 慢速下首屏文字公式仍 3 秒出、插画不阻塞。同屏四件插画叠人偶风格成套、无白边杂边（待量产插画后真机相册核验）。
+
+### 44. 批三：B 路线插画量产 + 分层叠穿接入 + 任务 6 抠图口径
+
+- **风格定稿**：B 日系水彩手绘，A 写实放弃——A 单品平铺/侧面与人台正面角度不对齐，只能整套出图、组合数爆炸，撑不起「换一件试试」；B 单件统一正面角度出图层，任意组合实时拼，质感差距靠锚点面料描述补，分享图 Canvas 整体合成统一在 B。
+- **已落地资产**：22 件单品透明 PNG（清单见 `public/illustrations/README.md`），最长边 512，共约 1.84 MB；构建期去底脚本 `scripts/illustrations-to-alpha.mjs`：四边泛洪连通近白背景置 alpha=0，被描边包围的衣物内部白色保留，缩至 512 输出压缩 PNG 并写 `manifest.json`；源图 JPG 在 `scripts/illustrations/raw/`（不入库，可按锚点 prompt 重新生成）。
+- **分层叠穿**：`src/lib/illustrations.ts` 按温度档 `band` + 槽位 `slot` 选一件代表单品；`MannequinView` 保留中性轮廓底（水彩人偶定稿后替换），槽位按 下装→上装→外套→配饰→鞋 分层叠 `<image>` 图层，图缺失或 `onError` 回退中性色块；`share-card.ts` 异步 `Image` 加载同源 PNG、等比 contain 绘入右侧人偶区，色块兜底，加载失败不出错。
+- **懒加载口径**：人偶图层只在切到「看看上身效果」视图后挂载渲染；分享图在卡片渲染时才加载同源 PNG；文字公式首屏先出、不等插画。
+- **任务 6 端侧抠图 · 红线评审结论**：分割模型（ONNX / U2-Net / MobileSAM）权重打包进 `public/` 同源静态资源、浏览器本地 WebGL/WASM 推理，不带 Key、不调第三方抠图 API → **不触**「新增运行时网络请求 + Key」红线（权重是随包静态文件，非运行时外部请求）；权重几十 MB 必须懒加载、首屏不载入。禁：服务端抠图 API、传统色域魔棒、运行时 AI 生图、自动抚平褶皱。v1 只做四点缩放/旋转微调对齐槽位，皱褶接受不熨平；v2 再做四点 warp。
+- **任务 6 待办（下批，#107）**：模型选型与权重体积评估；拍摄引导（纯色背景 / 铺平 / 占满画面）；手动修边笔刷（加一笔 / 擦一笔改 mask，v1 必须有）；降级策略——抠不好或用户不抠 → 原图裁剪进衣橱卡片，叠穿是加分项不是必经，抠图挂了产品不瘫。
+- **待补**：水彩人偶定稿底图（无脸女版 / 极简五官版 / 光头版 / 男版）在用户侧，本会话未入文件；就位后替换 `MannequinView` 中性 SVG 轮廓。第一批未收到原图的品类已按 B 锚点重生成。
+- **改动文件**：`src/lib/recommend.ts`（导出 `Slot`）、`src/lib/illustrations.ts`（新建）、`src/components/outfit/MannequinView.tsx`、`src/components/outfit/FormulaOutfitCard.tsx`、`src/lib/share-card.ts`、`scripts/illustrations-to-alpha.mjs`（新建）、`public/illustrations/`（22 PNG + manifest + README）、`.gitignore`、`docs/notes.md`。
+- **本机验证**：`npm run lint` 0 错误（5 条既有警告，无新增）；`npm run build` 通过；22 PNG + manifest 入 `dist/illustrations`；bundle 扫描 `sk-` 0、`api.deepseek.com` 0、`Bearer` 0、`VITE_AI_API_KEY` 0、`ghp_` 0、`workers.dev` 0；`deepseek` 2 处为模型名，`fcapp.run` 1 处代理兜底，均正常。
+- **待线上核对**：提交后 Actions success；线上插画 200；人偶视图四档叠穿无错位、分享图绘入图层、弱网文字公式 3 秒出、插画不阻塞。
 

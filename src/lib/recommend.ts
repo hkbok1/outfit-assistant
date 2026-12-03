@@ -41,7 +41,7 @@ export function bandInfo(band: TempBand): TempBandInfo {
 
 // ---------- 搭配槽位与主题 ----------
 
-type Slot = 'TOP' | 'BOTTOM' | 'OUTER' | 'SHOES' | 'ACCESSORY'
+export type Slot = 'TOP' | 'BOTTOM' | 'OUTER' | 'SHOES' | 'ACCESSORY'
 
 const SLOT_CATEGORY: Record<Slot, ClothCategory[]> = {
   TOP: ['TOP'],

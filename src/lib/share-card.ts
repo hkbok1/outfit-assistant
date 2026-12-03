@@ -1,6 +1,7 @@
 // 分享穿搭卡片：把冷启动公式方案绘制成一张竖屏图片。
 // 只画公式文案与规则，不出现 mock 商品、价格、购物链接；中文走系统字体栈，不引外部字体文件。
-import type { FormulaOutfit, FormulaPiece } from './recommend'
+import type { FormulaOutfit, FormulaPiece, Slot } from './recommend'
+import { illustrationFor } from './illustrations'
 
 const CARD_WIDTH = 1080
 const CARD_HEIGHT = 1440
@@ -16,17 +17,54 @@ const SLOT_LABEL: Record<FormulaPiece['slot'], string> = {
   ACCESSORY: '配饰',
 }
 
-/** 人偶槽位占位区域（viewBox 0 0 200 340，与 MannequinView 色板一致） */
-const MANNEQUIN_AREA: Record<FormulaPiece['slot'], { x: number; y: number; w: number; h: number; fill: string }> = {
-  TOP: { x: 72, y: 66, w: 56, h: 84, fill: 'rgba(219, 234, 254, 0.9)' },
-  BOTTOM: { x: 78, y: 148, w: 44, h: 96, fill: 'rgba(231, 216, 196, 0.9)' },
-  OUTER: { x: 68, y: 64, w: 64, h: 92, fill: 'rgba(229, 231, 235, 0.95)' },
-  SHOES: { x: 76, y: 246, w: 48, h: 12, fill: 'rgba(156, 163, 175, 0.9)' },
-  ACCESSORY: { x: 72, y: 66, w: 56, h: 84, fill: 'rgba(243, 244, 246, 0.6)' },
+/** 人偶槽位占位区域（viewBox 0 0 200 340，与 MannequinView 一致） */
+const MANNEQUIN_AREA: Record<Slot, { x: number; y: number; w: number; h: number; fill: string }> = {
+  TOP: { x: 70, y: 64, w: 60, h: 86, fill: 'rgba(219, 234, 254, 0.85)' },
+  BOTTOM: { x: 76, y: 148, w: 48, h: 96, fill: 'rgba(231, 216, 196, 0.85)' },
+  OUTER: { x: 66, y: 62, w: 68, h: 94, fill: 'rgba(229, 231, 235, 0.9)' },
+  SHOES: { x: 72, y: 244, w: 56, h: 16, fill: 'rgba(156, 163, 175, 0.85)' },
+  ACCESSORY: { x: 68, y: 60, w: 64, h: 88, fill: 'rgba(243, 244, 246, 0.6)' },
 }
 
-/** 在卡片右侧画中性人偶轮廓 + 公式槽位色块占位；纯 canvas 本地绘制，不引图片资产 */
-function drawMannequin(
+/** 同源插画加载缓存；加载失败记 null，回退色块 */
+const imageCache = new Map<string, HTMLImageElement | null>()
+
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  const cached = imageCache.get(src)
+  if (cached !== undefined) return Promise.resolve(cached)
+  const promise = new Promise<HTMLImageElement | null>((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = src
+  })
+  void promise.then((img) => imageCache.set(src, img))
+  return promise
+}
+
+/** 图片在槽位矩形内等比 contain 居中绘制 */
+function drawImageContain(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  const ratio = img.width / img.height
+  const boxRatio = w / h
+  let dw = w
+  let dh = h
+  if (ratio > boxRatio) {
+    dh = w / ratio
+  } else {
+    dw = h * ratio
+  }
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh)
+}
+
+/** 在卡片右侧画中性人偶轮廓 + 公式槽位色块与插画图层；纯 canvas 本地绘制 */
+async function drawMannequin(
   ctx: CanvasRenderingContext2D,
   outfit: FormulaOutfit,
   originX: number,
@@ -70,15 +108,20 @@ function drawMannequin(
   ctx.fill()
   ctx.stroke()
 
-  // 衣物分层：下装 → 上装 → 外套 → 鞋
+  // 衣物分层：下装 → 上装 → 外套 → 配饰 → 鞋；色块兜底，插画叠加
   const bySlot = new Map(outfit.pieces.map((p) => [p.slot, p]))
-  const order: FormulaPiece['slot'][] = ['BOTTOM', 'TOP', 'OUTER', 'SHOES']
+  const order: Slot[] = ['BOTTOM', 'TOP', 'OUTER', 'ACCESSORY', 'SHOES']
   for (const slot of order) {
     if (!bySlot.has(slot)) continue
     const a = MANNEQUIN_AREA[slot]
     ctx.fillStyle = a.fill
     roundRect(ctx, a.x, a.y, a.w, a.h, 8)
     ctx.fill()
+    const src = illustrationFor(outfit.band, slot)
+    if (src) {
+      const img = await loadImage(src)
+      if (img) drawImageContain(ctx, img, a.x, a.y, a.w, a.h)
+    }
   }
   ctx.restore()
 }
@@ -117,7 +160,7 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
   return lines
 }
 
-function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit) {
+async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit) {
   // 背景：与首页天气卡一致的靛蓝 → 天蓝渐变
   const grad = ctx.createLinearGradient(0, 0, 0, CARD_HEIGHT)
   grad.addColorStop(0, '#6366f1')
@@ -187,8 +230,8 @@ function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit) {
     y += 132
   })
 
-  // 右侧人偶叠穿占位（文字公式条目保留在左列）
-  drawMannequin(ctx, outfit, panelX + panelW - 250, panelY + 120, 1.0)
+  // 右侧人偶叠穿（文字公式条目保留在左列）
+  await drawMannequin(ctx, outfit, panelX + panelW - 250, panelY + 120, 1.0)
 
   // 底部规则条（面板内）
   const ruleY = panelY + panelH - 96
@@ -215,7 +258,7 @@ export async function renderShareCard(outfit: FormulaOutfit): Promise<Blob> {
   canvas.height = CARD_HEIGHT
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('canvas unavailable')
-  drawCard(ctx, outfit)
+  await drawCard(ctx, outfit)
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw new Error('render failed')
   return blob

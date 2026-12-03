@@ -34,3 +34,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# 插画中间源图（构建期产物；最终透明 PNG 入 public/illustrations，锚点 prompt 存档 docs/notes.md）
+scripts/illustrations/raw/
+# 待核验临时附件目录（清理入库后移除，不随包提交）
+.assets-review/
