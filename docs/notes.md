@@ -782,5 +782,6 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
   - 判定：主因是**定位差异**（手机真实 GPS vs 桌面默认泉州坐标；手机定位后逆地理失败显「当前位置」），叠加各端命中源 / 缓存时刻不同；非代码缺陷，属定位差异只记录说明、不改代码。
 - **改动文件**：`src/pages/HomePage.tsx`、`src/pages/WardrobePage.tsx`、`src/lib/recommend.ts`、`src/components/outfit/SceneSelector.tsx`（新建）、`src/components/outfit/OutfitRecommend.tsx`、`src/components/outfit/FormulaOutfitCard.tsx`、`src/components/outfit/MannequinView.tsx`（新建）、`src/lib/share-card.ts`、`public/illustrations/README.md`（新建占位）。
 - **本机验证**：`npm run lint` 0 错误（5 条既有 `set-state-in-effect` / catch 未用警告，无新增）；`npm run build` 通过。产物扫描：`sk-[a-z0-9]{20,}` 0、`api.deepseek.com` 0、`Bearer` 0、`VITE_AI_API_KEY` 0、`ghp_` 0；`deepseek` 2 处均为模型名 `deepseek-flash`（走代理，无直连域名、无 Key）；`fcapp.run` 1（代理兜底，正常）。
+- **线上验证**：commit `3e72429`，run `47055766915` success；线上 JS `index-D0CJq1ky.js`（哈希与本地因 Actions 构建环境压缩略有差异，内容逐条核对）200，CSS `index-DAAKObos.css` 与本地一致；`拍一件试试`、四场景名、`看看上身效果`/`返回公式`、四条场景 tagline 均命中；安全扫描同本机全 0；`/`、manifest、`404.html`、CSS、图标均 200。
 - **待真机复核（归 #63）**：新用户首页点入口 → 传真实衣物照 → 中文名 + 四标签回填 + 专属缩略图，全程零配置；失败分支回归不变。四场景各点一遍方案与场景匹配（面试不出运动装）；场景方案下分享卡片可生成、内容正确。空衣橱点按钮出人偶、槽位与公式一致；分享图真机无错位、中文正常；弱网 / 慢速下首屏文字公式仍 3 秒出、插画不阻塞。同屏四件插画叠人偶风格成套、无白边杂边（待量产插画后真机相册核验）。
 

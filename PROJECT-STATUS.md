@@ -26,7 +26,7 @@
 | 项 | 值 |
 | --- | --- |
 | 远端 | `https://github.com/hkbok1/outfit-assistant.git`（**私有**） |
-| 分支 | `main`；远端 HEAD `50a4ed1` |
+| 分支 | `main`；远端 HEAD `3e72429` |
 | 线上地址 | **https://hkb-outfit.surge.sh** （HTTPS，Surge 免费静态托管，全球 CDN） |
 | 自动部署 | `.github/workflows/deploy-surge.yml`：push `main` 或手动 `workflow_dispatch` → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh`。流水线仅注入 `SURGE_TOKEN`，已无 `VITE_AI_API_KEY` 注入行 |
 | 流水线鉴权 | 仓库加密 secret `SURGE_TOKEN`（已写入；不在代码里出现） |
@@ -113,7 +113,7 @@
 - [x] 第二十九步季节标签温度优先：commit `32562e4`，run `46890531788` success。**改动**：`outfit-advisor.ts` 的 `seasonOf(temperature, month)` 改为 ≥22℃ 夏、15~22℃ 秋、<8℃ 冬，8~15℃ 中间带按月辅助；调用处传入气温。**验收**：20℃ 落秋季（不再冬季）、0℃ 以下冬季、25℃ 夏季。
 - [x] 第三十步隐藏发现入口：commit `a5152f7`，run `46890575853` success。**改动**：`BottomNav.tsx` 四 Tab 改三格（首页/衣橱/我的）；`App.tsx` `/discover` 重定向首页，`DiscoverPage.tsx` 组件保留。**验收**：导航三 Tab；直访 `/discover` 回首页不出空占位。本机 build 通过、lint 0 错误；线上 JS `index-CpvEtXgA.js` 200，manifest/404 200。
 - [x] 第三十一步 批一冷启动公式卡 + 分享图：commit `50a4ed1`，run `47042113309` success。**本机验证**：`npm run lint` 0 错误（5 条既有 `set-state-in-effect` 警告，无新增）；`npm run build` 通过，JS `index-DOmR6-Rb.js`、CSS `index-DHiAhXl3.css`；产物 `sk-[a-z0-9]{20,}` 0、`api.deepseek.com` 0、`Bearer` 0、新旧 Key 片段 0、`VITE_AI_API_KEY` 0、`fcapp.run` 1。**线上验证**：线上 JS `index-DOmR6-Rb.js`（与本地哈希一致）200，`今日照穿` 3、`保存穿搭图` 1、`拍一件衣服` 1、`公式搭配` 1、`今日搭配方案` 1（有衣橱分支标题保留）；分享图标识 1080/1440、PingFang SC/Microsoft YaHei、`navigator.share`、`toBlob` 均命中。**待真机（#63）**：无痕空衣橱 3 秒内出公式方案、无 mock 商品；存图后相册打开中文无乱码/缺字、圆角布局无裁切、内容是公式不是商品；有衣橱回归推荐结构与季节温度带。
-- [~] 第三十二步 批二呈现层改造（识衣 C 位 + 场景选择器 + 人偶叠穿骨架 + 天气核对）：**本机验证**（待提交推送后补线上 run / 哈希）。`npm run lint` 0 错误（5 条既有警告，无新增）；`npm run build` 通过，JS `index-DF8Fc0EO.js`、CSS `index-DAAKObos.css`。产物扫描：`sk-` 0、`api.deepseek.com` 0、`Bearer` 0、`VITE_AI_API_KEY` 0、`ghp_` 0；`deepseek` 2 处均为模型名 `deepseek-flash`（走代理）；`fcapp.run` 1。改动：首页「拍一件试试」直达 `/wardrobe?new=1`；四场景按钮过滤主题方案；公式卡人偶视图切换；分享图右侧人偶占位层；插画锚点 prompt 与 12 件资产清单存档 `docs/notes.md` 第 43 条，样图闸门搁置待用户通知。**顺手项 C 结论**：天气分歧主因为定位差异（手机真实 GPS vs 桌面默认泉州坐标 + 逆地理失败显「当前位置」），叠加源/缓存时刻不同；同坐标各源仅差约 2℃，非代码缺陷，不改代码。**待线上/真机（#63）**：四场景方案匹配（面试不出运动装）；场景方案分享图可生成；空衣橱出人偶、槽位与公式一致；弱网文字公式 3 秒出、插画不阻塞；识衣拍照回填四标签 + 专属缩略图零配置；失败分支回归不变。
+- [x] 第三十二步 批二呈现层改造（识衣 C 位 + 场景选择器 + 人偶叠穿骨架 + 天气核对）：commit `3e72429`，run `47055766915` success（push `main`，deploy 全绿）。**本机验证**：`npm run lint` 0 错误（5 条既有警告，无新增）；`npm run build` 通过，本地 JS `index-DF8Fc0EO.js`、CSS `index-DAAKObos.css`；产物扫描：`sk-` 0、`api.deepseek.com` 0、`Bearer` 0、`VITE_AI_API_KEY` 0、`ghp_` 0；`deepseek` 2 处均为模型名 `deepseek-flash`（走代理）；`fcapp.run` 1。**线上验证**：线上 JS `index-D0CJq1ky.js`（哈希与本地因 Actions 构建环境压缩略有差异，内容已逐条核对）200，CSS `index-DAAKObos.css` 与本地一致；`拍一件试试` 1、`通勤` 5、`约会` 1、`面试` 1、`看看上身效果` 1、`返回公式` 1、`今日照穿` 3、四条场景 tagline（利落耐看/干净精致/稳重得体/轻便透气）各 1；安全项 `sk-`/直连域名/`Bearer`/`VITE_AI_API_KEY`/`ghp_` 全 0；`/`、manifest、`404.html`、CSS、192 图标均 200。改动：首页「拍一件试试」直达 `/wardrobe?new=1`；四场景按钮过滤主题方案；公式卡人偶视图切换；分享图右侧人偶占位层；插画锚点 prompt 与 12 件资产清单存档 `docs/notes.md` 第 43 条，样图闸门搁置待用户通知。**顺手项 C 结论**：天气分歧主因为定位差异（手机真实 GPS vs 桌面默认泉州坐标 + 逆地理失败显「当前位置」），叠加源/缓存时刻不同；同坐标各源仅差约 2℃，非代码缺陷，不改代码。**待真机（#63）**：四场景方案匹配（面试不出运动装）；场景方案分享图可生成；空衣橱出人偶、槽位与公式一致；弱网文字公式 3 秒出、插画不阻塞；识衣拍照回填四标签 + 专属缩略图零配置；失败分支回归不变。
 
 ## 6. 待办与后续路线
 
