@@ -3,13 +3,16 @@ import { RefreshCw, ShoppingBag } from 'lucide-react'
 import {
   formatPrice,
   generateOutfits,
+  SCENES,
   type MockProduct,
   type OutfitPiece,
   type RecommendedOutfit,
+  type SceneKey,
 } from '../../lib/recommend'
 import { jdLink, taobaoLink } from '../../lib/shop-links'
 import StylistCard from './StylistCard'
 import FormulaOutfitCard from './FormulaOutfitCard'
+import SceneSelector from './SceneSelector'
 import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 import type { BodyProfile } from '../../types/models'
@@ -133,18 +136,26 @@ interface OutfitRecommendProps {
 
 export default function OutfitRecommend({ weather, clothes, profile }: OutfitRecommendProps) {
   const [seed, setSeed] = useState(0)
+  const [scene, setScene] = useState<SceneKey | null>(null)
   const outfits = useMemo(() => generateOutfits({ weather, clothes }, seed), [weather, clothes, seed])
 
-  // 三套方案里去重后的缺失单品汇总，记录首次出现时所属主题
+  // 选中场景后映射到既有主题：有衣橱时只展示匹配该主题的方案；未选场景保留三套
+  const sceneTheme = SCENES.find((s) => s.key === scene)?.theme
+  const visibleOutfits = useMemo(
+    () => (sceneTheme ? outfits.filter((o) => o.theme === sceneTheme) : outfits),
+    [outfits, sceneTheme],
+  )
+
+  // 可见方案里去重后的缺失单品汇总，记录首次出现时所属主题
   const missingAll = useMemo(() => {
     const map = new Map<string, { product: MockProduct; theme: string }>()
-    for (const outfit of outfits) {
+    for (const outfit of visibleOutfits) {
       for (const product of outfit.missing) {
         if (!map.has(product.id)) map.set(product.id, { product, theme: outfit.theme })
       }
     }
     return [...map.values()]
-  }, [outfits])
+  }, [visibleOutfits])
 
   // 空衣橱冷启动：不渲染三套 mock 商品方案，改出一张纯本地公式卡；有衣橱时沿用下面的规则搭配
   const isEmpty = clothes.length === 0
@@ -152,7 +163,8 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
   if (isEmpty) {
     return (
       <section className="space-y-3">
-        <FormulaOutfitCard weather={weather} />
+        <SceneSelector value={scene} onChange={setScene} />
+        <FormulaOutfitCard weather={weather} sceneKey={scene} />
         <StylistCard weather={weather} clothes={clothes} profile={profile} />
       </section>
     )
@@ -170,7 +182,9 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
         </button>
       </div>
 
-      {outfits.map((outfit) => (
+      <SceneSelector value={scene} onChange={setScene} />
+
+      {visibleOutfits.map((outfit) => (
         <OutfitCard key={outfit.id} outfit={outfit} />
       ))}
 

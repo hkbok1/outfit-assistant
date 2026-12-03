@@ -756,3 +756,31 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **本机验证**：`npm run lint` 0 错误（5 条既有 `set-state-in-effect` 警告，无新增）；`npm run build` 通过。产物扫描：`sk-[a-z0-9]{20,}` 0、`api.deepseek.com` 0、`Bearer` 0、新旧 Key 片段 0、`VITE_AI_API_KEY` 0、`fcapp.run` 1（代理兜底，正常）。
 - **线上验证**：run `47042113309` success（commit `50a4ed1`）；线上 JS `index-DOmR6-Rb.js` 与本地哈希一致 200，`今日照穿` / `保存穿搭图` / `拍一件衣服` / `公式搭配` 命中，分享图 1080×1440、系统字体栈、`navigator.share`、`toBlob` 均入包；安全扫描同本机全 0。
 - **待真机复核（归 #63）**：无痕 + 空衣橱 3 秒内出可照抄公式方案、无 mock 商品；点分享存图后在手机相册打开——中文无乱码 / 缺字、圆角与布局无裁切、内容是公式不是商品；有衣橱用户回归推荐结构不变、季节标签仍按温度带。
+
+### 43. 批二：识衣首页 C 位 + 场景选择器 + 人偶叠穿骨架 + 天气源一致性核对
+
+- **口径**：本轮全部为呈现层 + 本地资产改动；不碰架构、不碰代理与 Key、不新增运行时网络请求；不 reintroduce 任何前端 Key；识衣失败 / 超时照旧橙色提示，不新增静默路径。
+- **任务 3 首页识衣 C 位**：`HomePage` 天气卡之后加一条醒目 indigo 实心入口条「拍一件试试 / 拍照识衣，自动填品类·颜色·风格·季节」，点击 `navigate('/wardrobe?new=1')`。`WardrobePage` 用 `useSearchParams`，`showSingle` 初始值读 `?new=1`；新增 `closeSingle` 关闭表单并清掉 query（避免刷新后重复自动展开），`ClothForm` 的 `onSaved` / `onCancel` 改走 `closeSingle`。直达 `ClothForm` 单件上传，代理链路已上线、新用户开箱即用；公式卡识衣引导按钮同步改跳 `/wardrobe?new=1`。
+- **任务 4 场景选择器**：`recommend.ts` 新增 `SceneKey`（COMMUTE / DATE / INTERVIEW / SPORT）、`Scene`、`SCENES` 四场景与 `SCENE_RULE` 场景约束表；`FormulaOutfit` 增补 `sceneKey?/sceneLabel?/tagline?`；`buildFormulaOutfit(weather, sceneKey?)` 在选中场景时用场景规则覆盖温度档默认规则。新建 `SceneSelector.tsx`：四按钮受控 `value/onChange`，再点已选场景回 `null`（回默认）。`OutfitRecommend` 加 `scene` state，`sceneTheme` 由场景查表得到；`visibleOutfits = sceneTheme ? outfits.filter(o.theme===sceneTheme) : outfits`；`missingAll` 基于 `visibleOutfits` 汇总。空衣橱分支渲染 `SceneSelector + FormulaOutfitCard(weather, sceneKey) + StylistCard`；有衣橱分支标题行下渲染 `SceneSelector`，列表改 `visibleOutfits.map`，缺品汇总随之收敛。
+  - 场景映射：通勤 → FORMAL「利落耐看，适合日常上班」；约会 → CASUAL「干净精致，带一点松弛感」；面试 → FORMAL「稳重得体，避开运动感」；运动 → SPORT「轻便透气，方便活动」。面试选中只保留 FORMAL 主题方案，过滤掉 SPORT，不出运动装。纯本地规则，不调 AI；与冷启动卡共用渲染组件；衣橱有货优先 `pickWardrobe` 组合已有衣物，无货出公式。
+- **任务 5 公式方案视觉化（骨架 + 存档，样图闸门搁置）**：
+  - **风格锚点 prompt（固定，量产唯一基准；中途不换临时 prompt）**：
+    > 扁平矢量时装插画；中性无性别人偶正面全身立绘；简洁几何剪裁、哑光平涂色块；描边 2px、深灰 `#374151`；柔和低饱和色板——米白 `#F3F4F6`、雾蓝 `#DBEAFE`、卡其 `#E7D8C4`、浅灰 `#E5E7EB`；居中构图，比例统一 3:4，衣物分层清晰便于叠穿；无面部五官、无品牌标识、无文字、无阴影高光渐变、无背景道具。
+  - **资产清单（规划 12 件，命名 `槽位-品类-色板`，小写连字符，落 `public/illustrations/`）**：
+    - TOP：`tee-white`、`shirt-chambray`、`knit-gray`、`hoodie-navy`
+    - BOTTOM：`pants-straight`、`chino-khaki`、`shorts-cotton`、`skirt-midi`
+    - OUTER：`trench-beige`、`jacket-olive`、`jacket-padded`、`down-light`
+    - SHOES：`sneakers-white`、`loafers-casual`、`boots-ankle`、`sandals`
+  - **版权凭据**：插画为 AI 生成的自有资产，锚点 prompt / 色板 / 线条 / 视角统一存档于本条目；禁止抓网图、禁止外链图床。
+  - **透明底口径**：模型直出透明若带白边 / 杂边，改为纯色底生成 + 程序化去底与边缘清理；交付物必须带真实 alpha 通道，真机相册核验，不以「文件是 PNG」代替。
+  - **呈现骨架（本轮无插画资产，全部本地渲染）**：`MannequinView.tsx` 本地 SVG 中性人偶轮廓 1 个，插画衣物按公式槽位分层叠穿（固定锚点），本轮图层用中性色板占位色块，量产插画就位后把 `<rect>` 替换为 `<image href="/illustrations/...">` 即可，不改视图结构；`FormulaOutfitCard` 加「看看上身效果」按钮切换文字公式 / 人偶视图；`share-card.ts` 右侧 canvas 绘入简笔人偶 + 槽位色块占位，文字公式条目保留在左列。红线：运行时不调 AI 生图、不接试穿 API、不新增网络请求与 Key。首屏 3 秒红线只考核文字公式卡；插画懒加载 / 异步补上，文字不等图（本轮人偶为本地 SVG，天然不阻塞）。可选增强（不做不验收）：有衣橱用户衣物层替换为该件裁剪缩略图。
+  - **样图闸门（当前搁置，等用户通知再做）**：用最终锚点出样——单件 3 张（白 T / 直筒裤 / 运动鞋）+ 组合态 1 张（同三件上人偶），发用户把关风格；组合态通过才量产 12 张；风格被否只改锚点重出样，不全量返工。本轮不调用任何生图工具。
+- **顺手项 C 天气源一致性核对（结论：定位差异，非代码缺陷，不改代码）**：
+  - 现象：同日桌面端「泉州 20℃ 雾」，手机分享卡「当前位置 28℃ 晴」。
+  - 取值链路：首屏先用默认泉州坐标 `24.93,118.61` 起天气，`refreshByGeo` 后台定位补刷；定位成功后用真实 GPS 经纬度但不传 `cityHint`，逆地理失败回退「当前位置」。源顺序：和风 now → 和风 3d 首日高低温均值 → Open-Meteo → wttr.in → localStorage 缓存。
+  - 实测泉州坐标（14:37）：和风 now 27℃ 多云（code 200），Open-Meteo 10s 超时不可用，wttr 29℃ 阴；同坐标各源间仅差约 2℃、天气相近，不存在 8℃ + 晴 / 雾分歧。
+  - 判定：主因是**定位差异**（手机真实 GPS vs 桌面默认泉州坐标；手机定位后逆地理失败显「当前位置」），叠加各端命中源 / 缓存时刻不同；非代码缺陷，属定位差异只记录说明、不改代码。
+- **改动文件**：`src/pages/HomePage.tsx`、`src/pages/WardrobePage.tsx`、`src/lib/recommend.ts`、`src/components/outfit/SceneSelector.tsx`（新建）、`src/components/outfit/OutfitRecommend.tsx`、`src/components/outfit/FormulaOutfitCard.tsx`、`src/components/outfit/MannequinView.tsx`（新建）、`src/lib/share-card.ts`、`public/illustrations/README.md`（新建占位）。
+- **本机验证**：`npm run lint` 0 错误（5 条既有 `set-state-in-effect` / catch 未用警告，无新增）；`npm run build` 通过。产物扫描：`sk-[a-z0-9]{20,}` 0、`api.deepseek.com` 0、`Bearer` 0、`VITE_AI_API_KEY` 0、`ghp_` 0；`deepseek` 2 处均为模型名 `deepseek-flash`（走代理，无直连域名、无 Key）；`fcapp.run` 1（代理兜底，正常）。
+- **待真机复核（归 #63）**：新用户首页点入口 → 传真实衣物照 → 中文名 + 四标签回填 + 专属缩略图，全程零配置；失败分支回归不变。四场景各点一遍方案与场景匹配（面试不出运动装）；场景方案下分享卡片可生成、内容正确。空衣橱点按钮出人偶、槽位与公式一致；分享图真机无错位、中文正常；弱网 / 慢速下首屏文字公式仍 3 秒出、插画不阻塞。同屏四件插画叠人偶风格成套、无白边杂边（待量产插画后真机相册核验）。
+

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Images, Plus, Shirt } from 'lucide-react'
 import FilterBar, { type WardrobeFilters } from '../components/wardrobe/FilterBar'
 import ClothCard from '../components/wardrobe/ClothCard'
@@ -9,7 +10,8 @@ import { listClothes, removeClothes, type WardrobeRecord } from '../lib/wardrobe
 export default function WardrobePage() {
   const [records, setRecords] = useState<WardrobeRecord[]>([])
   const [loading, setLoading] = useState(true)
-  const [showSingle, setShowSingle] = useState(false)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [showSingle, setShowSingle] = useState(() => searchParams.get('new') === '1')
   const [showBatch, setShowBatch] = useState(false)
   const [filters, setFilters] = useState<WardrobeFilters>({ category: '', color: '', season: '' })
 
@@ -18,6 +20,12 @@ export default function WardrobePage() {
     setRecords(rows)
     setLoading(false)
   }, [])
+
+  // 关闭单件表单并清掉直达参数，避免刷新后重复自动展开
+  const closeSingle = useCallback(() => {
+    setShowSingle(false)
+    if (searchParams.get('new') === '1') setSearchParams({}, { replace: true })
+  }, [searchParams, setSearchParams])
 
   useEffect(() => {
     refresh()
@@ -71,10 +79,10 @@ export default function WardrobePage() {
       {showSingle && (
         <ClothForm
           onSaved={() => {
-            setShowSingle(false)
+            closeSingle()
             refresh()
           }}
-          onCancel={() => setShowSingle(false)}
+          onCancel={closeSingle}
         />
       )}
 

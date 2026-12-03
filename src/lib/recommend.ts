@@ -227,6 +227,34 @@ function pickMock(
   return makeMockProduct(category, picked.index, picked.item)
 }
 
+// ---------- 场景选择器（纯本地规则；场景映射到既有主题，不调 AI） ----------
+
+export type SceneKey = 'COMMUTE' | 'DATE' | 'INTERVIEW' | 'SPORT'
+
+export interface Scene {
+  key: SceneKey
+  label: string
+  /** 映射到既有主题，有衣橱时按该主题打分组合已有衣物 */
+  theme: ThemeKey
+  /** 场景一句话定位，展示在公式卡上 */
+  tagline: string
+}
+
+export const SCENES: Scene[] = [
+  { key: 'COMMUTE', label: '通勤', theme: 'FORMAL', tagline: '利落耐看，适合日常上班' },
+  { key: 'DATE', label: '约会', theme: 'CASUAL', tagline: '干净精致，带一点松弛感' },
+  { key: 'INTERVIEW', label: '面试', theme: 'FORMAL', tagline: '稳重得体，避开运动感' },
+  { key: 'SPORT', label: '运动', theme: 'SPORT', tagline: '轻便透气，方便活动' },
+]
+
+/** 各场景的配色 / 场合约束；选中场景后覆盖温度档默认规则 */
+const SCENE_RULE: Record<SceneKey, string> = {
+  COMMUTE: '配色沉稳不张扬，全身不超过三色',
+  DATE: '干净清爽，用一件小面积亮色点睛',
+  INTERVIEW: '版型合身端庄，避免运动面料与大 logo',
+  SPORT: '速干透气优先，鞋子选有支撑的运动鞋',
+}
+
 // ---------- 冷启动公式方案（空衣橱：纯本地规则，不调 AI、不含 mock 商品 / 价格 / 链接） ----------
 
 export interface FormulaPiece {
@@ -244,6 +272,10 @@ export interface FormulaOutfit {
   pieces: FormulaPiece[]
   /** 一条配色 / 场合规则 */
   rule: string
+  /** 选中的场景（未选场景时为空） */
+  sceneKey?: SceneKey
+  sceneLabel?: string
+  tagline?: string
 }
 
 /** 各温度档的品类公式与一条穿衣规则；文案中性，不出现品牌、价格与商品图 */
@@ -302,16 +334,20 @@ const FORMULA_BY_BAND: Record<TempBand, { pieces: FormulaPiece[]; rule: string }
   },
 }
 
-/** 空衣橱冷启动：按天气温度档生成一套可照抄的品类公式，纯本地规则 */
-export function buildFormulaOutfit(weather: WeatherInfo): FormulaOutfit {
+/** 空衣橱冷启动：按天气温度档生成一套可照抄的品类公式，纯本地规则；可叠加场景约束 */
+export function buildFormulaOutfit(weather: WeatherInfo, sceneKey?: SceneKey): FormulaOutfit {
   const band = bandOf(weather.temperature)
   const formula = FORMULA_BY_BAND[band]
+  const scene = SCENES.find((s) => s.key === sceneKey)
   return {
     band,
     bandLabel: bandInfo(band).label,
     weatherLine: `${weather.city} · ${weather.temperature}℃ ${weather.conditionLabel}`,
     pieces: formula.pieces,
-    rule: formula.rule,
+    rule: scene ? SCENE_RULE[scene.key] : formula.rule,
+    sceneKey: scene?.key,
+    sceneLabel: scene?.label,
+    tagline: scene?.tagline,
   }
 }
 

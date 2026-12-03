@@ -16,6 +16,73 @@ const SLOT_LABEL: Record<FormulaPiece['slot'], string> = {
   ACCESSORY: '配饰',
 }
 
+/** 人偶槽位占位区域（viewBox 0 0 200 340，与 MannequinView 色板一致） */
+const MANNEQUIN_AREA: Record<FormulaPiece['slot'], { x: number; y: number; w: number; h: number; fill: string }> = {
+  TOP: { x: 72, y: 66, w: 56, h: 84, fill: 'rgba(219, 234, 254, 0.9)' },
+  BOTTOM: { x: 78, y: 148, w: 44, h: 96, fill: 'rgba(231, 216, 196, 0.9)' },
+  OUTER: { x: 68, y: 64, w: 64, h: 92, fill: 'rgba(229, 231, 235, 0.95)' },
+  SHOES: { x: 76, y: 246, w: 48, h: 12, fill: 'rgba(156, 163, 175, 0.9)' },
+  ACCESSORY: { x: 72, y: 66, w: 56, h: 84, fill: 'rgba(243, 244, 246, 0.6)' },
+}
+
+/** 在卡片右侧画中性人偶轮廓 + 公式槽位色块占位；纯 canvas 本地绘制，不引图片资产 */
+function drawMannequin(
+  ctx: CanvasRenderingContext2D,
+  outfit: FormulaOutfit,
+  originX: number,
+  originY: number,
+  scale: number,
+) {
+  ctx.save()
+  ctx.translate(originX, originY)
+  ctx.scale(scale, scale)
+  ctx.lineWidth = 1.5
+  ctx.strokeStyle = '#9CA3AF'
+  ctx.fillStyle = '#E5E7EB'
+
+  // 中性轮廓
+  ctx.beginPath()
+  ctx.arc(100, 38, 19, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
+  roundRect(ctx, 94, 55, 12, 9, 2)
+  ctx.fill()
+  ctx.stroke()
+  roundRect(ctx, 72, 66, 56, 84, 10)
+  ctx.fill()
+  ctx.stroke()
+  roundRect(ctx, 56, 70, 16, 76, 8)
+  ctx.fill()
+  ctx.stroke()
+  roundRect(ctx, 128, 70, 16, 76, 8)
+  ctx.fill()
+  ctx.stroke()
+  roundRect(ctx, 80, 150, 18, 92, 8)
+  ctx.fill()
+  ctx.stroke()
+  roundRect(ctx, 102, 150, 18, 92, 8)
+  ctx.fill()
+  ctx.stroke()
+  roundRect(ctx, 76, 246, 22, 12, 4)
+  ctx.fill()
+  ctx.stroke()
+  roundRect(ctx, 102, 246, 22, 12, 4)
+  ctx.fill()
+  ctx.stroke()
+
+  // 衣物分层：下装 → 上装 → 外套 → 鞋
+  const bySlot = new Map(outfit.pieces.map((p) => [p.slot, p]))
+  const order: FormulaPiece['slot'][] = ['BOTTOM', 'TOP', 'OUTER', 'SHOES']
+  for (const slot of order) {
+    if (!bySlot.has(slot)) continue
+    const a = MANNEQUIN_AREA[slot]
+    ctx.fillStyle = a.fill
+    roundRect(ctx, a.x, a.y, a.w, a.h, 8)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
 function roundRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -119,6 +186,9 @@ function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit) {
 
     y += 132
   })
+
+  // 右侧人偶叠穿占位（文字公式条目保留在左列）
+  drawMannequin(ctx, outfit, panelX + panelW - 250, panelY + 120, 1.0)
 
   // 底部规则条（面板内）
   const ruleY = panelY + panelH - 96

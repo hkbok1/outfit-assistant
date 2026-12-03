@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentType, FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
+  Camera,
   Cloud,
   CloudFog,
   CloudLightning,
@@ -49,6 +51,7 @@ type Status = 'loading' | 'ready' | 'error'
 type WeatherSource = 'live' | 'cache'
 
 export default function HomePage() {
+  const navigate = useNavigate()
   const [status, setStatus] = useState<Status>('loading')
   const [weather, setWeather] = useState<WeatherInfo | null>(null)
   const [source, setSource] = useState<WeatherSource>('live')
@@ -289,6 +292,20 @@ export default function HomePage() {
               )}
             </form>
           </section>
+
+          {/* 识衣 C 位入口：直达单件上传表单，开箱即用，不读前端 Key */}
+          <button
+            onClick={() => navigate('/wardrobe?new=1')}
+            className="flex w-full items-center gap-3 rounded-2xl bg-indigo-600 p-4 text-left text-white shadow-sm hover:bg-indigo-500"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15">
+              <Camera size={22} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">拍一件试试</span>
+              <span className="block text-xs opacity-85">拍照识衣，自动填品类 · 颜色 · 风格 · 季节</span>
+            </span>
+          </button>
 
           {/* 穿搭推荐卡片 */}
           {advice ? (

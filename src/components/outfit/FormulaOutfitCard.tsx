@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Camera, Loader2, Share2 } from 'lucide-react'
-import { buildFormulaOutfit, type FormulaPiece } from '../../lib/recommend'
+import { buildFormulaOutfit, type FormulaPiece, type SceneKey } from '../../lib/recommend'
 import { renderShareCard, saveShareCard } from '../../lib/share-card'
+import MannequinView from './MannequinView'
 import type { WeatherInfo } from '../../lib/weather'
 
 const SLOT_LABEL: Record<FormulaPiece['slot'], string> = {
@@ -15,10 +16,19 @@ const SLOT_LABEL: Record<FormulaPiece['slot'], string> = {
 
 type SharePhase = 'idle' | 'saving' | 'saved' | 'error'
 
-export default function FormulaOutfitCard({ weather }: { weather: WeatherInfo }) {
+interface FormulaOutfitCardProps {
+  weather: WeatherInfo
+  sceneKey?: SceneKey | null
+}
+
+export default function FormulaOutfitCard({ weather, sceneKey }: FormulaOutfitCardProps) {
   const navigate = useNavigate()
-  const outfit = useMemo(() => buildFormulaOutfit(weather), [weather])
+  const outfit = useMemo(
+    () => buildFormulaOutfit(weather, sceneKey ?? undefined),
+    [weather, sceneKey],
+  )
   const [phase, setPhase] = useState<SharePhase>('idle')
+  const [view, setView] = useState<'formula' | 'mannequin'>('formula')
 
   async function handleShare() {
     if (phase === 'saving') return
@@ -49,28 +59,45 @@ export default function FormulaOutfitCard({ weather }: { weather: WeatherInfo })
             {outfit.weatherLine} · {outfit.bandLabel}
           </p>
         </div>
-        <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs text-indigo-600">公式搭配</span>
+        <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs text-indigo-600">
+          {outfit.sceneLabel ?? '公式搭配'}
+        </span>
       </div>
 
-      <div className="space-y-2.5">
-        {outfit.pieces.map((piece, index) => (
-          <div key={piece.slot} className="flex items-center gap-3">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-600">
-              {index + 1}
-            </span>
-            <div className="min-w-0">
-              <p className="text-xs text-gray-400">{SLOT_LABEL[piece.slot]}</p>
-              <p className="text-sm text-gray-700">{piece.label}</p>
-            </div>
-          </div>
-        ))}
+      {outfit.tagline && <p className="text-xs text-gray-500">{outfit.tagline}</p>}
+
+      <div className="flex justify-end">
+        <button
+          onClick={() => setView((v) => (v === 'formula' ? 'mannequin' : 'formula'))}
+          className="text-xs text-indigo-600 hover:text-indigo-500"
+        >
+          {view === 'formula' ? '看看上身效果' : '返回公式'}
+        </button>
       </div>
+
+      {view === 'formula' ? (
+        <div className="space-y-2.5">
+          {outfit.pieces.map((piece, index) => (
+            <div key={piece.slot} className="flex items-center gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-600">
+                {index + 1}
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs text-gray-400">{SLOT_LABEL[piece.slot]}</p>
+                <p className="text-sm text-gray-700">{piece.label}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <MannequinView pieces={outfit.pieces} />
+      )}
 
       <p className="rounded-xl bg-indigo-50/60 px-3 py-2.5 text-xs text-indigo-700">{outfit.rule}</p>
 
       <div className="flex gap-2">
         <button
-          onClick={() => navigate('/wardrobe')}
+          onClick={() => navigate('/wardrobe?new=1')}
           className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2.5 text-sm text-white hover:bg-indigo-500"
         >
           <Camera size={16} /> 拍一件衣服，推荐更懂你
