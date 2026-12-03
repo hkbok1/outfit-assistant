@@ -848,3 +848,15 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **线上验证**：远端 main commit `33a72e23ecc9153533c0b67b5c6580a7f75e746b`（github.com:443 直连不通，走 Git Data API 重建；本地 `f8770b0` tree 内容相同、提交元数据不同故 SHA 异）；Actions run `47099064794` completed success @ `33a72e23`。线上 JS `index-eeDqD7Tx.js` 200（Actions 压缩哈希与本地 `D8187Pc1` 略异，内容逐条核对）；CSS `index-vmM88LEx.css` 200 不变；`illustrations/outfits/` 30 张整套图全部 200（6 默认 + 24 场景）；抽 `INTERVIEW-WARM` / `SPORT-WARM` / `WARM` / `INTERVIEW-COOL` / `COMMUTE-COOL` / `DATE-COOL` 六张 SHA256 与本地一致；`manifest.json`、`mannequin-base-female.png` 200（image/png）。线上 bundle 复扫 `sk-` / `api.deepseek.com` / `Bearer` / `VITE_AI_API_KEY` / `ghp_` / `workers.dev` 全 0，`deepseek` 2 处模型名、`fcapp.run` 1 处代理兜底；`/`、`404.html`、`manifest.webmanifest` 均 200。
 - **遗留 / 后续**：白T / 毛衣内搭偏短，素体米色 T 腰侧仍少量外露；裤子米白层次与裤腿间隙弱；跨档薄档资产有限，个别场景 HOT/WARM 同套（硬断言只卡同档两两不同，跨档重复归后续补场景专属单品）；项链与包仍共用 ACCESSORY 层、待分槽（#111）；冷档外套内搭领口水彩半透明少量透出。
 
+### 47. 批四返工三：TOP / OUTER 槽肩线上移对齐素体肩点
+
+- **触发**：线上 22℃ WARM 默认图与 COMMUTE-WARM 仍见素体米色打底领口线 / 袖线完整露出在上装上方，白T、衬衫肩缝低于素体肩点，观感露肩 / 双领口。槽宽 132 已生效，问题不在宽度，在 y 偏移与素材肩部比例。
+- **诊断**：素体行投影量得肩线 y≈138（x201~309，肩宽 109）、领口线 y≈128；单件素材 trim 后领口在顶部 y=0、肩点在上部约 10%~15%。旧 TOP 槽 y=140 顶贴，素材领口落到 140、低于素体肩线，故打底领口与肩膀整条露出。
+- **修法**：TOP 槽 y 140→**127**；目检发现 OUTER 外套同症（开衫 / 夹克肩缝同样低于肩点、露米色打底领口），一并上移 138→**128**。前端 `SLOT_BOX`（`src/lib/illustrations.ts`）与合成脚本（`scripts/illustrations-outfits.mjs`）同值；w/h 不变。
+- **鞋品核对**：WARM 默认 `SHOES=sneakers-white`（包头系带帆布鞋），pick 与素材一致，未误用 `sandals`（绑带露趾凉鞋）；图面「绑带凉鞋观感」来自鞋带交叉 + 鞋槽下方露出素体赤脚脚趾，非选品错误。
+- **本机验证**：30 张整套图全部重出；`node scripts/_uniq.mjs` 复跑 **60 对 0 重复**（断言不放松）；`npm run lint` 0 错误（5 条既有警告，无新增类别）；`npm run build` 通过，本地产物 JS `index-DNQWe-by.js`、CSS `index-vmM88LEx.css` 不变；bundle 扫描 `sk-` / `api.deepseek.com` / `Bearer` / `VITE_AI_API_KEY` / `ghp_` / `workers.dev` 全 0，`deepseek` 2 处模型名、`fcapp.run` 1 处代理兜底。
+- **目检**：HOT / WARM / COMMUTE / INTERVIEW / MILD / COOL / CHILLY / FREEZING / SPORT / DATE 各组合上装肩缝对齐素体肩点、打底领口线不再外露；外套肩线同步对齐。
+- **对比证据**：`docs/evidence/before-after-warm.png`、`docs/evidence/before-after-commute-warm.png`（BEFORE 线上旧槽位 / AFTER 新槽位）。
+- **线上验证**：远端 main commit `e8c4ec80d2752c517a9a5ddb697d07b90ce61ef9`（Git Data API 推送）；Actions run `47105290361` completed success @ `e8c4ec80`。线上 JS `index-BiMKOWtP.js` 200（Actions 压缩哈希与本地 `DNQWe-by` 略异，内容逐条核对）；CSS `index-vmM88LEx.css` 200 不变；`illustrations/outfits/` 30 张全部 200；抽 `WARM` / `COMMUTE-WARM` / `INTERVIEW-WARM` / `MILD` / `COOL` / `SPORT-WARM` 六张 SHA256 与本地一致；`manifest.json`、`mannequin-base-female.png` 200；线上 bundle 复扫 `sk-` / `api.deepseek.com` / `Bearer` / `VITE_AI_API_KEY` / `ghp_` / `workers.dev` 全 0，`deepseek` 2 处模型名、`fcapp.run` 1 处代理兜底。
+- **遗留 / 后续**：上装袖宽略窄，素体短袖袖口 / 手臂外侧仍从上装袖窿旁少量露出，归 #111 素材比例优化；其余旧遗留（内搭偏短、裤装层次、跨档同套、项链包共层、冷档领口半透明）不变。
+
