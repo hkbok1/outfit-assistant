@@ -810,3 +810,25 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **本机验证**：`npm run lint` 0 错误（5 条既有警告，无新增）；`npm run build` 通过；22 PNG + manifest 入 `dist/illustrations`；bundle 扫描 `sk-` 0、`api.deepseek.com` 0、`Bearer` 0、`VITE_AI_API_KEY` 0、`ghp_` 0、`workers.dev` 0；`deepseek` 2 处为模型名，`fcapp.run` 1 处代理兜底，均正常。
 - **线上验证**：commit `66d3beb`，run `47066234128` success；线上 JS `index-B4I6zqWK.js` 200、CSS `index-DAAKObos.css` 不变；`manifest.json` 与 22 张 PNG 全部 200（22/22）；安全扫描 `sk-`/直连/`Bearer`/`VITE_AI_API_KEY`/`ghp_`/`workers.dev` 全 0；`/`、manifest、`404.html`、CSS、图标均 200。待真机：四档叠穿无错位无白边、分享图绘入图层、弱网文字公式先出。
 
+### 45. 批四：展示层三线架构（空衣橱 / 半衣橱 / 满衣橱）
+
+- **口径**：引擎不动——`pickWardrobe` / `generateOutfits` 组合逻辑原样保留；本轮只改呈现分支。三态按「当前温度档槽位能否用实拍凑满一个完整公式」的组合数学判定，不设人为件数阈值。运行时零生图请求、零 Key；整套图为构建期本地合成的静态资源。
+- **地基 · 三态判定**（`src/lib/recommend.ts`）：新增 `WardrobeState`（EMPTY / PARTIAL / FULL）、`FitSlot`、`fitSlots(weather, clothes)`（逐槽品类 + 季节适配选最优实拍候选，不消费已选集合、不补 mock）、`classifyWardrobe`（无实拍 = EMPTY；必需槽位全有候选 = FULL；其余 = PARTIAL）、`partialKind`（PARTIAL 内有命中件 = B1，一件都凑不上 = B2）；`mockForSlot` 仅给缺口槽取一件 mock 挂补充外链。`OutfitRecommend` 唯一分流：EMPTY → A 公式卡；PARTIAL B1 → 混合拼图卡；PARTIAL B2 → 降级 A 公式卡（带已有标记）；FULL → 满衣橱平铺卡。
+- **A 线 · 空衣橱**：文字公式 + 配色原则主导（沿用 `buildFormulaOutfit` 六档公式 + 场景规则），mock 不主导、不出现在空衣橱首屏；无 Key 也出完整方案（纯本地规则）。首屏先出文字公式，插画 / 整套图懒加载不阻塞。四场景按钮防回归（面试 → FORMAL，不出运动装）。
+- **A2 · 构建期整套静态图**：新增 `scripts/illustrations-outfits.mjs`，读 `public/illustrations/` 已去底单品 + 素体底图，按 512 系槽位框（水平居中、顶边对齐槽位顶线）叠出六档整套 PNG，输出到 `public/illustrations/outfits/<band>.png`，同单品压缩规格（palette / 9 级）；合成前按高 alpha（>100）裁到主体包围盒，排除浅纸纹残边。`MannequinView` 默认加载对应整套图，「换一件试试」才切分层色块视图；`share-card.ts` 同源优先绘整套图，缺失 / 加载失败回退素体 + 色块。运行时不直连生图 API、零 Key。
+- **B1 · 半衣橱混合拼图卡**（`MixedOutfitCard.tsx`）：命中槽用实拍裁剪图占槽；缺口槽用预生成插画占位 +「缺」角标 + 品类公式文案；两段文案——规则段「今天照这套穿，因为〈规则〉」+ 缺口段「补一件〈品类〉，这套就齐了」；mock 外链只挂缺口槽（位置决定语气，不做主导推荐）。
+- **B2 · 凑不出公式降级 A**：走 A 线公式展示，已录入件在对应槽位标「你已有」（绿色圆角标 + 实拍缩略图）；语义从「你缺这些」改为「这套里你已经有 X」。`FormulaOutfitCard` 新增可选 `owned` 入参。
+- **C1 · 满衣橱实拍平铺卡**（`FlatOutfitCard.tsx`）：命中真实单品的裁剪缩略图按槽位网格平铺（杂志单品平铺观感），下方一条规则文案；不做人偶合成，真实单品永不与水彩人偶混贴。
+- **C2 · 素体真色示意**（`ColorMannequin.tsx` + `src/lib/dominant-color.ts`）：本地 canvas 把实拍降采样到 32×32、颜色桶量化取众数主色（忽略近白背景，非生成非 AI），填槽位色块叠素体；取色前 / 失败回退中性灰。满衣橱卡可在「平铺 / 素体真色」间切换。C3 抠图平铺摆拍归任务 6（#107），本轮不做。
+- **D1 · stylist 结构化**（`stylist.ts`）：系统提示词改为一次只讲一条搭配规则 + 给一个可照抄整套方案，不展开第二条、不列多个备选；100~150 字；优先用衣橱已有衣物，缺项再点品类；失败 / 超时 / 无代理照旧静默降级。
+- **D2 · 单品版型 / 连体标记**：`manifest.json` 单品条目加 item 级元数据——`trench-beige` `extent: long`（长风衣按自身长度渲染，不开新槽）；`dress-floral` `type: full`（连衣裙整件套，v1 仅图鉴登记，裙装叠穿模式 v2）。去底脚本 `ITEM_META` 重跑保留该标记；`illustrations.ts` 加 `itemMeta(asset)` 静态查询（不联网）。
+- **D3 · 素体接入**：5 头身素体 PNG（`mannequin-base-female.png`）替换旧中性灰 SVG 轮廓；视图与分享图槽位统一到 512 系坐标；旧 6 头身备胎退役。
+- **共享层**：新增 `src/components/outfit/outfit-common.tsx`（`WardrobeImage` / `MockThumb` / `IllustrationThumb` / `MissingProductLink`）；槽位中文标签抽到 `src/lib/slots.ts`（纯 `.ts`，避免组件文件混常量触发 only-export-components）。
+- **改动文件**：`src/lib/recommend.ts`、`src/lib/stylist.ts`、`src/lib/illustrations.ts`、`src/lib/dominant-color.ts`（新建）、`src/lib/slots.ts`（新建）、`src/components/outfit/OutfitRecommend.tsx`、`src/components/outfit/FormulaOutfitCard.tsx`、`src/components/outfit/MixedOutfitCard.tsx`（新建）、`src/components/outfit/FlatOutfitCard.tsx`（新建）、`src/components/outfit/ColorMannequin.tsx`（新建）、`src/components/outfit/MannequinView.tsx`、`src/lib/share-card.ts`、`src/components/outfit/outfit-common.tsx`（新建）、`scripts/illustrations-outfits.mjs`（新建）、`scripts/illustrations-to-alpha.mjs`、`public/illustrations/manifest.json`、`public/illustrations/outfits/`（六档整套图）。
+- **本机验证**：`npm run lint` 0 错误（7 条警告：3 条既有 unused、3 条既有 `set-state-in-effect`、1 条 ObjectURL hook 自旧 OutfitRecommend 原样搬入，无新增类别）；`npm run build` 通过，产物 JS `index-TSgmmRrn.js`；6 张整套图入 `dist/illustrations/outfits/`；bundle 扫描 `sk-[a-z0-9]{20,}` 0、`api.deepseek.com` 0、`Bearer` 0、`VITE_AI_API_KEY` 0、`ghp_` 0、`workers.dev` 0；`deepseek` 2 处为模型名 `deepseek-flash`，`fcapp.run` 1 处代理兜底。
+- **遗留 / 待真机（归 #63 / #111）**：
+  - SHOES / ACCESSORY 槽位框尚未像 TOP / BOTTOM 那样量图标定：整套图里鞋未落脚、包偏胸前；项链与包共用 ACCESSORY 槽位，形态差异待后续分槽。
+  - 四场景钩子变体整套图待场景专属单品资产补齐后再出；当前六档默认整套 6 张。
+  - 旧 `generateOutfits` 三套混合方案 UI 已下线，引擎函数保留未删（后续若恢复多套方案可复用）。
+  - C3 端侧抠图平铺摆拍、裙装叠穿模式均属后续批次；真实单品不与水彩人偶混贴的红线不变。
+

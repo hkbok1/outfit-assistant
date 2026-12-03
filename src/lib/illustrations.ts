@@ -51,3 +51,21 @@ export function illustrationFor(band: TempBand, slot: Slot): string | null {
   const asset = MAP[band]?.[slot]
   return asset ? `${ILLUS_BASE}/${asset}.png` : null
 }
+
+export interface ItemMeta {
+  /** long：长风衣，按自身长度渲染，不开新槽 */
+  extent?: 'regular' | 'long'
+  /** full：连衣裙整件套；v1 仅登记，裙装叠穿模式 v2 */
+  type?: 'full'
+}
+
+/** 单品版型 / 连体标记（与 public/illustrations/manifest.json 保持一致，静态读取不联网） */
+const ITEM_META: Record<string, ItemMeta> = {
+  'trench-beige': { extent: 'long' },
+  'dress-floral': { type: 'full' },
+}
+
+export function itemMeta(asset: string): ItemMeta {
+  return ITEM_META[asset] ?? {}
+}
+

@@ -11,6 +11,7 @@
     "knit-cardigan",
     "knit-sweater",
     "loafers-casual",
+    "mannequin-base-female",
     "outer-tweed-beige",
     "pants-straight",
     "sandals",
@@ -22,5 +23,102 @@
     "sneakers-white",
     "top-tee-white-cropped",
     "trench-beige"
-  ]
+  ],
+  "holeLimit": 0.08,
+  "items": {
+    "accessory-bag-white-chain": {
+      "transparent": 0.765,
+      "hole": 0
+    },
+    "accessory-necklace-gold": {
+      "transparent": 0.741,
+      "hole": 0
+    },
+    "boots-ankle": {
+      "transparent": 0.628,
+      "hole": 0
+    },
+    "bottom-jeans-wide-blue": {
+      "transparent": 0.713,
+      "hole": 0
+    },
+    "down-light": {
+      "transparent": 0.535,
+      "hole": 0
+    },
+    "dress-floral": {
+      "transparent": 0.47,
+      "hole": 0,
+      "type": "full"
+    },
+    "jacket-olive": {
+      "transparent": 0.589,
+      "hole": 0
+    },
+    "jacket-padded": {
+      "transparent": 0.514,
+      "hole": 0
+    },
+    "knit-cardigan": {
+      "transparent": 0.556,
+      "hole": 0
+    },
+    "knit-sweater": {
+      "transparent": 0.504,
+      "hole": 0
+    },
+    "loafers-casual": {
+      "transparent": 0.673,
+      "hole": 0
+    },
+    "mannequin-base-female": {
+      "transparent": 0,
+      "hole": 0
+    },
+    "outer-tweed-beige": {
+      "transparent": 0.562,
+      "hole": 0
+    },
+    "pants-straight": {
+      "transparent": 0.595,
+      "hole": 0
+    },
+    "sandals": {
+      "transparent": 0.695,
+      "hole": 0
+    },
+    "shirt-chambray": {
+      "transparent": 0.502,
+      "hole": 0
+    },
+    "shoes-flats-white": {
+      "transparent": 0.749,
+      "hole": 0
+    },
+    "shorts-cotton": {
+      "transparent": 0.488,
+      "hole": 0
+    },
+    "shorts-khaki": {
+      "transparent": 0.484,
+      "hole": 0
+    },
+    "skirt-pleated": {
+      "transparent": 0.633,
+      "hole": 0
+    },
+    "sneakers-white": {
+      "transparent": 0.626,
+      "hole": 0
+    },
+    "top-tee-white-cropped": {
+      "transparent": 0.591,
+      "hole": 0
+    },
+    "trench-beige": {
+      "transparent": 0.506,
+      "hole": 0,
+      "extent": "long"
+    }
+  }
 }

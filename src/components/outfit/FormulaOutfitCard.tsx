@@ -1,32 +1,41 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Camera, Loader2, Share2 } from 'lucide-react'
-import { buildFormulaOutfit, type FormulaPiece, type SceneKey } from '../../lib/recommend'
+import {
+  buildFormulaOutfit,
+  fitSlots,
+  type SceneKey,
+  type Slot,
+} from '../../lib/recommend'
 import { renderShareCard, saveShareCard } from '../../lib/share-card'
 import MannequinView from './MannequinView'
+import { WardrobeImage } from './outfit-common'
+import { SLOT_LABEL } from '../../lib/slots'
 import type { WeatherInfo } from '../../lib/weather'
-
-const SLOT_LABEL: Record<FormulaPiece['slot'], string> = {
-  TOP: '上装',
-  BOTTOM: '下装',
-  OUTER: '外套',
-  SHOES: '鞋履',
-  ACCESSORY: '配饰',
-}
+import type { WardrobeRecord } from '../../lib/wardrobe-store'
 
 type SharePhase = 'idle' | 'saving' | 'saved' | 'error'
 
 interface FormulaOutfitCardProps {
   weather: WeatherInfo
   sceneKey?: SceneKey | null
+  /** B2 降级 A 线时传入已录入衣橱；命中槽位标「你已有」，空衣橱不传 */
+  owned?: WardrobeRecord[]
 }
 
-export default function FormulaOutfitCard({ weather, sceneKey }: FormulaOutfitCardProps) {
+export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaOutfitCardProps) {
   const navigate = useNavigate()
   const outfit = useMemo(
     () => buildFormulaOutfit(weather, sceneKey ?? undefined),
     [weather, sceneKey],
   )
+  const ownedBySlot = useMemo(() => {
+    const map = new Map<Slot, WardrobeRecord>()
+    for (const s of fitSlots(weather, owned ?? [])) {
+      if (s.cloth) map.set(s.slot, s.cloth)
+    }
+    return map
+  }, [weather, owned])
   const [phase, setPhase] = useState<SharePhase>('idle')
   const [view, setView] = useState<'formula' | 'mannequin'>('formula')
 
@@ -77,17 +86,28 @@ export default function FormulaOutfitCard({ weather, sceneKey }: FormulaOutfitCa
 
       {view === 'formula' ? (
         <div className="space-y-2.5">
-          {outfit.pieces.map((piece, index) => (
-            <div key={piece.slot} className="flex items-center gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-600">
-                {index + 1}
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs text-gray-400">{SLOT_LABEL[piece.slot]}</p>
-                <p className="text-sm text-gray-700">{piece.label}</p>
+          {outfit.pieces.map((piece, index) => {
+            const ownedCloth = ownedBySlot.get(piece.slot)
+            return (
+              <div key={piece.slot} className="flex items-center gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-600">
+                  {index + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-gray-400">{SLOT_LABEL[piece.slot]}</p>
+                  <p className="text-sm text-gray-700">{piece.label}</p>
+                </div>
+                {ownedCloth && (
+                  <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-xs text-emerald-600">
+                    <div className="h-6 w-6 overflow-hidden rounded-md">
+                      <WardrobeImage blob={ownedCloth.imageBlob} alt={ownedCloth.name} />
+                    </div>
+                    你已有
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       ) : (
         <MannequinView pieces={outfit.pieces} band={outfit.band} />

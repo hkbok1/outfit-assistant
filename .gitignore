@@ -39,3 +39,6 @@ dist-ssr
 scripts/illustrations/raw/
 # 待核验临时附件目录（清理入库后移除，不随包提交）
 .assets-review/
+
+# 一次性诊断 / 叠图调试脚本（正式构建脚本为 illustrations-to-alpha.mjs / illustrations-outfits.mjs）
+scripts/_*.mjs

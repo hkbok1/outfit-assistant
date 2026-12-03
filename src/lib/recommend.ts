@@ -431,3 +431,67 @@ export function findMockProduct(id: string): MockProduct | null {
 export function formatPrice(priceCents: number): string {
   return `¥${(priceCents / 100).toFixed(2)}`
 }
+
+// ---------- 衣橱三态分流（批四） ----------
+// 空衣橱 = 公式主导（A）；有实拍但凑不满一个完整公式 = 半衣橱（B）；实拍凑得满 = 满衣橱（C）。
+// 判定只按当前温度档槽位的品类 + 季节适配数学匹配，不设人为件数阈值；pickWardrobe 满衣橱组合逻辑不动。
+
+export type WardrobeState = 'EMPTY' | 'PARTIAL' | 'FULL'
+
+export interface FitSlot {
+  slot: Slot
+  /** 该槽位命中的实拍件；null 表示衣橱无候选 */
+  cloth: WardrobeRecord | null
+}
+
+/** 逐槽选最优实拍候选：品类命中 + 季节适配打分；判定用，不消费已选集合、不补 mock */
+function bestForSlot(slot: Slot, clothes: WardrobeRecord[], band: TempBand): WardrobeRecord | null {
+  const eligible = clothes.filter((c) => SLOT_CATEGORY[slot].includes(c.category))
+  if (eligible.length === 0) return null
+  const neutral: Theme = { key: 'CASUAL', label: '日常休闲', style: 'CASUAL' }
+  return eligible
+    .map((c) => ({ c, score: scoreCloth(c, neutral, band) }))
+    .sort((a, b) => b.score - a.score)[0]?.c ?? null
+}
+
+/** 当前档位每个槽位的实拍命中明细（判定与混合卡平铺共用） */
+export function fitSlots(weather: WeatherInfo, clothes: WardrobeRecord[]): FitSlot[] {
+  const band = bandOf(weather.temperature)
+  return SLOTS_BY_BAND[band].map((slot) => ({ slot, cloth: bestForSlot(slot, clothes, band) }))
+}
+
+/** 衣橱三态：EMPTY 无实拍；FULL 全部必需槽位都有实拍候选；PARTIAL 介于两者之间 */
+export function classifyWardrobe(weather: WeatherInfo, clothes: WardrobeRecord[]): WardrobeState {
+  if (clothes.length === 0) return 'EMPTY'
+  const slots = fitSlots(weather, clothes)
+  const matched = slots.filter((s) => s.cloth).length
+  if (matched === slots.length) return 'FULL'
+  return 'PARTIAL'
+}
+
+/** PARTIAL 内部分档：有命中件但缺槽 → B1 混合拼图；一件都凑不上 → B2 降级 A 线 */
+export function partialKind(weather: WeatherInfo, clothes: WardrobeRecord[]): 'B1' | 'B2' {
+  const slots = fitSlots(weather, clothes)
+  return slots.some((s) => s.cloth) ? 'B1' : 'B2'
+}
+
+/** 缺口槽取一件 mock（仅挂缺口补充位，不主导推荐）；主题键由调用方按场景传入 */
+export type ThemeKeyExport = 'CASUAL' | 'FORMAL' | 'SPORT'
+
+const THEME_BY_KEY: Record<ThemeKeyExport, Theme> = {
+  CASUAL: THEMES[0],
+  FORMAL: THEMES[1],
+  SPORT: THEMES[2],
+}
+
+export function mockForSlot(
+  slot: Slot,
+  band: TempBand,
+  themeKey: ThemeKeyExport,
+  seed = 0,
+): MockProduct {
+  const rand = mulberry32(seed + 1)
+  return pickMock(SLOT_CATEGORY[slot][0], band, THEME_BY_KEY[themeKey], rand)
+}
+
+
