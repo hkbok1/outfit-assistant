@@ -23,15 +23,41 @@ const OUT_DIR = join(SRC_DIR, 'outfits')
 
 /** 512 系槽位框（与 MannequinView / share-card 对齐；按素体行投影重校：肩线 y140、腰 y246、脚底 y486） */
 const SLOT_BOX = {
-  TOP: { x: 194, y: 127, w: 124, h: 110, anchor: 'top' },
+  TOP: { x: 190, y: 127, w: 132, h: 110, anchor: 'top' },
   BOTTOM: { x: 206, y: 246, w: 100, h: 186, anchor: 'top' },
-  OUTER: { x: 190, y: 128, w: 132, h: 162, anchor: 'top' },
+  OUTER: { x: 176, y: 128, w: 160, h: 162, anchor: 'top' },
   SHOES: { x: 198, y: 432, w: 116, h: 54, anchor: 'bottom' },
   ACCESSORY_NECKLACE: { x: 216, y: 152, w: 80, h: 76, anchor: 'top' },
   ACCESSORY_BAG: { x: 262, y: 300, w: 120, h: 88, anchor: 'bottom' },
 }
 
 const ORDER = ['BOTTOM', 'TOP', 'OUTER', 'ACCESSORY', 'SHOES']
+
+/**
+ * 素体肩线（512 系）。上装/外套不再共用 SLOT_BOX.y：
+ * 各素材裁切后「肩缝到画布顶部」占自身高度比例不同，统一把肩缝对齐到这条线。
+ * 这是逐素材归一，不是全局 y；新增 TOP/OUTER 资产必须登记比例，否则 build 直接报错。
+ */
+const SHOULDER_Y = 140
+
+/** 逐素材宽度补偿：衬衫/毛衣肩宽需覆盖素体肩点，白 T 维持原比例 */
+const ASSET_SCALE = {
+  'shirt-chambray': 1.14,
+  'knit-sweater': 1.12,
+}
+
+/** 逐素材肩缝比例（肩缝 y / 裁切后素材高），按 512 素材目测 + 渲染回归校准 */
+const ASSET_SHOULDER_RATIO = {
+  'top-tee-white-cropped': 0.15,
+  'shirt-chambray': 0.22,
+  'knit-sweater': 0.2,
+  'knit-cardigan': 0.28,
+  'jacket-olive': 0.22,
+  'jacket-padded': 0.25,
+  'down-light': 0.28,
+  'outer-tweed-beige': 0.2,
+  'trench-beige': 0.2,
+}
 
 /** 配饰按资产名分流：包挂胯侧，项链落领口 */
 function accessoryBox(asset) {
@@ -147,7 +173,7 @@ async function cropToBody(path) {
 }
 
 /** 单品等比 contain 进槽位框：水平居中；anchor=top 顶贴槽位顶线，anchor=bottom 底贴槽位底线 */
-async function fit(asset, box) {
+async function fit(asset, box, slot) {
   const path = join(SRC_DIR, `${asset}.png`)
   const { buf, w: bw, h: bh } = await cropToBody(path)
   const ratio = bw / bh
@@ -156,14 +182,25 @@ async function fit(asset, box) {
   let dh = box.h
   if (ratio > boxRatio) dh = box.w / ratio
   else dw = box.h * ratio
+  const assetScale = ASSET_SCALE[asset] ?? 1
+  dw *= assetScale
+  dh *= assetScale
   const out = await sharp(buf)
     .resize(Math.round(dw), Math.round(dh), { fit: 'fill', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
     .toBuffer()
   const left = Math.round(box.x + (box.w - dw) / 2)
-  const top = box.anchor === 'bottom'
-    ? Math.round(box.y + box.h - dh)
-    : box.y
+
+  const shoulderRatio = ASSET_SHOULDER_RATIO[asset]
+  if ((slot === 'TOP' || slot === 'OUTER') && shoulderRatio === undefined) {
+    throw new Error(`TOP/OUTER 素材 ${asset} 未登记 ASSET_SHOULDER_RATIO`)
+  }
+  // 上装/外套：以肩缝对齐素体肩线，忽略槽位 y；其余槽位保持原 anchor 逻辑
+  const top = shoulderRatio !== undefined
+    ? Math.round(SHOULDER_Y - shoulderRatio * dh)
+    : box.anchor === 'bottom'
+      ? Math.round(box.y + box.h - dh)
+      : box.y
   return { input: out, left, top }
 }
 
@@ -182,7 +219,7 @@ async function compose(slots, outFile) {
   for (const slot of ORDER) {
     const asset = slots[slot]
     if (!asset) continue
-    layers.push(await fit(asset, slotBox(slot, asset)))
+    layers.push(await fit(asset, slotBox(slot, asset), slot))
   }
 
   await sharp({
