@@ -1,7 +1,6 @@
 // 分享穿搭卡片：把冷启动公式方案绘制成一张竖屏图片。
 // 只画公式文案与规则，不出现 mock 商品、价格、购物链接；中文走系统字体栈，不引外部字体文件。
 import type { FormulaOutfit, FormulaPiece, Slot } from './recommend'
-import { illustrationFor } from './illustrations'
 
 const CARD_WIDTH = 1080
 const CARD_HEIGHT = 1440
@@ -26,44 +25,7 @@ const MANNEQUIN_AREA: Record<Slot, { x: number; y: number; w: number; h: number;
   ACCESSORY: { x: 68, y: 60, w: 64, h: 88, fill: 'rgba(243, 244, 246, 0.6)' },
 }
 
-/** 同源插画加载缓存；加载失败记 null，回退色块 */
-const imageCache = new Map<string, HTMLImageElement | null>()
-
-function loadImage(src: string): Promise<HTMLImageElement | null> {
-  const cached = imageCache.get(src)
-  if (cached !== undefined) return Promise.resolve(cached)
-  const promise = new Promise<HTMLImageElement | null>((resolve) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = () => resolve(null)
-    img.src = src
-  })
-  void promise.then((img) => imageCache.set(src, img))
-  return promise
-}
-
-/** 图片在槽位矩形内等比 contain 居中绘制 */
-function drawImageContain(
-  ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-) {
-  const ratio = img.width / img.height
-  const boxRatio = w / h
-  let dw = w
-  let dh = h
-  if (ratio > boxRatio) {
-    dh = w / ratio
-  } else {
-    dw = h * ratio
-  }
-  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh)
-}
-
-/** 在卡片右侧画中性人偶轮廓 + 公式槽位色块与插画图层；纯 canvas 本地绘制 */
+/** 在卡片右侧画中性人偶轮廓 + 公式槽位色块；纯 canvas 本地绘制 */
 async function drawMannequin(
   ctx: CanvasRenderingContext2D,
   outfit: FormulaOutfit,
@@ -108,7 +70,7 @@ async function drawMannequin(
   ctx.fill()
   ctx.stroke()
 
-  // 衣物分层：下装 → 上装 → 外套 → 配饰 → 鞋；色块兜底，插画叠加
+  // 衣物分层：下装 → 上装 → 外套 → 配饰 → 鞋；色块占位兜底（插画图层回滚中，回归过闸后接回）
   const bySlot = new Map(outfit.pieces.map((p) => [p.slot, p]))
   const order: Slot[] = ['BOTTOM', 'TOP', 'OUTER', 'ACCESSORY', 'SHOES']
   for (const slot of order) {
@@ -117,11 +79,6 @@ async function drawMannequin(
     ctx.fillStyle = a.fill
     roundRect(ctx, a.x, a.y, a.w, a.h, 8)
     ctx.fill()
-    const src = illustrationFor(outfit.band, slot)
-    if (src) {
-      const img = await loadImage(src)
-      if (img) drawImageContain(ctx, img, a.x, a.y, a.w, a.h)
-    }
   }
   ctx.restore()
 }

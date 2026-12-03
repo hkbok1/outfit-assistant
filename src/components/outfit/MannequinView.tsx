@@ -1,12 +1,10 @@
-import { useState } from 'react'
 import type { FormulaPiece, Slot, TempBand } from '../../lib/recommend'
-import { illustrationFor } from '../../lib/illustrations'
 
 /**
- * 人偶叠穿视图：中性轮廓底图 + 按公式槽位分层叠插画图层。
- * 插画为本地自有 PNG（public/illustrations/），挂载到人偶视图时才渲染，天然懒加载；
- * 图缺失或加载失败时回退中性色板占位色块。红线：纯本地渲染，不调 AI、不接试穿 API、不发起外链请求。
- * 水彩人偶定稿就位后，可把下方中性轮廓替换为人偶底图，图层结构不变。
+ * 人偶叠穿视图：中性轮廓底图 + 按公式槽位分层色块占位。
+ * 插画图层已回滚兜底：资产去底/槽位回归通过前，视图只渲染中性轮廓与色块，不叠 PNG。
+ * 修好的图层回归过闸后，再在本组件接回插画叠加（结构：轮廓 → 色块 → 插画）。
+ * 红线：纯本地渲染，不调 AI、不接试穿 API、不发起外链请求。
  */
 
 const SLOT_LABEL: Record<Slot, string> = {
@@ -34,8 +32,7 @@ interface MannequinViewProps {
   band: TempBand
 }
 
-export default function MannequinView({ pieces, band }: MannequinViewProps) {
-  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set())
+export default function MannequinView({ pieces }: MannequinViewProps) {
   const bySlot = new Map(pieces.map((p) => [p.slot, p]))
 
   return (
@@ -53,27 +50,14 @@ export default function MannequinView({ pieces, band }: MannequinViewProps) {
         <rect x="102" y="246" width="22" height="12" rx="4" />
       </g>
 
-      {/* 衣物分层：色块兜底 + 插画图层叠加 */}
+      {/* 衣物分层：色块占位兜底（插画图层回滚中，回归过闸后接回） */}
       {LAYER_ORDER.map((slot) => {
         const piece = bySlot.get(slot)
         if (!piece) return null
         const area = SLOT_AREA[slot]
-        const src = illustrationFor(band, slot)
-        const showImage = src !== null && !failed.has(slot)
         return (
           <g key={slot}>
             <rect x={area.x} y={area.y} width={area.w} height={area.h} rx="8" fill={area.fill} />
-            {showImage && (
-              <image
-                href={src}
-                x={area.x}
-                y={area.y}
-                width={area.w}
-                height={area.h}
-                preserveAspectRatio="xMidYMid meet"
-                onError={() => setFailed((prev) => new Set(prev).add(slot))}
-              />
-            )}
           </g>
         )
       })}
