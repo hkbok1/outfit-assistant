@@ -860,3 +860,18 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **线上验证**：远端 main commit `e8c4ec80d2752c517a9a5ddb697d07b90ce61ef9`（Git Data API 推送）；Actions run `47105290361` completed success @ `e8c4ec80`。线上 JS `index-BiMKOWtP.js` 200（Actions 压缩哈希与本地 `DNQWe-by` 略异，内容逐条核对）；CSS `index-vmM88LEx.css` 200 不变；`illustrations/outfits/` 30 张全部 200；抽 `WARM` / `COMMUTE-WARM` / `INTERVIEW-WARM` / `MILD` / `COOL` / `SPORT-WARM` 六张 SHA256 与本地一致；`manifest.json`、`mannequin-base-female.png` 200；线上 bundle 复扫 `sk-` / `api.deepseek.com` / `Bearer` / `VITE_AI_API_KEY` / `ghp_` / `workers.dev` 全 0，`deepseek` 2 处模型名、`fcapp.run` 1 处代理兜底。
 - **遗留 / 后续**：上装袖宽略窄，素体短袖袖口 / 手臂外侧仍从上装袖窿旁少量露出，归 #111 素材比例优化；其余旧遗留（内搭偏短、裤装层次、跨档同套、项链包共层、冷档领口半透明）不变。
 
+### 48. 批四返工四：上装逐素材肩线归一 + 素体打底肤色归一（MILD / COOL 收口）
+
+- **触发**：返工三 `e8c4ec8` 后 WARM 白T 已过，但 MILD / SPORT-MILD / COOL / SPORT-COOL 仍能看到素体米色 T 的领口线 + 短袖袖线整条露在开衫 / 夹克上方（用户 21℃ 运动实拍同观感）。只调 TOP/OUTER 的全局 y 治不了：素体 T 肩缝在 y≈128、短袖袖口 y≈130~165，而白T / 开衫 / 夹克裁切后的「领口到肩缝」占比不同，同一 y 下总有一类素材对不齐。
+- **根因拆分**：① 上装/外套素材肩缝比例不一致（白T 肩缝 ≈ 15% 裁切高、衬衫 ≈ 22%、开衫 ≈ 28%、羽绒 ≈ 28%），单一 `SLOT_BOX.y` 只能适配其中一类；② 素体本身的米色 T / 短裤在开衫 V 领、落肩、开领处必然外露，是「米色打底」的根源；③ 衬衫 / 毛衣肩宽 124 小于素体肩宽，肩点覆盖不足。
+- **改动**：
+  - `scripts/illustrations-outfits.mjs` 新增 `SHOULDER_Y=140` 与 `ASSET_SHOULDER_RATIO`（top-tee 0.15、shirt 0.22、sweater 0.20、cardigan 0.28、jacket-olive 0.22、jacket-padded 0.25、down 0.28、tweed 0.20、trench 0.20）；TOP/OUTER 的 `top` 改为 `SHOULDER_Y - ratio * dh`，不再共用槽位 y；未登记比例的 TOP/OUTER 素材 build 直接抛错。
+  - `ASSET_SCALE`：shirt-chambray 1.14、knit-sweater 1.12；TOP 槽 `{190,127,132,110}`、OUTER 槽 `{176,128,160,162}`；`src/lib/illustrations.ts` 的 `SLOT_BOX` 同值。
+  - 素体 `public/illustrations/mannequin-base-female.png` 的米色 T + 短裤重着色为肤色（取手臂/大腿肤色做色彩迁移，保留水彩明暗；肩缘纯白高光用邻域中值补肤色），去掉打底领口 / 袖线；不做运行时请求，不改前端。
+  - 30 张整套图全部重出。
+- **本机验证**：`npm run lint` 0 错误（5 条既有警告，无新增）；`npm run build` 通过（临时移走本地 `.env` 以对齐 Actions），产物 JS `index-DRQpE_uD.js` 597128B、SHA256 `e452019f7cd8398910d00c478d60aa4f98a5e02b128eb0e76364ba0f0a2c58f3`、CSS `index-vmM88LEx.css`；`dist/illustrations/outfits` 30/30；60 对（6 档 × C(5,2)）SHA256 **60/60**；bundle 扫描 `sk-` / `api.deepseek.com` / `Bearer` / `VITE_AI_API_KEY` / `ghp_` / `workers.dev` 全 0。
+- **线上验证**：代码 commit `27a6261c5215af0b3c2e3c9f044847dccea49304`（Git Data API 推送；github.com:443 直连不通）；Actions run `47114922125` success。线上 JS `index-DRQpE_uD.js` 200，SHA256 与本地完全一致（597128B）；`illustrations/outfits/` 30 张全部 200 且 SHA256 与本地一致；`manifest.json`、`mannequin-base-female.png` 200；CSS / `404.html` / `manifest.webmanifest` 200；线上 bundle 复扫 6 项全 0。`verify-batch4.mjs --online --actions --sha 27a6261` 汇总 **86 PASS / 0 FAIL**。
+- **目检**：30 张逐档逐场景全目检，**30/30 PASS**；表见 `docs/batch4-asset-checklist.md`。MILD / SPORT-MILD / COOL / SPORT-COOL 已无米色打底领口 / 袖线；肩缝按素材比例归一，V 领 / 落肩 / 开领为素材版型。
+- **对比证据**：`docs/evidence/before-after-mild-cool.png`（BEFORE `e8c4ec8` 米色打底 / AFTER 本次肤色素体 + 肩线归一）、`docs/evidence/30-outfits-after.png`；旧对比 `before-after-warm.png`、`before-after-commute-warm.png` 保留。
+- **遗留（#111）**：V 领 / 落肩 / 开领不会因槽位归一而包肩，要包肩需重画对应上装素材；`pants-straight` 直筒裤观感偏裙（源图定论直筒裤，不重画）；跨档薄档资产有限，个别场景 HOT/WARM 同套；项链与包仍共 ACCESSORY 层；白T/毛衣内搭偏短、冷档领口半透明等旧遗留不变。
+
