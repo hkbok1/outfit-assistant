@@ -26,6 +26,15 @@ const MAX_EDGE = 512
 /** 内部孔洞（被衣物围住、与边缘不连通的透明块）占包围盒比例上限，超此判泄漏回人工 */
 const HOLE_RATIO_LIMIT = 0.08
 
+/** 实体判定 alpha 阈值：高于此才算衣物实体；以下作纸纹残边清透明 */
+const ALPHA_SOLID = 80
+
+/** 实体连通域小于该面积（画布占比）视为孤立残片清掉；鞋带 / 链条与主体连通，不会被误删 */
+const DENoise_RATIO = 0.004
+
+/** 镂空白名单：链条 / 项链围成的内部圈本就该透明，孔洞占比大属设计，不计泄漏阻断 */
+const HOLE_WHITELIST = ['accessory-bag-white-chain', 'accessory-necklace-gold']
+
 /**
  * 单品版型 / 连体标记（构建期手工登记，重跑脚本保留进 manifest）：
  * - extent=long：长风衣，按自身长度渲染，不开新槽；
@@ -86,6 +95,36 @@ function floodBackground(data, w, h, ch) {
 }
 
 /**
+ * 实体连通域去噪：alpha>ALPHA_SOLID 视为实体，4 邻域连通；
+ * 面积过小的孤立残片（纸纹噪点、脱描边碎块）置透明。两只鞋 / 成对件各成域但面积达标，保留。
+ */
+function denoiseEntities(data, w, h, ch) {
+  const px = w * h
+  const seen = new Uint8Array(px)
+  const minArea = Math.max(24, Math.floor(px * DENoise_RATIO))
+  for (let start = 0; start < px; start += 1) {
+    if (seen[start] || data[start * ch + 3] <= ALPHA_SOLID) continue
+    const stack = [start]
+    seen[start] = 1
+    const members = []
+    while (stack.length) {
+      const cur = stack.pop()
+      members.push(cur)
+      const neighbors = [cur - 1, cur + 1, cur - w, cur + w]
+      for (const nxt of neighbors) {
+        if (nxt < 0 || nxt >= px || seen[nxt]) continue
+        if (data[nxt * ch + 3] <= ALPHA_SOLID) continue
+        seen[nxt] = 1
+        stack.push(nxt)
+      }
+    }
+    if (members.length < minArea) {
+      for (const m of members) data[m * ch + 3] = 0
+    }
+  }
+}
+
+/**
  * 内部孔洞校验：未被外部泛洪触及、却已是透明的像素 = 被衣物围住的误透明。
  * 返回透明占比、最大内部孔洞占包围盒比例。
  */
@@ -99,7 +138,7 @@ function inspectHoles(data, w, h, ch, visited) {
     for (let x = 0; x < w; x += 1) {
       const idx = y * w + x
       const i = idx * ch
-      if (data[i + 3] <= 40) {
+      if (data[i + 3] <= ALPHA_SOLID) {
         transparent += 1
       } else {
         hasOpaque = true
@@ -126,7 +165,7 @@ function inspectHoles(data, w, h, ch, visited) {
       const idx = y * w + x
       if (seen[idx] || visited[idx]) continue
       const i = idx * ch
-      if (data[i + 3] > 40) continue
+      if (data[i + 3] > ALPHA_SOLID) continue
       // 连通域计数
       const stack = [idx]
       seen[idx] = 1
@@ -134,13 +173,11 @@ function inspectHoles(data, w, h, ch, visited) {
       while (stack.length) {
         const cur = stack.pop()
         area += 1
-        const cx = cur % w
-        const cy = (cur / w) | 0
         const neighbors = [cur - 1, cur + 1, cur - w, cur + w]
         for (const nxt of neighbors) {
           if (nxt < 0 || nxt >= px || seen[nxt] || visited[nxt]) continue
           const ni = nxt * ch
-          if (data[ni + 3] <= 40) {
+          if (data[ni + 3] <= ALPHA_SOLID) {
             seen[nxt] = 1
             stack.push(nxt)
           }
@@ -166,9 +203,24 @@ async function processOne(srcPath, name) {
 
   const visited = floodBackground(data, w, h, ch)
 
-  // 清除半透明残边：alpha 低于阈值的过渡像素一并置透明，避免残边把包围盒撑到画布边缘
+  // 描边围住、未与边缘连通的内部背景白：仅配饰镂空件（项链圈、包链圈）置透明；
+  // 服装上衣 / 下装本体近白，不能按背景抠，否则白衣身会被挖穿
+  const isAccessory = name.startsWith('accessory-')
+  if (isAccessory) {
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const idx = y * w + x
+        if (visited[idx]) continue
+        const i = idx * ch
+        if (isBackground(data[i], data[i + 1], data[i + 2])) data[i + 3] = 0
+      }
+    }
+  }
+
+  // 实体连通域去孤立残片，再把低于实体阈值的半透明纸纹过渡像素一并置透明
+  denoiseEntities(data, w, h, ch)
   for (let i = 3; i < data.length; i += ch) {
-    if (data[i] < 40) data[i] = 0
+    if (data[i] < ALPHA_SOLID) data[i] = 0
   }
 
   const stats = inspectHoles(data, w, h, ch, visited)
@@ -255,9 +307,9 @@ async function main() {
     items.push(item)
     const hole = (item.holeRatio * 100).toFixed(1)
     const trans = (item.transparentRatio * 100).toFixed(1)
-    const flag = item.holeRatio > HOLE_RATIO_LIMIT ? '  ⚠ HOLE' : ''
+    const flag = item.holeRatio > HOLE_RATIO_LIMIT && !HOLE_WHITELIST.includes(name) ? '  ⚠ HOLE' : ''
     console.log(`✓ ${name}.png  透明 ${trans}%  孔洞 ${hole}%${flag}`)
-    if (item.holeRatio > HOLE_RATIO_LIMIT) failures.push(name)
+    if (item.holeRatio > HOLE_RATIO_LIMIT && !HOLE_WHITELIST.includes(name)) failures.push(name)
   }
 
   const assets = items.map((it) => it.name).sort()

@@ -3,9 +3,11 @@
  *
  * 口径：
  * - 读 `public/illustrations/` 已去底的单品透明 PNG + 5 头身素体底图；
- * - 按温度档公式把单品图层叠进 512 系槽位框（水平居中、顶边对齐槽位顶线）；
- * - 输出整套静态 PNG 到 `public/illustrations/outfits/<band>.png`，同单品压缩规格（palette / 9 级）；
- * - 运行时人偶视图默认加载这套静态图，「换一件试试」才走分层叠穿；本脚本不调 AI、不联网、不生成新图。
+ * - 按温度档公式把单品图层叠进 512 系槽位框（水平居中；上衣/下装/外套顶对齐肩腰，鞋底对齐脚底，配饰按项链领口 / 包胯侧分流）；
+ * - 输出两套静态 PNG：
+ *   · 默认档 `outfits/<BAND>.png`（无场景回落图）；
+ *   · 场景图 `outfits/<SCENE>-<BAND>.png`（4 场景 × 6 档 = 24 张）；
+ * - 运行时人偶视图 / 分享图优先场景图，缺失回落默认档图；本脚本不调 AI、不联网、不生成新图。
  *
  * 重跑：`node scripts/illustrations-outfits.mjs`。
  */
@@ -19,16 +21,22 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const SRC_DIR = join(__dirname, '..', 'public', 'illustrations')
 const OUT_DIR = join(SRC_DIR, 'outfits')
 
-/** 512 系槽位框（与 MannequinView / share-card 对齐） */
+/** 512 系槽位框（与 MannequinView / share-card 对齐；按素体行投影重校） */
 const SLOT_BOX = {
-  TOP: { x: 192, y: 112, w: 128, h: 116 },
-  BOTTOM: { x: 204, y: 214, w: 104, h: 242 },
-  OUTER: { x: 182, y: 102, w: 148, h: 150 },
-  SHOES: { x: 196, y: 446, w: 120, h: 46 },
-  ACCESSORY: { x: 206, y: 96, w: 100, h: 150 },
+  TOP: { x: 190, y: 120, w: 132, h: 132, anchor: 'top' },
+  BOTTOM: { x: 208, y: 250, w: 96, h: 188, anchor: 'top' },
+  OUTER: { x: 184, y: 114, w: 144, h: 188, anchor: 'top' },
+  SHOES: { x: 196, y: 436, w: 120, h: 60, anchor: 'bottom' },
+  ACCESSORY_NECKLACE: { x: 216, y: 130, w: 80, h: 80, anchor: 'top' },
+  ACCESSORY_BAG: { x: 264, y: 272, w: 120, h: 88, anchor: 'bottom' },
 }
 
 const ORDER = ['BOTTOM', 'TOP', 'OUTER', 'ACCESSORY', 'SHOES']
+
+/** 配饰按资产名分流：包挂胯侧，项链落领口 */
+function accessoryBox(asset) {
+  return asset.includes('bag') ? SLOT_BOX.ACCESSORY_BAG : SLOT_BOX.ACCESSORY_NECKLACE
+}
 
 /** 各温度档槽位 → 单品资产名（不含扩展名）；与 src/lib/illustrations.ts 的 MAP 保持一致 */
 const BAND_MAP = {
@@ -72,37 +80,71 @@ const BAND_MAP = {
   },
 }
 
-/** 裁到高 alpha（>100）主体包围盒，排除浅纸纹残边；返回裁剪后 buffer 与宽高 */
-async function cropToBody(path) {
-  const { data, info } = await sharp(path).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
-  const w = info.width, h = info.height, ch = info.channels
-  let minX = w, minY = h, maxX = 0, maxY = 0
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * ch
-      if (data[i + 3] > 100) {
-        if (x < minX) minX = x
-        if (x > maxX) maxX = x
-        if (y < minY) minY = y
-        if (y > maxY) maxY = y
-      }
-    }
-  }
-  if (maxX === 0) return { buf: await sharp(path).png().toBuffer(), w, h }
-  const cw = maxX - minX + 1, chh = maxY - minY + 1
-  const out = Buffer.alloc(cw * chh * ch)
-  for (let y = minY; y <= maxY; y++) {
-    for (let x = minX; x <= maxX; x++) {
-      const si = (y * w + x) * ch
-      const di = ((y - minY) * cw + (x - minX)) * ch
-      out[di] = data[si]; out[di + 1] = data[si + 1]; out[di + 2] = data[si + 2]; out[di + 3] = data[si + 3]
-    }
-  }
-  const buf = await sharp(out, { raw: { width: cw, height: chh, channels: ch } }).png().toBuffer()
-  return { buf, w: cw, h: chh }
+/** 场景 → 档 → 槽位覆盖单品；未覆盖的槽回落到默认 BAND_MAP。空字符串表示该槽位不出件 */
+const SCENE_BAND_MAP = {
+  COMMUTE: {
+    HOT: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
+    WARM: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
+    MILD: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', OUTER: 'knit-cardigan', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
+    COOL: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'jacket-olive', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
+    CHILLY: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'jacket-padded', SHOES: 'boots-ankle', ACCESSORY: 'accessory-bag-white-chain' },
+    FREEZING: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'down-light', SHOES: 'boots-ankle', ACCESSORY: 'accessory-bag-white-chain' },
+  },
+  INTERVIEW: {
+    HOT: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
+    WARM: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
+    MILD: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', OUTER: 'outer-tweed-beige', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
+    COOL: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'jacket-olive', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
+    CHILLY: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'jacket-padded', SHOES: 'boots-ankle', ACCESSORY: 'accessory-bag-white-chain' },
+    FREEZING: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'down-light', SHOES: 'boots-ankle', ACCESSORY: 'accessory-bag-white-chain' },
+  },
+  DATE: {
+    HOT: { TOP: 'top-tee-white-cropped', BOTTOM: 'skirt-pleated', SHOES: 'shoes-flats-white', ACCESSORY: 'accessory-necklace-gold' },
+    WARM: { TOP: 'top-tee-white-cropped', BOTTOM: 'skirt-pleated', SHOES: 'shoes-flats-white', ACCESSORY: 'accessory-necklace-gold' },
+    MILD: { TOP: 'shirt-chambray', BOTTOM: 'skirt-pleated', OUTER: 'knit-cardigan', SHOES: 'shoes-flats-white', ACCESSORY: 'accessory-necklace-gold' },
+    COOL: { TOP: 'knit-sweater', BOTTOM: 'skirt-pleated', OUTER: 'outer-tweed-beige', SHOES: 'shoes-flats-white', ACCESSORY: 'accessory-necklace-gold' },
+    CHILLY: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'jacket-padded', SHOES: 'boots-ankle', ACCESSORY: 'accessory-necklace-gold' },
+    FREEZING: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'down-light', SHOES: 'boots-ankle', ACCESSORY: 'accessory-necklace-gold' },
+  },
+  SPORT: {
+    HOT: { TOP: 'top-tee-white-cropped', BOTTOM: 'shorts-cotton', SHOES: 'sneakers-white', ACCESSORY: '' },
+    WARM: { TOP: 'top-tee-white-cropped', BOTTOM: 'shorts-cotton', SHOES: 'sneakers-white', ACCESSORY: '' },
+    MILD: { TOP: 'top-tee-white-cropped', BOTTOM: 'shorts-khaki', OUTER: 'knit-cardigan', SHOES: 'sneakers-white' },
+    COOL: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'jacket-olive', SHOES: 'sneakers-white' },
+    CHILLY: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'jacket-padded', SHOES: 'sneakers-white' },
+    FREEZING: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'down-light', SHOES: 'sneakers-white' },
+  },
 }
 
-/** 单品等比 contain 进槽位框：水平居中、顶边贴槽位顶线，返回 composite 落点 */
+/** 场景合规红线：面试禁运动鞋 / 凉鞋 / 短裤；运动必须运动鞋 */
+const SCENE_RULES = {
+  INTERVIEW: { deny: ['sneakers-white', 'sandals', 'shorts-cotton', 'shorts-khaki'] },
+  SPORT: { requireShoes: 'sneakers-white' },
+}
+
+/** 合并默认档与场景覆盖；覆盖值为空串表示该槽不出件 */
+function resolveSlots(band, sceneKey) {
+  const base = { ...BAND_MAP[band] }
+  if (!sceneKey) return base
+  const overlay = SCENE_BAND_MAP[sceneKey]?.[band] ?? {}
+  for (const [slot, asset] of Object.entries(overlay)) {
+    if (asset === '') delete base[slot]
+    else base[slot] = asset
+  }
+  return base
+}
+
+/** 裁到实体主体包围盒（sharp 原生 trim 透明边，避免手工 raw 拷贝通道错乱）；返回 buffer 与宽高 */
+async function cropToBody(path) {
+  const { data, info } = await sharp(path)
+    .ensureAlpha()
+    .trim({ threshold: 10 })
+    .png()
+    .toBuffer({ resolveWithObject: true })
+  return { buf: data, w: info.width, h: info.height }
+}
+
+/** 单品等比 contain 进槽位框：水平居中；anchor=top 顶贴槽位顶线，anchor=bottom 底贴槽位底线 */
 async function fit(asset, box) {
   const path = join(SRC_DIR, `${asset}.png`)
   const { buf, w: bw, h: bh } = await cropToBody(path)
@@ -116,14 +158,19 @@ async function fit(asset, box) {
     .resize(Math.round(dw), Math.round(dh), { fit: 'fill', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
     .toBuffer()
-  return {
-    input: out,
-    left: Math.round(box.x + (box.w - dw) / 2),
-    top: box.y,
-  }
+  const left = Math.round(box.x + (box.w - dw) / 2)
+  const top = box.anchor === 'bottom'
+    ? Math.round(box.y + box.h - dh)
+    : box.y
+  return { input: out, left, top }
 }
 
-async function composeBand(band) {
+function slotBox(slot, asset) {
+  if (slot === 'ACCESSORY') return accessoryBox(asset)
+  return SLOT_BOX[slot]
+}
+
+async function compose(slots, outFile) {
   const man = await sharp(join(SRC_DIR, 'mannequin-base-female.png'))
     .resize(512, 512, { fit: 'contain', background: '#f7f3ea' })
     .png()
@@ -131,9 +178,9 @@ async function composeBand(band) {
   const layers = [{ input: man, left: 0, top: 0 }]
 
   for (const slot of ORDER) {
-    const asset = BAND_MAP[band][slot]
+    const asset = slots[slot]
     if (!asset) continue
-    layers.push(await fit(asset, SLOT_BOX[slot]))
+    layers.push(await fit(asset, slotBox(slot, asset)))
   }
 
   await sharp({
@@ -141,16 +188,45 @@ async function composeBand(band) {
   })
     .composite(layers)
     .png({ compressionLevel: 9, palette: true })
-    .toFile(join(OUT_DIR, `${band}.png`))
-  console.log(`✓ outfits/${band}.png`)
+    .toFile(outFile)
+}
+
+function audit(sceneKey, band, slots) {
+  const rule = SCENE_RULES[sceneKey]
+  if (!rule) return
+  const assets = Object.values(slots)
+  if (rule.deny) {
+    for (const bad of rule.deny) {
+      if (assets.includes(bad)) throw new Error(`${sceneKey}/${band} 违规出现禁用单品 ${bad}`)
+    }
+  }
+  if (rule.requireShoes && slots.SHOES !== rule.requireShoes) {
+    throw new Error(`${sceneKey}/${band} 运动鞋缺失：${slots.SHOES ?? '无'}`)
+  }
 }
 
 async function main() {
   await rm(OUT_DIR, { recursive: true, force: true })
   await mkdir(OUT_DIR, { recursive: true })
-  for (const band of Object.keys(BAND_MAP)) await composeBand(band)
+  const bands = Object.keys(BAND_MAP)
+
+  for (const band of bands) {
+    const slots = resolveSlots(band)
+    await compose(slots, join(OUT_DIR, `${band}.png`))
+    console.log(`✓ outfits/${band}.png`)
+  }
+
+  for (const sceneKey of Object.keys(SCENE_BAND_MAP)) {
+    for (const band of bands) {
+      const slots = resolveSlots(band, sceneKey)
+      audit(sceneKey, band, slots)
+      await compose(slots, join(OUT_DIR, `${sceneKey}-${band}.png`))
+      console.log(`✓ outfits/${sceneKey}-${band}.png`)
+    }
+  }
+
   const files = (await readdir(OUT_DIR)).filter((f) => f.endsWith('.png'))
-  console.log(`\n共 ${files.length} 张整套图，已写入 ${OUT_DIR}`)
+  console.log(`\n共 ${files.length} 张整套图（6 默认 + ${Object.keys(SCENE_BAND_MAP).length}×${bands.length} 场景），已写入 ${OUT_DIR}`)
 }
 
 main().catch((err) => {

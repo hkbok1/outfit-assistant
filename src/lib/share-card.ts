@@ -1,6 +1,6 @@
 // 分享穿搭卡片：把冷启动公式方案绘制成一张竖屏图片。
 // 只画公式文案与规则，不出现 mock 商品、价格、购物链接；中文走系统字体栈，不引外部字体文件。
-import { ILLUS_BASE } from './illustrations'
+import { bandImageSrc, ILLUS_BASE, outfitImageSrc, SLOT_BOX } from './illustrations'
 import type { FormulaOutfit, FormulaPiece, Slot } from './recommend'
 
 const CARD_WIDTH = 1080
@@ -20,13 +20,13 @@ const SLOT_LABEL: Record<FormulaPiece['slot'], string> = {
 /** 人偶在分享图上的显示边长（px）；内部按 512 坐标系缩放 */
 const FIGURE_SIZE = 180
 
-/** 人偶槽位占位区域（512 坐标系，与 MannequinView 一致） */
-const MANNEQUIN_AREA: Record<Slot, { x: number; y: number; w: number; h: number; fill: string }> = {
-  TOP: { x: 192, y: 112, w: 128, h: 116, fill: 'rgba(219, 234, 254, 0.85)' },
-  BOTTOM: { x: 204, y: 214, w: 104, h: 242, fill: 'rgba(231, 216, 196, 0.85)' },
-  OUTER: { x: 182, y: 102, w: 148, h: 150, fill: 'rgba(229, 231, 235, 0.9)' },
-  SHOES: { x: 196, y: 446, w: 120, h: 46, fill: 'rgba(156, 163, 175, 0.85)' },
-  ACCESSORY: { x: 206, y: 96, w: 100, h: 150, fill: 'rgba(243, 244, 246, 0.6)' },
+/** 分层色块兜底态填充色（槽位框坐标见 SLOT_BOX） */
+const SLOT_FILL: Record<Slot, string> = {
+  TOP: 'rgba(219, 234, 254, 0.85)',
+  BOTTOM: 'rgba(231, 216, 196, 0.85)',
+  OUTER: 'rgba(229, 231, 235, 0.9)',
+  SHOES: 'rgba(156, 163, 175, 0.85)',
+  ACCESSORY: 'rgba(243, 244, 246, 0.6)',
 }
 
 /** 同源静态图加载；失败 reject，调用方回退不画底图、保留色块 */
@@ -50,14 +50,24 @@ async function drawMannequin(
   ctx.translate(originX, originY)
   ctx.scale(FIGURE_SIZE / 512, FIGURE_SIZE / 512)
 
-  // 优先绘构建期整套静态图；缺失/加载失败回退素体底图 + 槽位色块，不阻断出图
+  // 优先场景整套图，缺失回落默认档整套图；再失败回退素体底图 + 槽位色块，不阻断出图
+  let assembled: HTMLImageElement | null = null
   try {
-    const assembled = await loadLocalImage(`${ILLUS_BASE}/outfits/${outfit.band}.png`)
+    assembled = await loadLocalImage(outfitImageSrc(outfit.band, outfit.sceneKey))
+  } catch {
+    assembled = null
+  }
+  if (!assembled) {
+    try {
+      assembled = await loadLocalImage(bandImageSrc(outfit.band))
+    } catch {
+      assembled = null
+    }
+  }
+  if (assembled) {
     ctx.drawImage(assembled, 0, 0, 512, 512)
     ctx.restore()
     return
-  } catch {
-    // 回退到素体 + 色块
   }
 
   try {
@@ -72,8 +82,8 @@ async function drawMannequin(
   const order: Slot[] = ['BOTTOM', 'TOP', 'OUTER', 'ACCESSORY', 'SHOES']
   for (const slot of order) {
     if (!bySlot.has(slot)) continue
-    const a = MANNEQUIN_AREA[slot]
-    ctx.fillStyle = a.fill
+    const a = SLOT_BOX[slot]
+    ctx.fillStyle = SLOT_FILL[slot]
     roundRect(ctx, a.x, a.y, a.w, a.h, 8)
     ctx.fill()
   }

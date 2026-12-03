@@ -1,17 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ILLUS_BASE } from '../../lib/illustrations'
+import { ILLUS_BASE, SLOT_BOX } from '../../lib/illustrations'
 import type { FitSlot, Slot } from '../../lib/recommend'
 import { dominantColor } from '../../lib/dominant-color'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
-
-/** 512 系槽位框（与 MannequinView 一致） */
-const SLOT_AREA: Record<Slot, { x: number; y: number; w: number; h: number }> = {
-  TOP: { x: 192, y: 112, w: 128, h: 116 },
-  BOTTOM: { x: 204, y: 214, w: 104, h: 242 },
-  OUTER: { x: 182, y: 102, w: 148, h: 150 },
-  SHOES: { x: 196, y: 446, w: 120, h: 46 },
-  ACCESSORY: { x: 206, y: 96, w: 100, h: 150 },
-}
 
 const ORDER: Slot[] = ['BOTTOM', 'TOP', 'OUTER', 'ACCESSORY', 'SHOES']
 
@@ -43,7 +34,7 @@ function useDominantColor(cloth: WardrobeRecord | null): string {
 
 function ColorSlot({ slot, cloth }: { slot: Slot; cloth: WardrobeRecord | null }) {
   const color = useDominantColor(cloth)
-  const area = SLOT_AREA[slot]
+  const area = SLOT_BOX[slot]
   return (
     <div
       className="absolute rounded-lg"

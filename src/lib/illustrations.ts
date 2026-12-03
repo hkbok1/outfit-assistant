@@ -1,8 +1,38 @@
 // 插画资产映射：按温度档 + 公式槽位选一件代表单品图层。
 // 资产为本地自有 PNG（public/illustrations/，构建期去底压缩），运行时不联网、不调 AI。
-import type { Slot, TempBand } from './recommend'
+import type { SceneKey, Slot, TempBand } from './recommend'
 
 export const ILLUS_BASE = '/illustrations'
+
+/** 512 系槽位框（与 scripts/illustrations-outfits.mjs 对齐；分层色块兜底态共用） */
+export interface SlotBox {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export const SLOT_BOX: Record<Slot, SlotBox> = {
+  TOP: { x: 190, y: 120, w: 132, h: 132 },
+  BOTTOM: { x: 208, y: 250, w: 96, h: 188 },
+  OUTER: { x: 184, y: 114, w: 144, h: 188 },
+  SHOES: { x: 196, y: 436, w: 120, h: 60 },
+  ACCESSORY: { x: 216, y: 130, w: 80, h: 80 },
+}
+
+/**
+ * 整套图路径：优先场景图 `<SCENE>-<BAND>.png`，无场景 / 场景图缺失回落默认 `<BAND>.png`。
+ * 两级回落由视图 onError 链式处理；本函数只给首选路径。
+ */
+export function outfitImageSrc(band: TempBand, sceneKey?: SceneKey | null): string {
+  if (sceneKey) return `${ILLUS_BASE}/outfits/${sceneKey}-${band}.png`
+  return `${ILLUS_BASE}/outfits/${band}.png`
+}
+
+/** 默认档整套图路径（场景图回落兜底） */
+export function bandImageSrc(band: TempBand): string {
+  return `${ILLUS_BASE}/outfits/${band}.png`
+}
 
 /** 各温度档每个槽位对应的资产名（不含扩展名）；缺槽位留空，视图回退占位色块 */
 const MAP: Record<TempBand, Partial<Record<Slot, string>>> = {

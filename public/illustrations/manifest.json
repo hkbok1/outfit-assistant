@@ -27,12 +27,12 @@
   "holeLimit": 0.08,
   "items": {
     "accessory-bag-white-chain": {
-      "transparent": 0.765,
-      "hole": 0
+      "transparent": 0.904,
+      "hole": 0.222
     },
     "accessory-necklace-gold": {
-      "transparent": 0.741,
-      "hole": 0
+      "transparent": 0.971,
+      "hole": 0.498
     },
     "boots-ankle": {
       "transparent": 0.628,
@@ -47,12 +47,12 @@
       "hole": 0
     },
     "dress-floral": {
-      "transparent": 0.47,
+      "transparent": 0.493,
       "hole": 0,
       "type": "full"
     },
     "jacket-olive": {
-      "transparent": 0.589,
+      "transparent": 0.597,
       "hole": 0
     },
     "jacket-padded": {
@@ -60,11 +60,11 @@
       "hole": 0
     },
     "knit-cardigan": {
-      "transparent": 0.556,
+      "transparent": 0.557,
       "hole": 0
     },
     "knit-sweater": {
-      "transparent": 0.504,
+      "transparent": 0.505,
       "hole": 0
     },
     "loafers-casual": {
@@ -80,15 +80,15 @@
       "hole": 0
     },
     "pants-straight": {
-      "transparent": 0.595,
+      "transparent": 0.596,
       "hole": 0
     },
     "sandals": {
-      "transparent": 0.695,
+      "transparent": 0.721,
       "hole": 0
     },
     "shirt-chambray": {
-      "transparent": 0.502,
+      "transparent": 0.504,
       "hole": 0
     },
     "shoes-flats-white": {
@@ -96,28 +96,28 @@
       "hole": 0
     },
     "shorts-cotton": {
-      "transparent": 0.488,
+      "transparent": 0.501,
       "hole": 0
     },
     "shorts-khaki": {
-      "transparent": 0.484,
-      "hole": 0
+      "transparent": 0.512,
+      "hole": 0.002
     },
     "skirt-pleated": {
-      "transparent": 0.633,
+      "transparent": 0.635,
       "hole": 0
     },
     "sneakers-white": {
-      "transparent": 0.626,
-      "hole": 0
+      "transparent": 0.662,
+      "hole": 0.001
     },
     "top-tee-white-cropped": {
       "transparent": 0.591,
       "hole": 0
     },
     "trench-beige": {
-      "transparent": 0.506,
-      "hole": 0,
+      "transparent": 0.54,
+      "hole": 0.001,
       "extent": "long"
     }
   }

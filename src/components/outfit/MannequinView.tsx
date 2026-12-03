@@ -1,20 +1,21 @@
 import { useState } from 'react'
-import { ILLUS_BASE, type ItemMeta } from '../../lib/illustrations'
-import type { FormulaPiece, Slot, TempBand } from '../../lib/recommend'
+import { bandImageSrc, ILLUS_BASE, outfitImageSrc, SLOT_BOX, type ItemMeta } from '../../lib/illustrations'
+import type { FormulaPiece, SceneKey, Slot, TempBand } from '../../lib/recommend'
 
 /**
  * 人偶叠穿视图：默认加载构建期合成的整套静态图（本地自有 PNG，运行时零请求）；
  * 「换一件试试」才切分层槽位色块。素体底图 + 512 系槽位框，纯本地渲染。
+ * 整套图两级回落：场景图 `<SCENE>-<BAND>.png` → 默认档 `<BAND>.png` → 分层色块。
  * 红线：不调 AI、不接试穿 API、不发起外链请求。
  */
 
-/** 各槽位在素体上的占位区域（512 坐标系；TOP / BOTTOM 为回归脚本定稿值，其余按素体关键点标定） */
-const SLOT_AREA: Record<Slot, { x: number; y: number; w: number; h: number; fill: string }> = {
-  TOP: { x: 192, y: 112, w: 128, h: 116, fill: 'rgba(219, 234, 254, 0.85)' },
-  BOTTOM: { x: 204, y: 214, w: 104, h: 242, fill: 'rgba(231, 216, 196, 0.85)' },
-  OUTER: { x: 182, y: 102, w: 148, h: 150, fill: 'rgba(229, 231, 235, 0.9)' },
-  SHOES: { x: 196, y: 446, w: 120, h: 46, fill: 'rgba(156, 163, 175, 0.85)' },
-  ACCESSORY: { x: 206, y: 96, w: 100, h: 150, fill: 'rgba(243, 244, 246, 0.6)' },
+/** 分层色块兜底态填充色（槽位框坐标见 SLOT_BOX） */
+const SLOT_FILL: Record<Slot, string> = {
+  TOP: 'rgba(219, 234, 254, 0.85)',
+  BOTTOM: 'rgba(231, 216, 196, 0.85)',
+  OUTER: 'rgba(229, 231, 235, 0.9)',
+  SHOES: 'rgba(156, 163, 175, 0.85)',
+  ACCESSORY: 'rgba(243, 244, 246, 0.6)',
 }
 
 /** 分层顺序：下装 → 上装 → 外套 → 配饰 → 鞋履 */
@@ -25,6 +26,7 @@ const MANNEQUIN_SRC = `${ILLUS_BASE}/mannequin-base-female.png`
 interface MannequinViewProps {
   pieces: FormulaPiece[]
   band: TempBand
+  sceneKey?: SceneKey | null
 }
 
 /** 512 → 百分比，绝对定位槽位色块 */
@@ -32,13 +34,21 @@ function pct(v: number): string {
   return `${(v / 512) * 100}%`
 }
 
-export default function MannequinView({ pieces, band }: MannequinViewProps) {
+export default function MannequinView({ pieces, band, sceneKey }: MannequinViewProps) {
   const [mode, setMode] = useState<'assembled' | 'layered'>('assembled')
-  const [assembledFailed, setAssembledFailed] = useState(false)
+  // 整套图回落级：scene 场景图 → band 默认档图 → failed 进分层色块
+  const [stage, setStage] = useState<'scene' | 'band' | 'failed'>('scene')
   const bySlot = new Map(pieces.map((p) => [p.slot, p]))
 
-  const assembledSrc = `${ILLUS_BASE}/outfits/${band}.png`
-  const showAssembled = mode === 'assembled' && !assembledFailed
+  const sceneSrc = outfitImageSrc(band, sceneKey)
+  const fallbackSrc = bandImageSrc(band)
+  const currentSrc = stage === 'scene' ? sceneSrc : fallbackSrc
+  const showAssembled = mode === 'assembled' && stage !== 'failed'
+
+  function handleImgError() {
+    if (stage === 'scene') setStage('band')
+    else setStage('failed')
+  }
 
   return (
     <div className="space-y-2">
@@ -49,10 +59,10 @@ export default function MannequinView({ pieces, band }: MannequinViewProps) {
       >
         {showAssembled ? (
           <img
-            src={assembledSrc}
+            src={currentSrc}
             alt="整套搭配预览"
             loading="lazy"
-            onError={() => setAssembledFailed(true)}
+            onError={handleImgError}
             className="absolute inset-0 h-full w-full object-contain"
           />
         ) : (
@@ -65,7 +75,7 @@ export default function MannequinView({ pieces, band }: MannequinViewProps) {
             />
             {LAYER_ORDER.map((slot) => {
               if (!bySlot.has(slot)) return null
-              const area = SLOT_AREA[slot]
+              const area = SLOT_BOX[slot]
               return (
                 <div
                   key={slot}
@@ -75,7 +85,7 @@ export default function MannequinView({ pieces, band }: MannequinViewProps) {
                     top: pct(area.y),
                     width: pct(area.w),
                     height: pct(area.h),
-                    backgroundColor: area.fill,
+                    backgroundColor: SLOT_FILL[slot],
                   }}
                 />
               )
@@ -92,6 +102,10 @@ export default function MannequinView({ pieces, band }: MannequinViewProps) {
           {mode === 'assembled' ? '换一件试试' : '返回整套'}
         </button>
       </div>
+
+      {mode === 'layered' && (
+        <p className="text-center text-xs text-gray-400">拍照建衣橱，换装更准</p>
+      )}
     </div>
   )
 }
