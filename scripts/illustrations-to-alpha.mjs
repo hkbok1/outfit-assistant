@@ -56,6 +56,19 @@ function isBackground(r, g, b) {
   return r >= 242 && g >= 239 && b >= 233 && max - min <= 12
 }
 
+/**
+ * 宽口径背景判定：仅给「细线镂空、无浅色实体」的项链类配饰用。
+ * 金色链条饱和高（b 明显低于 r/g）不会误入；包身白是实体，不走此判定以免挖穿。
+ */
+function isLooseBackground(r, g, b) {
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  return min >= 232 && max - min <= 18
+}
+
+/** 细线镂空配饰：内部圈背景用宽口径抠透明；白色实体包沿用严格口径护白身 */
+const LOOSE_ACCESSORY = ['accessory-necklace-gold']
+
 /** 泛洪去底：四边入队，连通的背景置透明；visited 同时标记「与边缘连通」的外部像素 */
 function floodBackground(data, w, h, ch) {
   const px = w * h
@@ -203,16 +216,19 @@ async function processOne(srcPath, name) {
 
   const visited = floodBackground(data, w, h, ch)
 
-  // 描边围住、未与边缘连通的内部背景白：仅配饰镂空件（项链圈、包链圈）置透明；
-  // 服装上衣 / 下装本体近白，不能按背景抠，否则白衣身会被挖穿
+  // 描边围住、未与边缘连通的内部背景白：仅配饰镂空件置透明；
+  // 服装上衣 / 下装本体近白，不能按背景抠，否则白衣身会被挖穿。
+  // 项链类细线镂空用宽口径；白色包身用严格口径护白。
   const isAccessory = name.startsWith('accessory-')
   if (isAccessory) {
+    const loose = LOOSE_ACCESSORY.includes(name)
+    const matchBg = loose ? isLooseBackground : isBackground
     for (let y = 0; y < h; y += 1) {
       for (let x = 0; x < w; x += 1) {
         const idx = y * w + x
         if (visited[idx]) continue
         const i = idx * ch
-        if (isBackground(data[i], data[i + 1], data[i + 2])) data[i + 3] = 0
+        if (matchBg(data[i], data[i + 1], data[i + 2])) data[i + 3] = 0
       }
     }
   }
@@ -225,28 +241,12 @@ async function processOne(srcPath, name) {
 
   const stats = inspectHoles(data, w, h, ch, visited)
 
-  // 按 alpha 不透明包围盒在 raw 像素层裁掉四周透明边距，再缩放到最长边 512；
-  // 入库件本身紧贴主体，前端/分享图/回归脚本 contain 进槽位框不再被透明留白压缩。
-  let out = data
-  let ow = w
-  let oh = h
-  if (stats.bbox) {
-    const { minX, minY, maxX, maxY } = stats.bbox
-    ow = maxX - minX + 1
-    oh = maxY - minY + 1
-    out = Buffer.alloc(ow * oh * ch)
-    for (let y = minY; y <= maxY; y += 1) {
-      for (let x = minX; x <= maxX; x += 1) {
-        const si = (y * w + x) * ch
-        const di = ((y - minY) * ow + (x - minX)) * ch
-        out[di] = data[si]
-        out[di + 1] = data[si + 1]
-        out[di + 2] = data[si + 2]
-        out[di + 3] = data[si + 3]
-      }
-    }
-  }
-  await sharp(out, { raw: { width: ow, height: oh, channels: ch } })
+  // 按 alpha 实体包围盒裁掉四周透明 / 纸纹残边（sharp 原生 trim，避免手工 raw
+  // 拷贝通道错乱）；入库件紧贴主体，前端 contain 进槽位框不再被透明留白压缩。
+  await sharp(Buffer.from(data), {
+    raw: { width: w, height: h, channels: ch },
+  })
+    .trim({ threshold: 20 })
     .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: 'inside', withoutEnlargement: true })
     .png({ compressionLevel: 9, palette: true })
     .toFile(join(OUT_DIR, `${name}.png`))

@@ -834,3 +834,16 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
   - 旧 `generateOutfits` 三套混合方案 UI 已下线，引擎函数保留未删（后续若恢复多套方案可复用）。
   - C3 端侧抠图平铺摆拍、裙装叠穿模式均属后续批次；真实单品不与水彩人偶混贴的红线不变。
 
+### 46. 批四返工：场景整套图补齐 + 资产错位重修 + 场景选品拉开（预检四问题收口）
+
+- **触发**：线上实测四场景整套图 404（仅 6 档默认存在）、WARM 整套错位（白T 掉肩 / 配饰横胸口 / 鞋缠脚）、layered 回退灰块像坏图；19:02 快照预检再列四问题——项链内部圈白底未除、TOP/OUTER 槽宽窄于素体肩宽致露底层米色 T、`pants-straight` 视觉偏裙、同档 COMMUTE=INTERVIEW 五档重复 + DATE 冷档撞默认档。引擎 `pickWardrobe` / `generateOutfits` 仍不动，只改呈现分支与构建期资产。
+- **场景进图取图（两层回落）**：`src/lib/illustrations.ts` 收敛 `outfitImageSrc(band, sceneKey)`（场景优先 `/illustrations/outfits/<SCENE>-<BAND>.png`）与 `bandImageSrc(band)`（回落默认 `<BAND>.png`）；`MannequinView` 两级回落状态机 scene→band→failed（场景图 onError 回落默认档图，再失败进分层色块），外层 `key={band-sceneKey}` 重挂载重置回落级；`share-card.ts` 整套图同两级回落、与卡片同函数同源；`ColorMannequin` 槽位引用同一 `SLOT_BOX`。
+- **项链重去底**（`illustrations-to-alpha.mjs`）：配饰按材质分流——项链类细线镂空（`accessory-necklace-gold`）用宽口径背景判定 `min≥232 且 max-min≤18` 抠透链条围成的内部圈；白色实体包沿用严格 `isBackground` 护白身，避免包身被挖穿。宽阈值下限抬到 232，保住吊坠浅金高光不被误抠。裁边改 sharp 原生 `trim({threshold:20})`，清边缘纸纹残点，弃用手工 raw Buffer 拷贝（旧路通道错乱出绿块）。孔洞白名单保留项链 / 包链圈镂空；实体连通域去小残片。重跑后项链透明 97.2%，近白不透明占比 3.4%。
+- **槽位重校（三判据：腰线 / 肩线 / 打底覆盖）**：按素体非纸底行投影标定——肩线 y≈140、肩宽 108（x201~309）、腰 y≈246、脚底 y≈486。新 512 系槽位：TOP `{194,140,124,110}`、BOTTOM `{206,246,100,186}`、OUTER `{190,138,132,162}`、SHOES `{198,432,116,54}`（底对齐脚底）、ACCESSORY 项链 `{216,152,80,76}` / 包 `{262,300,120,88}`；前端 `SLOT_BOX` 与合成脚本同值。
+- **直筒裤定论**：raw 源图腰头 / 裤袢 / 门襟纽扣 / 侧袋 / 裤腿中缝 / 裤脚翻边、裆部分叉齐全，**款式是直筒裤，非画成裙，本轮不重画**；偏裙观感来自浅米白与纸底 / 素体接近、裤腿内阴影弱、并拢读作整片，层次问题归后续资产优化（#111）。
+- **场景选品拉开**：场景约束进选品映射（`SCENE_BAND_MAP`）。INTERVIEW 正装向——上装衬衫、下装直筒裤、正装鞋（平底 / 乐福 / 短靴）、配包，禁运动鞋 / 凉鞋 / 短裤（audit 红线 `deny`）；COMMUTE 可保留牛仔与休闲鞋；DATE 裙装 + 平底鞋 + 项链；SPORT 必运动鞋（`requireShoes`）。每档 5 套（默认 + 四场景）槽位组合两两不同；脚本产出后 60 对（6 档 × C(5,2)）SHA256 查重 0 重复。
+- **layered 回退态**：分层色块视图加引导文案「拍照建衣橱，换装更准」，避免灰块像坏图。
+- **本机验证**：`npm run lint` 0 错误（5 条既有警告，无新增类别）；`npm run build` 通过，30 张整套图（6 默认 + 4 场景 × 6 档）入 `dist/illustrations/outfits/`；bundle 扫描 `sk-` / `api.deepseek.com` / `Bearer` / `VITE_AI_API_KEY` / `ghp_` / `workers.dev` 全 0，`deepseek` 2 处模型名、`fcapp.run` 1 处代理兜底。
+- **交互证据（22℃ 空衣橱，WARM 档）**：切「面试」卡片图 `/illustrations/outfits/INTERVIEW-WARM.png`（蓝衬衫 + 白裤 + 平底鞋 + 包，pill「面试」，规则「版型合身端庄，避免运动面料与大 logo」）；切「运动」卡片图 `/illustrations/outfits/SPORT-WARM.png`（白T + 牛仔短裤 + 白运动鞋，pill「运动」，规则「速干透气优先，鞋子选有支撑的运动鞋」）；两图 URL 不同、画面不同、pill 与规则文案随场景切换。截图存 `docs/evidence/interview-warm.png`、`docs/evidence/sport-warm.png`。
+- **遗留 / 后续**：白T / 毛衣内搭偏短，素体米色 T 腰侧仍少量外露；裤子米白层次与裤腿间隙弱；跨档薄档资产有限，个别场景 HOT/WARM 同套（硬断言只卡同档两两不同，跨档重复归后续补场景专属单品）；项链与包仍共用 ACCESSORY 层、待分槽（#111）；冷档外套内搭领口水彩半透明少量透出。
+

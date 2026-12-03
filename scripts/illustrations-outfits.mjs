@@ -21,14 +21,14 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const SRC_DIR = join(__dirname, '..', 'public', 'illustrations')
 const OUT_DIR = join(SRC_DIR, 'outfits')
 
-/** 512 系槽位框（与 MannequinView / share-card 对齐；按素体行投影重校） */
+/** 512 系槽位框（与 MannequinView / share-card 对齐；按素体行投影重校：肩线 y140、腰 y246、脚底 y486） */
 const SLOT_BOX = {
-  TOP: { x: 190, y: 120, w: 132, h: 132, anchor: 'top' },
-  BOTTOM: { x: 208, y: 250, w: 96, h: 188, anchor: 'top' },
-  OUTER: { x: 184, y: 114, w: 144, h: 188, anchor: 'top' },
-  SHOES: { x: 196, y: 436, w: 120, h: 60, anchor: 'bottom' },
-  ACCESSORY_NECKLACE: { x: 216, y: 130, w: 80, h: 80, anchor: 'top' },
-  ACCESSORY_BAG: { x: 264, y: 272, w: 120, h: 88, anchor: 'bottom' },
+  TOP: { x: 194, y: 140, w: 124, h: 110, anchor: 'top' },
+  BOTTOM: { x: 206, y: 246, w: 100, h: 186, anchor: 'top' },
+  OUTER: { x: 190, y: 138, w: 132, h: 162, anchor: 'top' },
+  SHOES: { x: 198, y: 432, w: 116, h: 54, anchor: 'bottom' },
+  ACCESSORY_NECKLACE: { x: 216, y: 152, w: 80, h: 76, anchor: 'top' },
+  ACCESSORY_BAG: { x: 262, y: 300, w: 120, h: 88, anchor: 'bottom' },
 }
 
 const ORDER = ['BOTTOM', 'TOP', 'OUTER', 'ACCESSORY', 'SHOES']
@@ -80,31 +80,33 @@ const BAND_MAP = {
   },
 }
 
-/** 场景 → 档 → 槽位覆盖单品；未覆盖的槽回落到默认 BAND_MAP。空字符串表示该槽位不出件 */
+/** 场景 → 档 → 槽位覆盖单品；未覆盖的槽回落到默认 BAND_MAP。空字符串表示该槽位不出件。
+ *  选品差异硬要求：同档 5 套（默认 + 四场景）两两不同；INTERVIEW 正装向（衬衫 / 西裤 / 正装鞋，
+ *  禁运动鞋 / 凉鞋 / 短裤），COMMUTE 可保留休闲鞋与牛仔，二者同档至少 1 槽不同单品。 */
 const SCENE_BAND_MAP = {
   COMMUTE: {
-    HOT: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
-    WARM: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
+    HOT: { TOP: 'shirt-chambray', BOTTOM: 'bottom-jeans-wide-blue', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
+    WARM: { TOP: 'shirt-chambray', BOTTOM: 'bottom-jeans-wide-blue', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
     MILD: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', OUTER: 'knit-cardigan', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
-    COOL: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'jacket-olive', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
-    CHILLY: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'jacket-padded', SHOES: 'boots-ankle', ACCESSORY: 'accessory-bag-white-chain' },
-    FREEZING: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'down-light', SHOES: 'boots-ankle', ACCESSORY: 'accessory-bag-white-chain' },
+    COOL: { TOP: 'knit-sweater', BOTTOM: 'bottom-jeans-wide-blue', OUTER: 'jacket-olive', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
+    CHILLY: { TOP: 'knit-sweater', BOTTOM: 'bottom-jeans-wide-blue', OUTER: 'jacket-padded', SHOES: 'boots-ankle', ACCESSORY: 'accessory-bag-white-chain' },
+    FREEZING: { TOP: 'knit-sweater', BOTTOM: 'bottom-jeans-wide-blue', OUTER: 'down-light', SHOES: 'boots-ankle', ACCESSORY: 'accessory-bag-white-chain' },
   },
   INTERVIEW: {
-    HOT: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
-    WARM: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
+    HOT: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', SHOES: 'shoes-flats-white', ACCESSORY: 'accessory-bag-white-chain' },
+    WARM: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', SHOES: 'shoes-flats-white', ACCESSORY: 'accessory-bag-white-chain' },
     MILD: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', OUTER: 'outer-tweed-beige', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
-    COOL: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'jacket-olive', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
-    CHILLY: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'jacket-padded', SHOES: 'boots-ankle', ACCESSORY: 'accessory-bag-white-chain' },
-    FREEZING: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'down-light', SHOES: 'boots-ankle', ACCESSORY: 'accessory-bag-white-chain' },
+    COOL: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', OUTER: 'outer-tweed-beige', SHOES: 'loafers-casual', ACCESSORY: 'accessory-bag-white-chain' },
+    CHILLY: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', OUTER: 'outer-tweed-beige', SHOES: 'boots-ankle', ACCESSORY: 'accessory-bag-white-chain' },
+    FREEZING: { TOP: 'shirt-chambray', BOTTOM: 'pants-straight', OUTER: 'down-light', SHOES: 'boots-ankle', ACCESSORY: 'accessory-bag-white-chain' },
   },
   DATE: {
     HOT: { TOP: 'top-tee-white-cropped', BOTTOM: 'skirt-pleated', SHOES: 'shoes-flats-white', ACCESSORY: 'accessory-necklace-gold' },
     WARM: { TOP: 'top-tee-white-cropped', BOTTOM: 'skirt-pleated', SHOES: 'shoes-flats-white', ACCESSORY: 'accessory-necklace-gold' },
     MILD: { TOP: 'shirt-chambray', BOTTOM: 'skirt-pleated', OUTER: 'knit-cardigan', SHOES: 'shoes-flats-white', ACCESSORY: 'accessory-necklace-gold' },
     COOL: { TOP: 'knit-sweater', BOTTOM: 'skirt-pleated', OUTER: 'outer-tweed-beige', SHOES: 'shoes-flats-white', ACCESSORY: 'accessory-necklace-gold' },
-    CHILLY: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'jacket-padded', SHOES: 'boots-ankle', ACCESSORY: 'accessory-necklace-gold' },
-    FREEZING: { TOP: 'knit-sweater', BOTTOM: 'pants-straight', OUTER: 'down-light', SHOES: 'boots-ankle', ACCESSORY: 'accessory-necklace-gold' },
+    CHILLY: { TOP: 'knit-sweater', BOTTOM: 'skirt-pleated', OUTER: 'jacket-padded', SHOES: 'boots-ankle', ACCESSORY: 'accessory-necklace-gold' },
+    FREEZING: { TOP: 'knit-sweater', BOTTOM: 'skirt-pleated', OUTER: 'down-light', SHOES: 'boots-ankle', ACCESSORY: 'accessory-necklace-gold' },
   },
   SPORT: {
     HOT: { TOP: 'top-tee-white-cropped', BOTTOM: 'shorts-cotton', SHOES: 'sneakers-white', ACCESSORY: '' },
