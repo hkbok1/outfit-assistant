@@ -13,9 +13,9 @@ export interface SlotBox {
 }
 
 export const SLOT_BOX: Record<Slot, SlotBox> = {
-  TOP: { x: 194, y: 140, w: 124, h: 110 },
+  TOP: { x: 194, y: 127, w: 124, h: 110 },
   BOTTOM: { x: 206, y: 246, w: 100, h: 186 },
-  OUTER: { x: 190, y: 138, w: 132, h: 162 },
+  OUTER: { x: 190, y: 128, w: 132, h: 162 },
   SHOES: { x: 198, y: 432, w: 116, h: 54 },
   ACCESSORY: { x: 216, y: 152, w: 80, h: 76 },
 }

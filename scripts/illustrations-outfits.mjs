@@ -23,9 +23,9 @@ const OUT_DIR = join(SRC_DIR, 'outfits')
 
 /** 512 系槽位框（与 MannequinView / share-card 对齐；按素体行投影重校：肩线 y140、腰 y246、脚底 y486） */
 const SLOT_BOX = {
-  TOP: { x: 194, y: 140, w: 124, h: 110, anchor: 'top' },
+  TOP: { x: 194, y: 127, w: 124, h: 110, anchor: 'top' },
   BOTTOM: { x: 206, y: 246, w: 100, h: 186, anchor: 'top' },
-  OUTER: { x: 190, y: 138, w: 132, h: 162, anchor: 'top' },
+  OUTER: { x: 190, y: 128, w: 132, h: 162, anchor: 'top' },
   SHOES: { x: 198, y: 432, w: 116, h: 54, anchor: 'bottom' },
   ACCESSORY_NECKLACE: { x: 216, y: 152, w: 80, h: 76, anchor: 'top' },
   ACCESSORY_BAG: { x: 262, y: 300, w: 120, h: 88, anchor: 'bottom' },
