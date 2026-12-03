@@ -808,5 +808,5 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **待补**：水彩人偶定稿底图（无脸女版 / 极简五官版 / 光头版 / 男版）在用户侧，本会话未入文件；就位后替换 `MannequinView` 中性 SVG 轮廓。第一批未收到原图的品类已按 B 锚点重生成。
 - **改动文件**：`src/lib/recommend.ts`（导出 `Slot`）、`src/lib/illustrations.ts`（新建）、`src/components/outfit/MannequinView.tsx`、`src/components/outfit/FormulaOutfitCard.tsx`、`src/lib/share-card.ts`、`scripts/illustrations-to-alpha.mjs`（新建）、`public/illustrations/`（22 PNG + manifest + README）、`.gitignore`、`docs/notes.md`。
 - **本机验证**：`npm run lint` 0 错误（5 条既有警告，无新增）；`npm run build` 通过；22 PNG + manifest 入 `dist/illustrations`；bundle 扫描 `sk-` 0、`api.deepseek.com` 0、`Bearer` 0、`VITE_AI_API_KEY` 0、`ghp_` 0、`workers.dev` 0；`deepseek` 2 处为模型名，`fcapp.run` 1 处代理兜底，均正常。
-- **待线上核对**：提交后 Actions success；线上插画 200；人偶视图四档叠穿无错位、分享图绘入图层、弱网文字公式 3 秒出、插画不阻塞。
+- **线上验证**：commit `66d3beb`，run `47066234128` success；线上 JS `index-B4I6zqWK.js` 200、CSS `index-DAAKObos.css` 不变；`manifest.json` 与 22 张 PNG 全部 200（22/22）；安全扫描 `sk-`/直连/`Bearer`/`VITE_AI_API_KEY`/`ghp_`/`workers.dev` 全 0；`/`、manifest、`404.html`、CSS、图标均 200。待真机：四档叠穿无错位无白边、分享图绘入图层、弱网文字公式先出。
 
