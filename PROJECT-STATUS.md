@@ -26,7 +26,7 @@
 | 项 | 值 |
 | --- | --- |
 | 远端 | `https://github.com/hkbok1/outfit-assistant.git`（**私有**） |
-| 分支 | `main`；远端 HEAD `a5152f7` |
+| 分支 | `main`；远端 HEAD `50a4ed1` |
 | 线上地址 | **https://hkb-outfit.surge.sh** （HTTPS，Surge 免费静态托管，全球 CDN） |
 | 自动部署 | `.github/workflows/deploy-surge.yml`：push `main` 或手动 `workflow_dispatch` → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh`。流水线仅注入 `SURGE_TOKEN`，已无 `VITE_AI_API_KEY` 注入行 |
 | 流水线鉴权 | 仓库加密 secret `SURGE_TOKEN`（已写入；不在代码里出现） |
@@ -112,6 +112,7 @@
 - [x] 第二十八步衣橱/档案导出导入备份：commit `bd06843`，run `46890085806` success。**改动**：`backup.ts`（`buildBackup`/`backupFileName`/`parseBackup`/`importBackup`/100MB 阈值），`ProfilePage.tsx` 导出下载 + 文件选择 + 大小确认 + 条数预览 + 汇总/错误。**口径**：导出全部记录图片转 dataURL + 档案，带 `schemaVersion=1`；导入先解析校验（非法 JSON/版本不符/缺名缺图即报错不写库），预览条数后确认写入，同款跳过、不覆盖不删除，汇总新增/跳过/失败；档案仅在无档案时导入。**本机验证**：build 通过、lint 0 错误。**待真机**：导出→清空→导入还原；重复导入不重复；坏文件不污染；超大文件前置提示。
 - [x] 第二十九步季节标签温度优先：commit `32562e4`，run `46890531788` success。**改动**：`outfit-advisor.ts` 的 `seasonOf(temperature, month)` 改为 ≥22℃ 夏、15~22℃ 秋、<8℃ 冬，8~15℃ 中间带按月辅助；调用处传入气温。**验收**：20℃ 落秋季（不再冬季）、0℃ 以下冬季、25℃ 夏季。
 - [x] 第三十步隐藏发现入口：commit `a5152f7`，run `46890575853` success。**改动**：`BottomNav.tsx` 四 Tab 改三格（首页/衣橱/我的）；`App.tsx` `/discover` 重定向首页，`DiscoverPage.tsx` 组件保留。**验收**：导航三 Tab；直访 `/discover` 回首页不出空占位。本机 build 通过、lint 0 错误；线上 JS `index-CpvEtXgA.js` 200，manifest/404 200。
+- [x] 第三十一步 批一冷启动公式卡 + 分享图：commit `50a4ed1`，run `47042113309` success。**本机验证**：`npm run lint` 0 错误（5 条既有 `set-state-in-effect` 警告，无新增）；`npm run build` 通过，JS `index-DOmR6-Rb.js`、CSS `index-DHiAhXl3.css`；产物 `sk-[a-z0-9]{20,}` 0、`api.deepseek.com` 0、`Bearer` 0、新旧 Key 片段 0、`VITE_AI_API_KEY` 0、`fcapp.run` 1。**线上验证**：线上 JS `index-DOmR6-Rb.js`（与本地哈希一致）200，`今日照穿` 3、`保存穿搭图` 1、`拍一件衣服` 1、`公式搭配` 1、`今日搭配方案` 1（有衣橱分支标题保留）；分享图标识 1080/1440、PingFang SC/Microsoft YaHei、`navigator.share`、`toBlob` 均命中。**待真机（#63）**：无痕空衣橱 3 秒内出公式方案、无 mock 商品；存图后相册打开中文无乱码/缺字、圆角布局无裁切、内容是公式不是商品；有衣橱回归推荐结构与季节温度带。
 
 ## 6. 待办与后续路线
 

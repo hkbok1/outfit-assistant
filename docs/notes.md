@@ -754,4 +754,5 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **任务 2 分享卡片**：`share-card.ts` 的 `renderShareCard(outfit)` 用 canvas 绘 1080×1440 竖屏 PNG：靛蓝 → 天蓝渐变背景、天气行、温度档胶囊、白色面板列公式条目、底部规则条、角落小字「穿搭助手」；中文走系统字体栈（PingFang SC / Hiragino Sans GB / 微软雅黑 / Noto Sans CJK SC 等），不引外部字体文件。`saveShareCard` 优先 `navigator.share`（移动端可存相册 / 转发），不支持则回退 `<a download>` 下载；图片内容仅公式方案，无商品图 / 价格 / 购物链接。
 - **改动文件**：`src/lib/recommend.ts`、`src/components/outfit/OutfitRecommend.tsx`、`src/components/outfit/FormulaOutfitCard.tsx`、`src/lib/share-card.ts`。
 - **本机验证**：`npm run lint` 0 错误（5 条既有 `set-state-in-effect` 警告，无新增）；`npm run build` 通过。产物扫描：`sk-[a-z0-9]{20,}` 0、`api.deepseek.com` 0、`Bearer` 0、新旧 Key 片段 0、`VITE_AI_API_KEY` 0、`fcapp.run` 1（代理兜底，正常）。
+- **线上验证**：run `47042113309` success（commit `50a4ed1`）；线上 JS `index-DOmR6-Rb.js` 与本地哈希一致 200，`今日照穿` / `保存穿搭图` / `拍一件衣服` / `公式搭配` 命中，分享图 1080×1440、系统字体栈、`navigator.share`、`toBlob` 均入包；安全扫描同本机全 0。
 - **待真机复核（归 #63）**：无痕 + 空衣橱 3 秒内出可照抄公式方案、无 mock 商品；点分享存图后在手机相册打开——中文无乱码 / 缺字、圆角与布局无裁切、内容是公式不是商品；有衣橱用户回归推荐结构不变、季节标签仍按温度带。
