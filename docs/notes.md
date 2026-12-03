@@ -727,3 +727,21 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
 - **改动**：`BottomNav.tsx` 去掉发现 Tab，导航三格（首页 / 衣橱 / 我的）；`App.tsx` 的 `/discover` 路由改为重定向首页（`<Navigate to="/" replace />`），`DiscoverPage.tsx` 占位组件保留不删。
 - **改动文件**：`src/components/BottomNav.tsx`、`src/App.tsx`。
 - **验收**：底部导航三 Tab；直访 `/discover` 不出现空占位页，回首页。
+
+### 41. Worker 部署进展 + workers.dev 国内被墙诊断（路线待决策）
+
+- **Worker 已在 Cloudflare 控制台创建**：名称 `outfit-proxy`，默认域名 `outfit-proxy.2262493292-8a5.workers.dev`；`worker/worker.js` 代理代码已粘贴部署；Secret `DEEPSEEK_API_KEY` 已以 **Secret** 类型填入新 Key（旧 Key 此前已吊销）。
+- **连通性诊断（结论：workers.dev 运行时域名在国内被阻断，非配置错误）**：
+  - 本机宽带：DNS 被污染（A/AAAA 解析到 `39.109.122.128`、`2a03:2880:f127:83:face:b00c:0:25de` 等无效地址），443 TCP 连接失败、ping 超时；连续 3 次 HTTPS 请求均超时/连接被强制关闭。
+  - 手机 5G 实测：浏览器、网络正常，「网站」环节失败，提示「网页拒绝了您的访问 / 该网站暂时无法访问」。
+  - 对照：`dash.cloudflare.com` 控制台可登录，但控制台域名未被墙 ≠ `*.workers.dev` 运行时可达。
+  - `api.deepseek.com` 国内直连可达（探测返回 401 鉴权失败，说明 TCP/TLS 已到 DeepSeek 服务器），后端放国内再调 DeepSeek 可行。
+- **外部核实**：Cloudflare 免费/Pro 全球网络不保证中国大陆稳定；China Network 为企业级付费能力，需 Enterprise 订阅且域名 ICP 备案。`*.workers.dev` 默认域名国内常被 DNS 污染，绑自有自定义域名可明显改善，但免费 CF 节点仍偶发 522 / 慢。
+- **国内 Serverless 备选核实**：
+  - 腾讯 CloudBase 免费体验版：函数超时 **3s 且不可修改**、内存 256M；本项目识衣 15s、点评 8s，免费层跑不动，排除；个人版 ¥19.9/月才有完整函数配置。
+  - 阿里云函数计算 FC：每月免费额度 100 万次调用 + 40 万 GB-秒；超时默认 60s、可上调；默认公网域名 `*.<region>.fcapp.run` 官方标注仅供测试、不建议生产，不绑自定义域名无需 ICP 备案。
+- **待用户拍板的三条路线**：
+  1. **迁阿里云 FC（推荐）**：国内直连、免费额度够；代理代码改 FC event 函数格式，Key 存函数环境变量；用户需注册阿里云并实名。
+  2. **留在 CF，绑自购域名**：需先购买域名并把 DNS 托管到 CF，再给 Worker 加 Custom Domain；免费 CF 网络国内速度不保证。
+  3. **暂关 AI 保持降级**：天气、规则搭配、衣橱、备份正常；识衣 / 点评静默不可用，以后有后端再接。
+- **前端现状（安全）**：bundle 内 `sk-` 0 命中、无直连 DeepSeek 域名；代理地址未配置时 AI 静默降级，不影响其他功能。线上接入方式：因 PAT 无 workflow scope、workflow 改不动，最稳是把代理地址作为默认兜底值写进 `src/lib/proxy-config.ts`，push 后 Actions 自动带上（地址公开、非密钥）。
