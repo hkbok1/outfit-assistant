@@ -227,6 +227,94 @@ function pickMock(
   return makeMockProduct(category, picked.index, picked.item)
 }
 
+// ---------- 冷启动公式方案（空衣橱：纯本地规则，不调 AI、不含 mock 商品 / 价格 / 链接） ----------
+
+export interface FormulaPiece {
+  slot: Slot
+  /** 品类公式文案，如「衬衫或薄毛衣」 */
+  label: string
+}
+
+export interface FormulaOutfit {
+  band: TempBand
+  bandLabel: string
+  /** 天气一行：城市 · 温度 · 状况 */
+  weatherLine: string
+  /** 按温度档给出的品类公式槽位 */
+  pieces: FormulaPiece[]
+  /** 一条配色 / 场合规则 */
+  rule: string
+}
+
+/** 各温度档的品类公式与一条穿衣规则；文案中性，不出现品牌、价格与商品图 */
+const FORMULA_BY_BAND: Record<TempBand, { pieces: FormulaPiece[]; rule: string }> = {
+  HOT: {
+    pieces: [
+      { slot: 'TOP', label: '透气短袖 T 恤或薄衬衫' },
+      { slot: 'BOTTOM', label: '短裤或薄长裤' },
+      { slot: 'SHOES', label: '透气凉鞋或轻便运动鞋' },
+    ],
+    rule: '浅色透气为主，避免叠穿闷热',
+  },
+  WARM: {
+    pieces: [
+      { slot: 'TOP', label: '短袖或薄长袖' },
+      { slot: 'BOTTOM', label: '长裤或半身裙' },
+      { slot: 'SHOES', label: '板鞋或休闲鞋' },
+    ],
+    rule: '全身不超过三色，同色系更利落',
+  },
+  MILD: {
+    pieces: [
+      { slot: 'TOP', label: '衬衫或薄毛衣' },
+      { slot: 'BOTTOM', label: '直筒裤' },
+      { slot: 'OUTER', label: '薄外套或风衣' },
+      { slot: 'SHOES', label: '休闲鞋' },
+    ],
+    rule: '上浅下深，整体压得住身形',
+  },
+  COOL: {
+    pieces: [
+      { slot: 'TOP', label: '毛衣或厚长袖' },
+      { slot: 'BOTTOM', label: '长裤' },
+      { slot: 'OUTER', label: '夹克或厚风衣' },
+      { slot: 'SHOES', label: '休闲鞋或短靴' },
+    ],
+    rule: '分层叠穿，内搭比外套浅一阶',
+  },
+  CHILLY: {
+    pieces: [
+      { slot: 'TOP', label: '保暖内衣加毛衣' },
+      { slot: 'BOTTOM', label: '厚长裤' },
+      { slot: 'OUTER', label: '棉服或大衣' },
+      { slot: 'SHOES', label: '短靴' },
+    ],
+    rule: '重点保暖，围巾帽子呼应外套颜色',
+  },
+  FREEZING: {
+    pieces: [
+      { slot: 'TOP', label: '保暖内衣加厚毛衣' },
+      { slot: 'BOTTOM', label: '加绒长裤' },
+      { slot: 'OUTER', label: '羽绒服或厚大衣' },
+      { slot: 'SHOES', label: '保暖短靴' },
+    ],
+    rule: '防寒为主，内紧外松留一层空气',
+  },
+}
+
+/** 空衣橱冷启动：按天气温度档生成一套可照抄的品类公式，纯本地规则 */
+export function buildFormulaOutfit(weather: WeatherInfo): FormulaOutfit {
+  const band = bandOf(weather.temperature)
+  const formula = FORMULA_BY_BAND[band]
+  return {
+    band,
+    bandLabel: bandInfo(band).label,
+    weatherLine: `${weather.city} · ${weather.temperature}℃ ${weather.conditionLabel}`,
+    pieces: formula.pieces,
+    rule: formula.rule,
+  }
+}
+
 /** 生成推荐理由：天气 + 温度档要点 + 主题 */
 function reasonOf(weather: WeatherInfo, band: TempBand, theme: Theme): string {
   const info = bandInfo(band)

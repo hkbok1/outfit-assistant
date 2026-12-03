@@ -745,3 +745,13 @@ Open-Meteo 地理编码对部分中文地名返回空结果（实测「泉州」
   2. **留在 CF，绑自购域名**：需先购买域名并把 DNS 托管到 CF，再给 Worker 加 Custom Domain；免费 CF 网络国内速度不保证。
   3. **暂关 AI 保持降级**：天气、规则搭配、衣橱、备份正常；识衣 / 点评静默不可用，以后有后端再接。
 - **前端现状（安全）**：bundle 内 `sk-` 0 命中、无直连 DeepSeek 域名；代理地址未配置时 AI 静默降级，不影响其他功能。线上接入方式：因 PAT 无 workflow scope、workflow 改不动，最稳是把代理地址作为默认兜底值写进 `src/lib/proxy-config.ts`，push 后 Actions 自动带上（地址公开、非密钥）。
+- **后续落地（承接）**：路线①已拍板并上线阿里云函数计算 FC（杭州，Node18，60s）；旧 Cloudflare Worker 因 `*.workers.dev` 国内被墙搁置备查。DeepSeek Key 仅存 FC 环境变量 `DEEPSEEK_API_KEY`，前端不读 Key、不带 Authorization；代理 `/vision`、`/stylist`，公网复测 stylist 200、错误 Origin 403、OPTIONS 204、错路径 404。
+
+### 42. 批一：空衣橱冷启动公式卡 + 一键分享穿搭图
+
+- **口径**：纯呈现层改动；不碰架构、不碰代理与 Key、不碰识衣 / 点评请求链路。
+- **任务 1 空衣橱首屏**：`recommend.ts` 新增 `buildFormulaOutfit(weather)` 与 `FormulaOutfit` / `FormulaPiece` 类型，按 `bandOf` 六档出品类公式（上装 / 下装 / 外套 / 鞋履）与一条配色 / 场合规则；纯本地规则，不调 AI、不需要 Key，不含 mock 商品 / 价格 / 链接。`OutfitRecommend` 在 `clothes.length === 0` 时不渲染三套 mock 方案与缺品汇总，改出 `FormulaOutfitCard`（标题「今日照穿」、天气行、公式条目、规则条）；引导按钮「拍一件衣服，推荐更懂你」跳转 `/wardrobe`。有衣橱时沿用 `generateOutfits` + `pickWardrobe`，mock 仅兜底，已验证的推荐结构不变；mock 池保留，仅冷启动首屏不展示。
+- **任务 2 分享卡片**：`share-card.ts` 的 `renderShareCard(outfit)` 用 canvas 绘 1080×1440 竖屏 PNG：靛蓝 → 天蓝渐变背景、天气行、温度档胶囊、白色面板列公式条目、底部规则条、角落小字「穿搭助手」；中文走系统字体栈（PingFang SC / Hiragino Sans GB / 微软雅黑 / Noto Sans CJK SC 等），不引外部字体文件。`saveShareCard` 优先 `navigator.share`（移动端可存相册 / 转发），不支持则回退 `<a download>` 下载；图片内容仅公式方案，无商品图 / 价格 / 购物链接。
+- **改动文件**：`src/lib/recommend.ts`、`src/components/outfit/OutfitRecommend.tsx`、`src/components/outfit/FormulaOutfitCard.tsx`、`src/lib/share-card.ts`。
+- **本机验证**：`npm run lint` 0 错误（5 条既有 `set-state-in-effect` 警告，无新增）；`npm run build` 通过。产物扫描：`sk-[a-z0-9]{20,}` 0、`api.deepseek.com` 0、`Bearer` 0、新旧 Key 片段 0、`VITE_AI_API_KEY` 0、`fcapp.run` 1（代理兜底，正常）。
+- **待真机复核（归 #63）**：无痕 + 空衣橱 3 秒内出可照抄公式方案、无 mock 商品；点分享存图后在手机相册打开——中文无乱码 / 缺字、圆角与布局无裁切、内容是公式不是商品；有衣橱用户回归推荐结构不变、季节标签仍按温度带。

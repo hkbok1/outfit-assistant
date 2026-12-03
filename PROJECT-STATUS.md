@@ -1,11 +1,11 @@
 # 项目状态清单 —— 穿搭助手（Outfit Assistant）
 
 > **用途**：对话上下文被压缩/超限后，先读本文件即可恢复全部状态。配套设计细节见 `docs/notes.md`。
-> 最后更新：2026-12-02（第二十七~三十步：前端剥离 Key + Worker 代理化、衣橱导出/导入备份、季节标签温度优先、隐藏发现入口；远端 HEAD 见第 5 节验收记录）。
+> 最后更新：2026-12-03（批一：空衣橱冷启动公式卡 + canvas 分享穿搭图；AI 代理已迁阿里云 FC，Key 仅存服务端环境变量；远端 HEAD 见第 5 节验收记录）。
 
 ## 0. 一句话状态
 
-内测阶段：已部署上线、可作为 PWA 安装；底部三 Tab（首页 / 衣橱 / 我的），发现入口已隐藏（直访重定向首页，占位组件保留）。首页 = 天气 + 穿搭推荐；衣橱、我的为已开发功能；达人 / 店铺 / 订单 / 购买 / 试穿未开发。push 到 `main` 由 GitHub Actions 自动构建发布到 Surge。**安全状态**：旧 DeepSeek Key 曾打进前端 bundle；代码层已剥离、Actions Secret `VITE_AI_API_KEY` 已删除，线上产物 `sk-` 已清零（见第 5 节第二十七步）。旧 Key 仍需用户到 DeepSeek 控制台吊销；Worker 待部署。
+内测阶段：已部署上线、可作为 PWA 安装；底部三 Tab（首页 / 衣橱 / 我的），发现入口已隐藏（直访重定向首页，占位组件保留）。首页 = 天气 + 穿搭推荐；衣橱、我的为已开发功能；达人 / 店铺 / 订单 / 购买 / 试穿未开发。push 到 `main` 由 GitHub Actions 自动构建发布到 Surge。**安全状态**：旧 DeepSeek Key 曾打进前端 bundle；代码层已剥离、Actions Secret `VITE_AI_API_KEY` 已删除，线上产物 `sk-` 已清零。旧 Key 已在 DeepSeek 控制台吊销；AI 代理已迁阿里云 FC（Key 仅存函数环境变量，前端不读 Key、不带 Authorization），旧 CF Worker 因 `*.workers.dev` 国内被墙搁置备查。
 
 ## 1. 关键路径与本地环境
 
@@ -28,7 +28,7 @@
 | 远端 | `https://github.com/hkbok1/outfit-assistant.git`（**私有**） |
 | 分支 | `main`；远端 HEAD `a5152f7` |
 | 线上地址 | **https://hkb-outfit.surge.sh** （HTTPS，Surge 免费静态托管，全球 CDN） |
-| 自动部署 | `.github/workflows/deploy-surge.yml`：push `main` 或手动 `workflow_dispatch` → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh`。**注意**：Build 步骤历史残留 `env: VITE_AI_API_KEY: ${{ secrets.VITE_AI_API_KEY }}` 注入行，当前 PAT 无 workflow scope 无法改，需网页手动删除（否则旧 Secret 仍被内联进 bundle） |
+| 自动部署 | `.github/workflows/deploy-surge.yml`：push `main` 或手动 `workflow_dispatch` → `npm ci` → `npm run build` → `npx surge@0.57.1 ./dist hkb-outfit.surge.sh`。流水线仅注入 `SURGE_TOKEN`，已无 `VITE_AI_API_KEY` 注入行 |
 | 流水线鉴权 | 仓库加密 secret `SURGE_TOKEN`（已写入；不在代码里出现） |
 | 手动备用 | 见 `surge部署信息.txt`：本地 build 后用 `SURGE_TOKEN` 环境变量 `npx surge ./dist hkb-outfit.surge.sh` |
 | 托管账号 | 邮箱 `2262493292@qq.com`；密码/Token 见 `surge部署信息.txt` |
@@ -47,7 +47,7 @@
 | --- | --- | --- |
 | 天气卡片 | 已完成：定位城市；定位失败回退默认泉州（24.93,118.61）；可搜索其他城市；展示温度/晴雨/风速/湿度/降水。多源：主 和风天气（国内直连，专属 Host + key；实时 now 优先，退 3d 首日近似）→ 备用 Open-Meteo → 备用 wttr.in；每源 8 秒超时、重试 1 次，失败自动切下一个源；全部在线源都败才读 localStorage 缓存，无缓存显示「天气获取失败，请检查网络」。城市搜索：离线库优先（中文瞬时命中），在线兜底，300ms 防抖 + loading + 结果/无结果/失败文案。第八步加固：整条链路 15s 全局硬超时总闸（到点 abort 强制降级）；控制器按批次隔离；定位移出首屏主链路后台补刷；init/pickCity try/finally 收敛终态；定位与档案读取带兜底超时；防重入守卫；全链路 `[weather]` 日志 | `src/lib/weather.ts`、`src/lib/cities-cn.json`、`src/pages/HomePage.tsx`、`src/lib/profile-store.ts` |
 | 穿搭建议文案 | 已完成：按 6 档温度 + 雨/雪/风/晴规则生成上装/下装/外套建议；有身体档案附尺码提示，无档案不阻断 | `src/lib/outfit-advisor.ts`、`src/lib/size.ts` |
-| 搭配方案推荐 | 已完成（第十一步）：独立规则引擎按气温六档 + 天气状况 + 风格标签，结合衣橱衣物生成 3 套方案（日常休闲/通勤利落/运动户外），每套附理由；衣橱缺品用 mock 商品兜底；「换一批」换 seed 重排。规则集中在规则引擎，不接真实 AI 接口 | `src/lib/recommend.ts`、`src/components/outfit/OutfitRecommend.tsx`、`src/pages/ProductPage.tsx` |
+| 搭配方案推荐 | 已完成（第十一步）：独立规则引擎按气温六档 + 天气状况 + 风格标签，结合衣橱衣物生成 3 套方案（日常休闲/通勤利落/运动户外），每套附理由；衣橱缺品用 mock 商品兜底；「换一批」换 seed 重排。规则集中在规则引擎，不接真实 AI 接口。**批一**：空衣橱时不展示三套 mock 方案与缺品汇总，改 `buildFormulaOutfit` 纯本地品类公式卡（温度带 + 品类公式 + 一条配色/场合规则），附「拍一件衣服，推荐更懂你」识衣引导；公式卡可 canvas 生成 1080×1440 竖屏分享图（系统字体栈、仅公式内容、无商品/价格/链接）。有衣橱仍出三套方案，结构不变 | `src/lib/recommend.ts`、`src/components/outfit/OutfitRecommend.tsx`、`src/components/outfit/FormulaOutfitCard.tsx`、`src/lib/share-card.ts`、`src/pages/ProductPage.tsx` |
 | AI 造型师点评 | 已完成（第十二步）：首页新增点评卡片，组装天气/衣橱/档案/档位 prompt 经代理调 DeepSeek `deepseek-flash`；第二十七步起**不再读取前端 Key**，请求打 `${代理}/stylist`，Key 仅存 Worker secret；8s 超时、会话限次 10、代理未配置/失败/超限降级不阻塞首页；429 走限次分支。缺品卡片改淘宝/京东外链新窗口打开，不做站内下单。第二十四步：请求体补 `thinking:{type:'disabled'}`，避免思考链吃光 320 token 或拖过 8 秒超时致空文案；关思考后实测 136/147 字、质量不变 | `src/lib/stylist.ts`、`src/lib/shop-links.ts`、`src/components/outfit/StylistCard.tsx`、`src/lib/proxy-config.ts`、`worker/worker.js` |
 | AI 识衣填标签 | 已完成（第十四步）：衣橱选图后「AI 自动识别」按钮，图片压到 1024px 内转 base64 调 `deepseek-flash`，返回 JSON `category/color/style/season` 经枚举校验后回填下拉，可手改再保存；10s 超时、同图缓存、失败/无 Key 静默回退手动填表不阻塞上传；提示词独立在 `vision.ts`。第十六步修复：上传不再被文件名规则拦截——可解码图片一律接受写预览，规则仅预填标签、命中不到保持默认不报错；OTHER 灰色软提示不阻断；配 Key 选图后静默自动 AI 回填，与手动按钮同路径共用缓存；仅解码失败才提示「图片无法读取，请换一张」。第十七步识别增强：多件同框时选最显眼主体一件判断、不因多件放弃；AI 输出中文名 `name`（未被用户改过才覆盖预填名）与 `multi_item` 标记，多件出灰字提示；表单常驻「一次拍一件，识别更准」。第十九步：识别结果改 `garments[]` 数组——多件同框每件一对象按显著性降序、单件长度 1、整图无衣物返回空数组；删除 `multi_item`（数组长度即含义），`max_tokens` 500、超时 15s；≥2 件出黄色横幅「检测到 N 件」进拆分确认视图逐条保存（含 `judgeFit`），error/空数组橙字提示「AI 识别失败或超时」可重试或手填，`no-key` 仍静默；拆分多条共用原图缩略图，编辑页暂不支持各自换图。第二十步提示词细化：分层穿搭外套敞开露出内搭时内搭独立成件、下装独立成件；单图最多 8 件按显著性截断（归一化层同步 `slice(0,8)`）。第二十二步修复：识衣请求关闭思考模式（`thinking.disabled`），避免 reasoning 链吃光 `max_tokens` 致 `content` 为空被判 error；额度提至 800。第二十三步：每件附归一化 bbox `[x,y,w,h]`（0~1），`isValidBbox` 校验（4 有限数、0~1、宽高 ≥0.05），非法回退整图；`cropBlob` 按 bbox 从原图 canvas 矩形裁剪生成每件专属 JPEG Blob，裁剪宽高 <5% / ctx 失败 / `toBlob` 为 null / 异常均静默回退原图；拆分与批量列表预览同步显示裁剪图。`ClothCard` 仅 `FIT/LOOSE/TIGHT` 渲染合身标签，`fit=null` 或 `UNKNOWN` 不渲染「数据不足」。第二十四步：成对穿戴物（鞋/袜/手套）按双计数、左右两只合并一件、bbox 框整双（单件衣物仍逐件拆）；季节先例——外套/夹克/卫衣/毛衣必须具体季，衬衫/牛仔/长裤优先春秋，仅白 T/背心/薄内搭等基础款允许 ALL。第二十五步：成对规则改为按外观判同、位置无关（同色同款两只即一双，与左右/上下/斜对角/交错无关）；代码层批次内去重——同次识别中 `category+color+style+名称(剥离尾部序号)` 一致的多件并为 1 件，bbox 取并集，保留首件；只作用本次识别结果，不动已存衣橱，分两次上传同款仍各存一条。第二十七步起**不再读取前端 Key**，请求打 `${代理}/vision`，Key 仅存 Worker secret，代理未配置静默降级 | `src/lib/vision.ts`、`src/components/wardrobe/ClothForm.tsx`、`src/components/wardrobe/BatchUploadForm.tsx`、`src/components/wardrobe/ClothCard.tsx`、`src/components/wardrobe/GarmentConfirmList.tsx` |
 | PWA 可安装 | 已完成：manifest、Service Worker、192/512/maskable 图标、iOS meta；生产环境注册 SW | `public/manifest.webmanifest`、`public/sw.js`、`public/icons/`、`index.html`、`src/main.tsx` |

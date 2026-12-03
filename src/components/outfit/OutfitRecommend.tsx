@@ -9,6 +9,7 @@ import {
 } from '../../lib/recommend'
 import { jdLink, taobaoLink } from '../../lib/shop-links'
 import StylistCard from './StylistCard'
+import FormulaOutfitCard from './FormulaOutfitCard'
 import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 import type { BodyProfile } from '../../types/models'
@@ -144,6 +145,18 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
     }
     return [...map.values()]
   }, [outfits])
+
+  // 空衣橱冷启动：不渲染三套 mock 商品方案，改出一张纯本地公式卡；有衣橱时沿用下面的规则搭配
+  const isEmpty = clothes.length === 0
+
+  if (isEmpty) {
+    return (
+      <section className="space-y-3">
+        <FormulaOutfitCard weather={weather} />
+        <StylistCard weather={weather} clothes={clothes} profile={profile} />
+      </section>
+    )
+  }
 
   return (
     <section className="space-y-3">
