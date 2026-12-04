@@ -114,6 +114,8 @@ export const ASSET_LABELS = {
   'boots-ankle': '棕色短靴',
   'accessory-bag-white-chain': '白色链条包',
   'accessory-necklace-gold': '金色项链',
+  'accessory-scarf': '浅色围巾',
+  'accessory-beanie-scarf': '浅灰毛线帽/围巾',
   'dress-floral': '碎花连衣裙',
 }
 
@@ -132,14 +134,66 @@ export function resolveSlots(band, sceneKey) {
   return base
 }
 
+/**
+ * 公式搭配默认态（未点场景 chip）的真实选品：以 v1.2 六张默认整套图为图源反写，
+ * 不再使用 BAND_MAP 的旧分层选品（那套只作场景图 base）。
+ */
+export const FORMULA_PIECES = {
+  HOT: [
+    { slot: 'TOP', asset: 'top-tee-white-cropped', label: '白色圆领短袖T恤' },
+    { slot: 'BOTTOM', asset: 'shorts-cotton', label: '浅蓝色牛仔短裤' },
+    { slot: 'SHOES', asset: 'sandals', label: '白色凉鞋' },
+  ],
+  WARM: [
+    { slot: 'TOP', asset: 'shirt-chambray', label: '浅蓝色棉质衬衫' },
+    { slot: 'BOTTOM', asset: 'pants-straight', label: '卡其色直筒长裤' },
+    { slot: 'SHOES', asset: 'sneakers-white', label: '白色运动鞋' },
+  ],
+  MILD: [
+    { slot: 'TOP', asset: 'top-tee-white-cropped', label: '白色圆领上衣' },
+    { slot: 'BOTTOM', asset: 'skirt-pleated', label: '浅灰色及膝半裙' },
+    { slot: 'OUTER', asset: 'knit-cardigan', label: '米白色针织开衫' },
+    { slot: 'SHOES', asset: 'shoes-flats-white', label: '白色浅口平底鞋' },
+  ],
+  COOL: [
+    { slot: 'TOP', asset: 'knit-sweater', label: '深灰色高领毛衣' },
+    { slot: 'BOTTOM', asset: 'pants-straight', label: '黑色直筒长裤' },
+    { slot: 'OUTER', asset: 'trench-beige', label: '浅卡其色中长风衣' },
+    { slot: 'SHOES', asset: 'boots-ankle', label: '黑色短靴' },
+  ],
+  CHILLY: [
+    { slot: 'TOP', asset: 'knit-sweater', label: '浅灰色高领针织衫' },
+    { slot: 'BOTTOM', asset: 'bottom-jeans-wide-blue', label: '深蓝色长裤' },
+    { slot: 'OUTER', asset: 'trench-beige', label: '驼色羊毛大衣' },
+    { slot: 'SHOES', asset: 'boots-ankle', label: '棕色踝靴' },
+    { slot: 'ACCESSORY', asset: 'accessory-scarf', label: '浅色围巾' },
+  ],
+  FREEZING: [
+    { slot: 'TOP', asset: 'knit-sweater', label: '米白色高领毛衣' },
+    { slot: 'BOTTOM', asset: 'bottom-jeans-wide-blue', label: '深蓝色加绒长裤' },
+    { slot: 'OUTER', asset: 'down-light', label: '黑色长款羽绒服' },
+    { slot: 'SHOES', asset: 'boots-ankle', label: '浅色雪地靴' },
+    { slot: 'ACCESSORY', asset: 'accessory-beanie-scarf', label: '浅灰毛线帽/围巾' },
+  ],
+}
+
 /** 今日照穿卡唯一数据源：左栏文字与右栏图的选品描述都从这里来 */
 export function resolveOutfitPieces(band, sceneKey) {
+  if (!sceneKey) return FORMULA_PIECES[band] ?? []
   const slots = resolveSlots(band, sceneKey)
   return OUTFIT_SLOT_ORDER.filter((slot) => slots[slot]).map((slot) => ({
     slot,
     asset: slots[slot],
     label: ASSET_LABELS[slots[slot]] ?? slots[slot],
   }))
+}
+
+/** 场景态/公式态共用：一次性给出选品列表与对应整套图，禁止文图各取一条流水线 */
+export function resolveCardOutfit(band, sceneKey) {
+  const imageSrc = sceneKey
+    ? `/illustrations/outfits/${sceneKey}-${band}.png`
+    : `/illustrations/outfits/${band}.png`
+  return { pieces: resolveOutfitPieces(band, sceneKey), imageSrc }
 }
 
 export function audit(sceneKey, band, slots) {

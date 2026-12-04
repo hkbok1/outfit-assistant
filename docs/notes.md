@@ -947,12 +947,15 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 
 ### 53. 今日照穿卡改版：左文右图同源（2026-12-04）
 
-- **布局**：今日照穿卡改为左文右图。左栏列 resolveOutfitPieces 的具体选品（TOP/BOTTOM/OUTER/SHOES/ACCESSORY，含配饰），右栏方形缩略图宽度 35%（min 110 / max 140），垂直居中；缩略图本身可点开大图。
-- **同源硬约束**：左栏文字与右栏图共用同一 resolveSlots 结果的 resolveOutfitPieces；右栏 outfitImageSrc(outfit.band, outfit.sceneKey) 指向同场景整套图；分享图 renderShareCard(displayOutfit) 也用 displayPieces。新增 scripts/verify-today-card.mjs 并接入 npm run build：源码同源标记 + 24/24 场景档逐槽位对账 + 23℃ COMMUTE-WARM 乐福鞋/白链条包断言。
+- **布局**：今日照穿卡改为左文右图。左栏列 resolveCardOutfit 的具体选品（场景态 resolveOutfitPieces / 公式态 FORMULA_PIECES）（TOP/BOTTOM/OUTER/SHOES/ACCESSORY，含配饰），右栏方形缩略图宽度 35%（min 110 / max 140），垂直居中；缩略图本身可点开大图。
+- **同源硬约束**：左栏文字与右栏图共用同一 resolveCardOutfit 输出（场景态 resolveSlots / 公式态 FORMULA_PIECES）；右栏 cardOutfit.imageSrc 指向同场景/同档整套图；分享图 renderShareCard(displayOutfit) 也用 displayPieces。新增 scripts/verify-today-card.mjs 并接入 npm run build：源码同源标记 + 24/24 场景档 + 6/6 公式态逐槽位对账 + 23℃ COMMUTE-WARM 乐福鞋/白链条包 + 23℃ 默认公式无包断言。
 - **23℃ 实测**：北京 23℃、通勤、WARM 卡左栏为 浅蓝色棉质衬衫 / 浅蓝色阔腿牛仔裤 / 棕色乐福鞋 / 白色链条包；右栏 COMMUTE-WARM 图逐项一致。
 - **6 张跨场景抽检**：COMMUTE-WARM、DATE-MILD、INTERVIEW-COOL、SPORT-HOT、COMMUTE-CHILLY、DATE-FREEZING 图文逐项一致；SPORT 无配饰时不硬补行。
 - **响应式**：卡片内容宽 ≥288px 保持左文右图；<288px（约卡片外宽 <320px，p-4 后）降级上文下图；手机 343px 两栏、窄屏 288px 上图下文字已验证。
 - **交互/范围**：看看上身效果与缩略图都走原有大图视图；AI 造型师点评、拍一件衣服、30 张资产/60 对均未动。
-- **证据**：docs/evidence/today-card-phone.png（23℃/343 两栏）、today-card-narrow.png（288 上文下图）、today-card-grid.png（6 张跨场景图文对账）。
+- **证据**：docs/evidence/today-card-phone.png（23℃/343 两栏）、today-card-narrow.png（288 上文下图）、today-card-grid.png（6 张跨场景图文对账）、today-card-default.png（23℃ 公式态默认无 chip）。
 - **验证**：lint 0 errors/5 既有 warnings；build 通过（含 check-outfit-assets + verify-today-card）；30 张 60/60 未变；CI 待本次提交后跑。K90 真机仍待批五终验。
+- **默认公式态补充（2026-12-04，同一修复单）**：未点场景 chip 时不再用 BAND_MAP 旧分层选品；resolveCardOutfit 返回 FORMULA_PIECES（以 v1.2 六张默认整套图为图源反写）+ <BAND>.png。23℃ WARM 默认左栏=浅蓝色棉质衬衫/卡其色直筒长裤/白色运动鞋（无包），与 WARM.png 一致；verify-today-card 增 6/6 公式态断言，场景态 24/24 保留。
 - **本记录随本次独立提交入库；commit hash 见交付报告/main 最新。**
+
+

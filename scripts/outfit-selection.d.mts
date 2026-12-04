@@ -6,10 +6,16 @@ export interface ResolvedOutfitPiece {
   label: string
 }
 
+export interface CardOutfit {
+  pieces: ResolvedOutfitPiece[]
+  imageSrc: string
+}
+
 export const BANDS: readonly string[]
 export const SCENES: readonly string[]
 export const ASSET_LABELS: Record<string, string>
 export const OUTFIT_SLOT_ORDER: readonly Slot[]
+export const FORMULA_PIECES: Record<string, ResolvedOutfitPiece[]>
 
 export function resolveSlots(
   band: string,
@@ -20,5 +26,10 @@ export function resolveOutfitPieces(
   band: string,
   sceneKey?: string | null,
 ): ResolvedOutfitPiece[]
+
+export function resolveCardOutfit(
+  band: string,
+  sceneKey?: string | null,
+): CardOutfit
 
 export function audit(sceneKey: string, band: string, slots: Partial<Record<Slot, string>>): void

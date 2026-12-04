@@ -1,18 +1,17 @@
 #!/usr/bin/env node
 /**
- * 今日照穿卡同源断言：
- * - 左栏文字只来自 resolveOutfitPieces（与右栏图同一 resolveSlots 结果）
- * - 含鞋履 + 配饰；不出现“或”式泛化档位文案
- * - 23℃ COMMUTE/WARM 必须显示 浅蓝衬衫 / 浅蓝阔腿牛仔 / 棕色乐福鞋 / 白色链条包
- * - 卡片源码同时用 outfitImageSrc(outfit.band, outfit.sceneKey) 指向同场景图
+ * 今日照穿卡同源断言（场景态 + 公式默认态）：
+ * - 左栏文字、右栏图、分享图都走同一个 resolveCardOutfit 输出
+ * - 场景态：逐槽位对账含鞋履/配饰；23℃ COMMUTE-WARM 乐福鞋/白链条包
+ * - 公式默认态：23℃ 未点场景，左栏=右图实际单品（浅蓝衬衫/卡其直筒裤/白运动鞋，无包）
  */
 import { readFile } from 'node:fs/promises'
 import {
   ASSET_LABELS,
   BANDS,
-  SCENES,
   OUTFIT_SLOT_ORDER,
-  resolveOutfitPieces,
+  SCENES,
+  resolveCardOutfit,
 } from './outfit-selection.mjs'
 
 const failures = []
@@ -28,12 +27,12 @@ const src = await readFile(
 )
 
 const requiredSource = [
-  'resolveOutfitPieces(outfit.band, outfit.sceneKey)',
-  'const displayPieces = useMemo',
+  'resolveCardOutfit(outfit.band, outfit.sceneKey)',
+  'const cardOutfit = useMemo',
+  'const displayPieces = cardOutfit.pieces',
   'const displayOutfit = useMemo<FormulaOutfit>',
-  'outfitImageSrc(outfit.band, outfit.sceneKey)',
-  'className="today-outfit-columns"',
-  'className="today-outfit-thumb"',
+  'const imageSrc = cardOutfit.imageSrc',
+  'src={imageSrc}',
   'displayPieces.map',
   'pieces={displayPieces}',
   'renderShareCard(displayOutfit)',
@@ -42,13 +41,14 @@ for (const needle of requiredSource) {
   if (!src.includes(needle)) fail(`卡片源码缺少同源标记：${needle}`)
 }
 if (/outfit\.pieces\.map/.test(src)) fail('卡片仍在用泛化 outfit.pieces.map 渲染左栏')
-if (!failures.length) pass('卡片源码：左栏/右栏/分享图均走 displayPieces + 同 band/scene')
+if (!failures.length) pass('卡片源码：场景态/公式态共用 resolveCardOutfit，左栏/右栏/分享图同源')
 
 const bySlot = (pieces) => new Map(pieces.map((p) => [p.slot, p]))
+
 let checked = 0
 for (const scene of SCENES) {
   for (const band of BANDS) {
-    const pieces = resolveOutfitPieces(band, scene)
+    const { pieces, imageSrc } = resolveCardOutfit(band, scene)
     const map = bySlot(pieces)
     for (const slot of ['TOP', 'BOTTOM', 'SHOES']) {
       if (!map.has(slot)) fail(`${scene}-${band} 缺少 ${slot}`)
@@ -60,25 +60,61 @@ for (const scene of SCENES) {
       }
       if (piece.label.includes('或')) fail(`${scene}-${band}/${piece.slot} 仍是泛化文案：${piece.label}`)
     }
+    if (imageSrc !== `/illustrations/outfits/${scene}-${band}.png`) {
+      fail(`${scene}-${band} 插画引用不对：${imageSrc}`)
+    }
     checked += 1
   }
 }
-pass(`逐槽位对账 ${checked}/24 场景档：TOP/BOTTOM/SHOES 齐全，标签具体，无“或”`)
+pass(`场景态逐槽位对账 ${checked}/24：TOP/BOTTOM/SHOES 齐全，标签具体，无“或”`)
 
-const warmCommute = resolveOutfitPieces('WARM', 'COMMUTE')
-const wc = bySlot(warmCommute)
-const expected = {
+const warmCommute = bySlot(resolveCardOutfit('WARM', 'COMMUTE').pieces)
+const sceneExpected = {
   TOP: '浅蓝色棉质衬衫',
   BOTTOM: '浅蓝色阔腿牛仔裤',
   SHOES: '棕色乐福鞋',
   ACCESSORY: '白色链条包',
 }
-for (const [slot, label] of Object.entries(expected)) {
-  if (wc.get(slot)?.label !== label) {
-    fail(`23℃ COMMUTE-WARM ${slot} 期望「${label}」，实际「${wc.get(slot)?.label ?? '缺失'}」`)
+for (const [slot, label] of Object.entries(sceneExpected)) {
+  if (warmCommute.get(slot)?.label !== label) {
+    fail(`23℃ COMMUTE-WARM ${slot} 期望「${label}」，实际「${warmCommute.get(slot)?.label ?? '缺失'}」`)
   }
 }
-if (wc.has('ACCESSORY')) pass('23℃ COMMUTE-WARM：含鞋履与配饰，乐福鞋/白链条包对齐')
-else fail('23℃ COMMUTE-WARM 缺配饰行')
+if (warmCommute.has('ACCESSORY')) pass('场景态 23℃ COMMUTE-WARM：乐福鞋/白链条包对齐')
+
+let defaultChecked = 0
+for (const band of BANDS) {
+  const { pieces, imageSrc } = resolveCardOutfit(band, null)
+  const map = bySlot(pieces)
+  for (const slot of ['TOP', 'BOTTOM', 'SHOES']) {
+    if (!map.has(slot)) fail(`公式态 ${band} 缺少 ${slot}`)
+  }
+  for (const piece of pieces) {
+    if (!OUTFIT_SLOT_ORDER.includes(piece.slot)) fail(`公式态 ${band} 非法槽位 ${piece.slot}`)
+    if (!piece.label || piece.label === piece.asset || !ASSET_LABELS[piece.asset]) {
+      fail(`公式态 ${band}/${piece.slot} 没有具体单品描述：${piece.asset}`)
+    }
+    if (piece.label.includes('或')) fail(`公式态 ${band}/${piece.slot} 仍是泛化文案：${piece.label}`)
+  }
+  if (imageSrc !== `/illustrations/outfits/${band}.png`) {
+    fail(`公式态 ${band} 插画引用不对：${imageSrc}`)
+  }
+  defaultChecked += 1
+}
+pass(`公式态逐槽位对账 ${defaultChecked}/6：标签具体，插画引用 <BAND>.png`)
+
+const warmDefault = bySlot(resolveCardOutfit('WARM', null).pieces)
+const defaultExpected = {
+  TOP: '浅蓝色棉质衬衫',
+  BOTTOM: '卡其色直筒长裤',
+  SHOES: '白色运动鞋',
+}
+for (const [slot, label] of Object.entries(defaultExpected)) {
+  if (warmDefault.get(slot)?.label !== label) {
+    fail(`23℃ 公式态 ${slot} 期望「${label}」，实际「${warmDefault.get(slot)?.label ?? '缺失'}」`)
+  }
+}
+if (warmDefault.has('ACCESSORY')) fail('23℃ 公式态 WARM 图无包，左栏不应有配饰行')
+else pass('公式态 23℃ WARM：浅蓝衬衫/卡其直筒裤/白运动鞋，无包，与 WARM.png 一致')
 
 process.exit(failures.length ? 1 : 0)

@@ -8,8 +8,8 @@ import {
   type SceneKey,
   type Slot,
 } from '../../lib/recommend'
-import { bandImageSrc, outfitImageSrc } from '../../lib/illustrations'
-import { resolveOutfitPieces } from '../../../scripts/outfit-selection.mjs'
+import { bandImageSrc } from '../../lib/illustrations'
+import { resolveCardOutfit } from '../../../scripts/outfit-selection.mjs'
 import { renderShareCard, saveShareCard } from '../../lib/share-card'
 import MannequinView from './MannequinView'
 import { WardrobeImage } from './outfit-common'
@@ -39,16 +39,18 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaO
     }
     return map
   }, [weather, owned])
-  // 今日照穿卡唯一选品源：左栏文字与右栏缩略图都从同一 resolveOutfitPieces 来
-  const displayPieces = useMemo(
-    () => resolveOutfitPieces(outfit.band, outfit.sceneKey),
+  // 今日照穿卡唯一选品源：场景态走 resolveSlots，公式态走以图反写的 FORMULA_PIECES；
+  // 左栏文字、右栏缩略图、分享图都从同一个 resolveCardOutfit 输出取。
+  const cardOutfit = useMemo(
+    () => resolveCardOutfit(outfit.band, outfit.sceneKey),
     [outfit.band, outfit.sceneKey],
   )
+  const displayPieces = cardOutfit.pieces
   const displayOutfit = useMemo<FormulaOutfit>(
     () => ({ ...outfit, pieces: displayPieces }),
     [outfit, displayPieces],
   )
-  const sceneSrc = outfitImageSrc(outfit.band, outfit.sceneKey)
+  const imageSrc = cardOutfit.imageSrc
   const bandSrc = bandImageSrc(outfit.band)
   const thumbAlt = displayPieces.map((piece) => piece.label).join('、')
   const [phase, setPhase] = useState<SharePhase>('idle')
@@ -133,8 +135,8 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaO
             title="查看上身大图"
           >
             <img
-              key={sceneSrc}
-              src={sceneSrc}
+              key={imageSrc}
+              src={imageSrc}
               alt={thumbAlt}
               loading="lazy"
               className="h-full w-full object-contain"

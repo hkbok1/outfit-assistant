@@ -168,4 +168,6 @@
 
 - [x] 第四十一步 批五 v1.2 30 张资产上线/本地终验（K90 待）：独立提交「批五 v1.2 30 张整套图上线：6 默认 + 24 场景，60/60，check 接入 build」（commit hash 见交付报告/main 最新）。**结果**：30/30 目检 + 背景/灰面一致性 PASS；30 张 512 无损 ≤300KB、水印去除；30 张 60 对断言 60/60；public/illustrations/outfits 已替换 + manifest；check-outfit-assets 接入 npm run build 并通过。**K90**：REDMI K90 Ultra 真机待核验，不以代码走查替代；K90 通过后再补批五终验。**线上**：待 CI 部署后核对 30 张/JS 哈希。**未入库**：raw/incoming；K90 前不宣称全过。
 
-- [x] 第四十二步 今日照穿卡改版：左文右图同源：独立提交「今日照穿卡改版：左文右图同源」（commit hash 见交付报告/main 最新）。**结果**：左栏改用 resolveOutfitPieces 具体选品（含配饰），右栏同 band/scene 整套图；分享图同步 displayPieces；23℃ COMMUTE-WARM 显示浅蓝衬衫/浅蓝阔腿牛仔/棕色乐福鞋/白色链条包，6 张跨场景抽检图文一致；新增 verify-today-card 同源断言并接入 npm run build（24/24 场景档逐槽位、鞋履/配饰、无“或”泛化）。**响应式**：343px 两栏、288px 上文下图；截图 docs/evidence/today-card-phone/narrow/grid.png。**验证**：lint 0 errors/5 既有 warnings；build 通过；30 张 60/60 未变；CI 待跑。**未动**：AI 造型师、拍一件、30 张资产/60 对；K90 真机仍待批五终验。
+- [x] 第四十二步 今日照穿卡改版：左文右图同源：独立提交「今日照穿卡改版：左文右图同源」（commit hash 见交付报告/main 最新）。**结果**：左栏改用 resolveCardOutfit 具体选品（场景态 resolveOutfitPieces / 公式态 FORMULA_PIECES）（含配饰），右栏同 band/scene 整套图；分享图同步 displayPieces；23℃ COMMUTE-WARM 显示浅蓝衬衫/浅蓝阔腿牛仔/棕色乐福鞋/白色链条包，6 张跨场景抽检图文一致；新增 verify-today-card 同源断言并接入 npm run build（24/24 场景档 + 6/6 公式态逐槽位、鞋履/配饰、无“或”泛化）。**响应式**：343px 两栏、288px 上文下图；截图 docs/evidence/today-card-phone/narrow/grid.png。**默认公式态**：未点场景 chip 时 resolveCardOutfit 走 FORMULA_PIECES + <BAND>.png；23℃ WARM 默认=浅蓝衬衫/卡其直筒裤/白运动鞋（无包），verify-today-card 6/6；截图 docs/evidence/today-card-default.png。**验证**：lint 0 errors/5 既有 warnings；build 通过；30 张 60/60 未变；CI 待跑。**未动**：AI 造型师、拍一件、30 张资产/60 对；K90 真机仍待批五终验。
+
+
