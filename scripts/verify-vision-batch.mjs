@@ -8,9 +8,10 @@
 import { readFile } from 'node:fs/promises'
 
 const root = new URL('../', import.meta.url)
-const [batch, vision, confirm] = await Promise.all([
+const [batch, vision, retry, confirm] = await Promise.all([
   readFile(new URL('src/components/wardrobe/BatchUploadForm.tsx', root), 'utf8'),
   readFile(new URL('src/lib/vision.ts', root), 'utf8'),
+  readFile(new URL('scripts/vision-retry.mjs', root), 'utf8'),
   readFile(new URL('src/components/wardrobe/GarmentConfirmList.tsx', root), 'utf8'),
 ])
 
@@ -21,8 +22,9 @@ const check = (ok, message) => {
 const batchInterval = Number(batch.match(/BATCH_INTERVAL_MS = (\d+)/)?.[1] ?? 0)
 check(batchInterval >= 6000, `批量间隔必须 >= 6000ms，实际 ${batchInterval}`)
 check(batchInterval * 10 > 60000, '间隔配置无法保证任意 60s 窗口 <=10 次')
-check(/attempt < 3/.test(vision), 'vision 缺少 429 最多 3 次尝试')
-check(/retry-after/i.test(vision), 'vision 缺少 Retry-After 退避')
+check(/VISION_MAX_ATTEMPTS = 3/.test(retry), 'vision-retry 缺少 429 最多 3 次尝试')
+check(/retry-after/i.test(retry), 'vision-retry 缺少 Retry-After 退避')
+check(/fetchVisionWith429Retry/.test(vision), 'vision 未接入 429 退避 helper')
 check(/rate-limit/.test(vision), 'vision 缺少 rate-limit 失败原因')
 check(/识别请求排队中（限流）/.test(vision), '缺少“限流排队中（可重试）”文案')
 check(/onRetry/.test(confirm) && /重试识别/.test(confirm), '批量行缺少逐行重试按钮')

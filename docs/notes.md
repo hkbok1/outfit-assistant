@@ -986,3 +986,4 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **P2**：FORMULA 单一源；SLOT_LABEL 单一；CATEGORY_RULES 共用；bandOf 单一；和风 Key 改 FC /weather 代理（前端不再含 Key）；CI 加 lint + 批量断言；DB blocked/versionchange；移除不可达 Product/Discover；季节 ALL 命中；Stylist 失败不计数、剩余次数展示、limit 文案修正、[stylist] trace；mergeDuplicates 改 bbox IoU；分享已保存复位；PWA 预缓存 30 张整套图、取色失败提示；身体档案范围校验；多件关闭二次确认；P2-29 双表单仍保留各自 UI 状态机，但共享失败文案/标题/质量/重试策略。
 - **证据**：docs/evidence/vision-batch30.json（30/30，status 200，bad 0）；30 次耗时 1.0–1.5s；原图未入库。
 - **门禁**：lint 0 errors/6 既有 set-state warnings；tsc/build PASS；verify-today-card 30/30 + B1；verify-vision-batch PASS；proxy node --check PASS；CI 见提交回执。
+- **429 模拟**：`scripts/verify-vision-retry.mjs` 用 app 实际使用的 `fetchVisionWith429Retry` 跑 429→Retry-After 60s→429→40s→200；连续 429 三次返回 rateLimited；已接入 `npm run build`，CI 执行。

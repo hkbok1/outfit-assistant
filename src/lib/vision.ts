@@ -11,6 +11,7 @@ import {
 } from './tagging'
 import { parseSizeLabel } from './size'
 import { proxyBaseUrl, hasProxy } from './proxy-config'
+import { fetchVisionWith429Retry } from '../../scripts/vision-retry.mjs'
 
 // ---------- 适配器接口 ----------
 
@@ -641,24 +642,22 @@ export async function requestVisionRecognize(file: File): Promise<VisionRecogniz
       }),
     }
 
-    let response: Response | null = null
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      response = await fetch(`${proxyBaseUrl()}/vision`, requestInit)
-      httpStatus = response.status
-      if (response.status !== 429) break
-      if (attempt === 2) {
-        return finish({ status: 'error', reason: 'rate-limit', httpStatus: 429 })
-      }
-      const retryAfter = Number(response.headers.get('retry-after'))
-      const waitMs =
-        Number.isFinite(retryAfter) && retryAfter > 0
-          ? retryAfter * 1000
-          : 20000 * (attempt + 1)
-      console.info('[vision] rate-limit backoff', { traceId, attempt, waitMs })
-      await new Promise((resolve) => window.setTimeout(resolve, waitMs))
+    const retryResult = await fetchVisionWith429Retry(
+      (url, init) => fetch(url, init),
+      `${proxyBaseUrl()}/vision`,
+      requestInit,
+      {
+        sleep: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)),
+        onBackoff: (attempt, waitMs) => {
+          console.info('[vision] rate-limit backoff', { traceId, attempt, waitMs })
+        },
+      },
+    )
+    const response = retryResult.response
+    httpStatus = response.status
+    if (retryResult.rateLimited) {
+      return finish({ status: 'error', reason: 'rate-limit', httpStatus: 429 })
     }
-
-    if (!response) return finish({ status: 'error', reason: 'http', httpStatus })
     if (!response.ok) return finish({ status: 'error', reason: 'http', httpStatus })
 
     let data: unknown
