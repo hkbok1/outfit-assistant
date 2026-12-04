@@ -178,3 +178,4 @@
 - [x] 第四十四步 35 条审计清单修复：独立提交「修复 35 条审计：B1 同源/批量限流/分享失败态/CI 门禁」。**追认**：今日卡同屏改版已完成（左文右图 35% 缩略图、lightbox、<320px 降级）；60 对=图两两 SHA 不是图文对账，已补 30/30 图文逐槽位+B1 断言；识别失败文案分级。**P0-01/P2-18/P1-05**：公式单源、B1 label/asset 同源、场景图失败不半切、分享不落色块。**P0-02**：30/30、0 默认、6500ms 窗口、429 Retry-After/退避、逐行重试。**P1/P2**：FULL chip 置灰、造型师接场景、删除确认、衣橱错误、编辑、低质图、分享 5 行、性别、CI lint+批量断言、天气 Key 代理、DB、PWA 等。**验证**：lint 0/6 既有、tsc/build、verify-today 30/30+B1、verify-vision-batch、proxy check；证据 docs/evidence/vision-batch30.json。
 - **429 模拟**：`scripts/verify-vision-retry.mjs` 用 app 实际使用的 `fetchVisionWith429Retry` 跑 429→Retry-After 60s→429→40s→200；连续 429 三次返回 rateLimited；已接入 `npm run build`，CI 执行。
 - **P2-29 收口**：单件/批量共用 `interpretVisionOutcome`，错误/多件/低置信解释不再各写一份；verify-vision-batch 增加源码断言。
+- **UI 验受**：真实 Edge 30 张批量上传 → IndexedDB count=30、列表“共 30 件衣物”、控制台 error=0；`/weather` 阻断后 openmeteo 成功、无错误条。证据 docs/ui-acceptance.md、docs/evidence/ui-30-result.json、wardrobe-30-*.png、weather-fallback-ui.png。

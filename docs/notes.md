@@ -988,3 +988,4 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **门禁**：lint 0 errors/6 既有 set-state warnings；tsc/build PASS；verify-today-card 30/30 + B1；verify-vision-batch PASS；proxy node --check PASS；CI 见提交回执。
 - **429 模拟**：`scripts/verify-vision-retry.mjs` 用 app 实际使用的 `fetchVisionWith429Retry` 跑 429→Retry-After 60s→429→40s→200；连续 429 三次返回 rateLimited；已接入 `npm run build`，CI 执行。
 - **P2-29 收口**：单件/批量共用 `interpretVisionOutcome`，错误/多件/低置信解释不再各写一份；verify-vision-batch 增加源码断言。
+- **UI 验受**：真实 Edge 30 张批量上传 → IndexedDB count=30、列表“共 30 件衣物”、控制台 error=0；`/weather` 阻断后 openmeteo 成功、无错误条。证据 docs/ui-acceptance.md、docs/evidence/ui-30-result.json、wardrobe-30-*.png、weather-fallback-ui.png。

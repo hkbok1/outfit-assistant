@@ -1,0 +1,33 @@
+{
+  "loaded": 7,
+  "weatherError": false,
+  "hasWeather": true,
+  "bodyTail": "穿搭助手\n\n今天穿什么，看天气就知道\n\n泉州\n（定位不可用，已显示默认城市天气）\n23℃\n多云\n风速 10 km/h\n湿度 73%\n降水 0 mm\n搜索\n拍一件试试\n拍照识衣，自动填品类 · 颜色 · 风格 · 季节\n今日穿搭建议\n\n夏季 · 多云 23℃，暖和舒适，单层穿搭即可\n\n上装\n\n短袖或薄长袖\n\n下装\n\n长裤或半身裙\n\n外套\n\n薄外套，早晚温差大时备用\n\n湿度偏高，选速干透气面料\n\n尺码提示：尚未填写身体档案，按自己常穿尺码选择即可\n\n通勤\n约会\n面试\n运动\n今日照穿\n\n泉州 · 23℃ 多云 · 暖和\n\n公式搭配\n看看上身效果\n1\n\n上装\n\n浅蓝色棉质衬衫\n\n2\n\n下装\n\n卡其色直筒长裤\n\n3\n\n鞋履\n\n白色运动鞋\n\n4\n\n配饰\n\n无\n\n全身不超过三色，同色系更利落\n\n拍一件衣服，推荐更懂你\n保存穿搭图\nAI 造型师点评\n\nAI 造型师点评服务暂未配置，先看上方规则搭配。\n\n首页\n衣橱\n我的",
+  "logs": [
+    "[weather] 开始加载天气（24.93,118.61，泉州） ",
+    "[weather] 请求天气源：qweather（24.93,118.61） ",
+    "[weather] 开始加载天气（24.93,118.61，泉州） ",
+    "[weather] 请求天气源：qweather（24.93,118.61） ",
+    "[weather] 天气源 qweather 失败：Unexpected token '<', \"<!doctype \"... is not valid JSON ",
+    "[weather] 切换到下一个天气源 ",
+    "[weather] 请求天气源：openmeteo（24.93,118.61） ",
+    "[weather] 天气源 qweather 失败：Unexpected token '<', \"<!doctype \"... is not valid JSON ",
+    "[weather] 切换到下一个天气源 ",
+    "[weather] 请求天气源：openmeteo（24.93,118.61） ",
+    "[weather] 天气源 openmeteo 成功 泉州",
+    "[weather] 天气源 openmeteo 成功 泉州",
+    "[weather] 开始加载天气（24.93,118.61，泉州） ",
+    "[weather] 请求天气源：qweather（24.93,118.61） ",
+    "[weather] 开始加载天气（24.93,118.61，泉州） ",
+    "[weather] 请求天气源：qweather（24.93,118.61） ",
+    "[weather] 天气源 qweather 失败：Unexpected token '<', \"<!doctype \"... is not valid JSON ",
+    "[weather] 切换到下一个天气源 ",
+    "[weather] 请求天气源：openmeteo（24.93,118.61） ",
+    "[weather] 天气源 qweather 失败：Unexpected token '<', \"<!doctype \"... is not valid JSON ",
+    "[weather] 切换到下一个天气源 ",
+    "[weather] 请求天气源：openmeteo（24.93,118.61） ",
+    "[weather] 天气源 openmeteo 成功 泉州",
+    "[weather] 天气源 openmeteo 成功 泉州"
+  ],
+  "errors": []
+}
