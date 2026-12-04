@@ -1,5 +1,15 @@
 import { useMemo, useState } from 'react'
-import { classifyWardrobe, partialKind, type SceneKey } from '../../lib/recommend'
+import {
+  buildFormulaOutfit,
+  classifyWardrobe,
+  fitSlots,
+  partialKind,
+  type SceneKey,
+  type Slot,
+} from '../../lib/recommend'
+import { colorLabel } from '../../lib/tagging'
+import { SLOT_LABEL } from '../../lib/slots'
+import type { StylistPlanPiece } from '../../lib/stylist'
 import StylistCard from './StylistCard'
 import FormulaOutfitCard from './FormulaOutfitCard'
 import FlatOutfitCard from './FlatOutfitCard'
@@ -25,8 +35,40 @@ interface OutfitRecommendProps {
  */
 export default function OutfitRecommend({ weather, clothes, profile }: OutfitRecommendProps) {
   const [scene, setScene] = useState<SceneKey | null>(null)
-  const state = useMemo(() => classifyWardrobe(weather, clothes), [weather, clothes])
-  const kind = state === 'PARTIAL' ? partialKind(weather, clothes) : null
+  const state = useMemo(
+    () => classifyWardrobe(weather, clothes, profile),
+    [weather, clothes, profile],
+  )
+  const kind = state === 'PARTIAL' ? partialKind(weather, clothes, profile) : null
+  const todayPlan = useMemo<StylistPlanPiece[]>(() => {
+    if (state === 'EMPTY' || kind === 'B2') {
+      return buildFormulaOutfit(weather, scene ?? undefined).pieces.map((piece) => ({
+        slot: SLOT_LABEL[piece.slot],
+        label: piece.label,
+      }))
+    }
+    if (state === 'FULL') {
+      return fitSlots(weather, clothes, profile)
+        .filter((item) => item.cloth)
+        .map((item) => ({
+          slot: SLOT_LABEL[item.slot],
+          label: item.cloth!.name,
+          color: colorLabel(item.cloth!.color),
+        }))
+    }
+    const formula = buildFormulaOutfit(weather, scene ?? undefined)
+    return fitSlots(weather, clothes, profile).map((item) => {
+      if (item.cloth) {
+        return {
+          slot: SLOT_LABEL[item.slot],
+          label: item.cloth.name,
+          color: colorLabel(item.cloth.color),
+        }
+      }
+      const piece = formula.pieces.find((p) => p.slot === (item.slot as Slot))
+      return { slot: SLOT_LABEL[item.slot], label: piece?.label ?? '待补充' }
+    })
+  }, [state, kind, weather, scene, clothes, profile])
 
   return (
     <section className="space-y-3">
@@ -35,16 +77,28 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
       {state === 'EMPTY' && <FormulaOutfitCard weather={weather} sceneKey={scene} />}
 
       {state === 'PARTIAL' && kind === 'B1' && (
-        <MixedOutfitCard weather={weather} clothes={clothes} sceneKey={scene} gender={profile?.gender} />
+        <MixedOutfitCard
+          weather={weather}
+          clothes={clothes}
+          sceneKey={scene}
+          gender={profile?.gender}
+          profile={profile}
+        />
       )}
 
       {state === 'PARTIAL' && kind === 'B2' && (
-        <FormulaOutfitCard weather={weather} sceneKey={scene} owned={clothes} />
+        <FormulaOutfitCard weather={weather} sceneKey={scene} owned={clothes} profile={profile} />
       )}
 
-      {state === 'FULL' && <FlatOutfitCard weather={weather} clothes={clothes} />}
+      {state === 'FULL' && <FlatOutfitCard weather={weather} clothes={clothes} profile={profile} />}
 
-      <StylistCard weather={weather} clothes={clothes} profile={profile} sceneKey={state === 'FULL' ? null : scene} />
+      <StylistCard
+        weather={weather}
+        clothes={clothes}
+        profile={profile}
+        sceneKey={state === 'FULL' ? null : scene}
+        todayPlan={todayPlan}
+      />
     </section>
   )
 }

@@ -21,12 +21,13 @@ interface MixedOutfitCardProps {
   clothes: WardrobeRecord[]
   sceneKey?: SceneKey | null
   gender?: 'MALE' | 'FEMALE' | 'UNSPECIFIED'
+  profile?: import('../../types/models').BodyProfile | null
 }
 
 /** B1 半衣橱：已有件实拍裁剪占槽，缺口槽预生成插画占位 +「缺」角标；mock 只挂缺口补充位 */
-export default function MixedOutfitCard({ weather, clothes, sceneKey, gender }: MixedOutfitCardProps) {
+export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, profile }: MixedOutfitCardProps) {
   const band = bandOf(weather.temperature)
-  const slots = useMemo(() => fitSlots(weather, clothes), [weather, clothes])
+  const slots = useMemo(() => fitSlots(weather, clothes, profile), [weather, clothes, profile])
   const formula = useMemo(() => buildFormulaOutfit(weather, sceneKey ?? undefined), [weather, sceneKey])
   const themeKey = SCENES.find((s) => s.key === sceneKey)?.theme ?? 'CASUAL'
   const pieceFor = (slot: (typeof slots)[number]['slot']) =>

@@ -1,0 +1,105 @@
+{
+  "results": [
+    {
+      "label": "通勤",
+      "key": "COMMUTE",
+      "clicked": true,
+      "text": "今日照穿\n\n泉州 · 21℃ 阴 · 凉爽\n\n通勤\n\n利落耐看，适合日常上班\n\n看看上身效果\n1\n\n上装\n\n浅蓝色棉质衬衫\n\n2\n\n下装\n\n米白色直筒长裤\n\n3\n\n外套\n\n米白色针织开衫\n\n4\n\n鞋履\n\n棕色乐福鞋\n\n5\n\n配饰\n\n白色链条包\n\n配色沉稳不张扬，全身不超过三色\n\n拍一件衣服，推荐更懂你\n保存穿搭图",
+      "src": "/illustrations/outfits/COMMUTE-MILD.png",
+      "sceneButtons": [
+        {
+          "t": "通勤",
+          "bg": "oklch(0.511 0.262 276.966)"
+        },
+        {
+          "t": "约会",
+          "bg": "rgb(255, 255, 255)"
+        },
+        {
+          "t": "面试",
+          "bg": "rgb(255, 255, 255)"
+        },
+        {
+          "t": "运动",
+          "bg": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "约会",
+      "key": "DATE",
+      "clicked": true,
+      "text": "今日照穿\n\n泉州 · 21℃ 阴 · 凉爽\n\n约会\n\n干净精致，带一点松弛感\n\n看看上身效果\n1\n\n上装\n\n浅蓝色棉质衬衫\n\n2\n\n下装\n\n浅灰蓝色百褶半裙\n\n3\n\n外套\n\n米白色针织开衫\n\n4\n\n鞋履\n\n白色浅口平底鞋\n\n5\n\n配饰\n\n金色项链\n\n干净清爽，用一件小面积亮色点睛\n\n拍一件衣服，推荐更懂你\n保存穿搭图",
+      "src": "/illustrations/outfits/DATE-MILD.png",
+      "sceneButtons": [
+        {
+          "t": "通勤",
+          "bg": "rgb(255, 255, 255)"
+        },
+        {
+          "t": "约会",
+          "bg": "oklch(0.511 0.262 276.966)"
+        },
+        {
+          "t": "面试",
+          "bg": "rgb(255, 255, 255)"
+        },
+        {
+          "t": "运动",
+          "bg": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "面试",
+      "key": "INTERVIEW",
+      "clicked": true,
+      "text": "今日照穿\n\n泉州 · 21℃ 阴 · 凉爽\n\n面试\n\n稳重得体，避开运动感\n\n看看上身效果\n1\n\n上装\n\n浅蓝色棉质衬衫\n\n2\n\n下装\n\n米白色直筒长裤\n\n3\n\n外套\n\n米色粗花呢短外套\n\n4\n\n鞋履\n\n棕色乐福鞋\n\n5\n\n配饰\n\n白色链条包\n\n版型合身端庄，避免运动面料与大 logo\n\n拍一件衣服，推荐更懂你\n保存穿搭图",
+      "src": "/illustrations/outfits/INTERVIEW-MILD.png",
+      "sceneButtons": [
+        {
+          "t": "通勤",
+          "bg": "rgb(255, 255, 255)"
+        },
+        {
+          "t": "约会",
+          "bg": "rgb(255, 255, 255)"
+        },
+        {
+          "t": "面试",
+          "bg": "oklch(0.511 0.262 276.966)"
+        },
+        {
+          "t": "运动",
+          "bg": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "运动",
+      "key": "SPORT",
+      "clicked": true,
+      "text": "今日照穿\n\n泉州 · 21℃ 阴 · 凉爽\n\n运动\n\n轻便透气，方便活动\n\n看看上身效果\n1\n\n上装\n\n白色短款圆领T恤\n\n2\n\n下装\n\n卡其色短裤\n\n3\n\n外套\n\n米白色针织开衫\n\n4\n\n鞋履\n\n白色运动鞋\n\n5\n\n配饰\n\n无\n\n速干透气优先，鞋子选有支撑的运动鞋\n\n拍一件衣服，推荐更懂你\n保存穿搭图",
+      "src": "/illustrations/outfits/SPORT-MILD.png",
+      "sceneButtons": [
+        {
+          "t": "通勤",
+          "bg": "rgb(255, 255, 255)"
+        },
+        {
+          "t": "约会",
+          "bg": "rgb(255, 255, 255)"
+        },
+        {
+          "t": "面试",
+          "bg": "rgb(255, 255, 255)"
+        },
+        {
+          "t": "运动",
+          "bg": "oklch(0.511 0.262 276.966)"
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

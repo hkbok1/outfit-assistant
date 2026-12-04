@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import { RefreshCw, Sparkles } from 'lucide-react'
-import { hasStylistApiKey, remainingCalls, requestStylistAdvice, type StylistStatus } from '../../lib/stylist'
+import {
+  hasStylistApiKey,
+  remainingCalls,
+  requestStylistAdvice,
+  type StylistPlanPiece,
+  type StylistStatus,
+} from '../../lib/stylist'
 import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 import type { SceneKey } from '../../lib/recommend'
@@ -11,16 +17,17 @@ interface StylistCardProps {
   clothes: WardrobeRecord[]
   profile: BodyProfile | null
   sceneKey?: SceneKey | null
+  todayPlan?: StylistPlanPiece[]
 }
 
-export default function StylistCard({ weather, clothes, profile, sceneKey }: StylistCardProps) {
+export default function StylistCard({ weather, clothes, profile, sceneKey, todayPlan }: StylistCardProps) {
   const keyConfigured = hasStylistApiKey()
   const [status, setStatus] = useState<StylistStatus | 'idle' | 'loading'>(keyConfigured ? 'idle' : 'no-key')
   const [text, setText] = useState('')
 
   const run = async () => {
     setStatus('loading')
-    const result = await requestStylistAdvice({ weather, clothes, profile, sceneKey })
+    const result = await requestStylistAdvice({ weather, clothes, profile, sceneKey, todayPlan })
     if (result.status === 'ok' && result.text) {
       setText(result.text)
       setStatus('ok')

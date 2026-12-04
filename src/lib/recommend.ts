@@ -1,8 +1,9 @@
 // 穿搭推荐规则引擎：基于气温区间 + 天气状况 + 风格标签，结合衣橱已有衣物生成搭配方案。
 // 当前输出为规则 + mock 商品，不接真实 AI 接口；天气与衣橱数据均由调用方传入，不重复请求。
-import type { ClothCategory, Season } from '../types/models'
+import type { BodyProfile, ClothCategory, Season } from '../types/models'
 import type { WeatherInfo } from './weather'
 import type { WardrobeRecord } from './wardrobe-store'
+import { judgeFit } from './fit'
 import { resolveCardOutfit } from '../../scripts/outfit-selection.mjs'
 
 // ---------- 气温区间（六档，边界与 outfit-advisor 保持一致） ----------
@@ -158,6 +159,7 @@ export interface RecommendedOutfit {
 export interface RecommendInput {
   weather: WeatherInfo
   clothes: WardrobeRecord[]
+  profile?: BodyProfile | null
 }
 
 // ---------- 随机数（seed 可控，换一批时换 seed 即可重排） ----------
@@ -181,12 +183,27 @@ function seasonFits(season: Season, band: TempBand): boolean {
   return season === 'AUTUMN' || season === 'SPRING'
 }
 
-/** 给衣橱候选打分：风格命中优先，季节适配次之，少穿的优先 */
-function scoreCloth(cloth: WardrobeRecord, theme: Theme, band: TempBand): number {
+/** 给衣橱候选打分：风格命中优先，季节适配次之，少穿的优先；有档案时合身度参与降权 */
+function scoreCloth(
+  cloth: WardrobeRecord,
+  theme: Theme,
+  band: TempBand,
+  profile?: BodyProfile | null,
+): number {
   let score = 0
   if (cloth.style === theme.style) score += 2
   if (seasonFits(cloth.season, band)) score += 1
   score -= Math.min(cloth.wornCount, 5) * 0.1
+  if (profile) {
+    const fit = judgeFit({
+      category: cloth.category,
+      sizeParsed: cloth.sizeParsed,
+      sizeLabel: cloth.sizeLabel,
+      profile,
+    })
+    if (fit.verdict === 'TIGHT') score -= 3
+    else if (fit.verdict === 'LOOSE') score -= 1
+  }
   return score
 }
 
@@ -197,10 +214,11 @@ function pickWardrobe(
   band: TempBand,
   used: Set<string>,
   rand: () => number,
+  profile?: BodyProfile | null,
 ): WardrobeRecord | undefined {
   const eligible = clothes
     .filter((c) => SLOT_CATEGORY[slot].includes(c.category) && !used.has(c.id))
-    .map((c) => ({ c, score: scoreCloth(c, theme, band) }))
+    .map((c) => ({ c, score: scoreCloth(c, theme, band, profile) }))
     .sort((a, b) => b.score - a.score)
   if (eligible.length === 0) return undefined
   // 打分最高的前 2 名里随机，避免每次结果完全一样
@@ -334,7 +352,7 @@ function reasonOf(weather: WeatherInfo, band: TempBand, theme: Theme): string {
  * 生成 3 套搭配方案。
  * @param seed 换一批时传入新的 seed，用于重排候选与 mock 选取
  */
-export function generateOutfits({ weather, clothes }: RecommendInput, seed = 0): RecommendedOutfit[] {
+export function generateOutfits({ weather, clothes, profile }: RecommendInput, seed = 0): RecommendedOutfit[] {
   const band = bandOf(weather.temperature)
   const slots = SLOTS_BY_BAND[band]
   const rand = mulberry32(seed + 1)
@@ -345,7 +363,7 @@ export function generateOutfits({ weather, clothes }: RecommendInput, seed = 0):
     const missing: MockProduct[] = []
 
     for (const slot of slots) {
-      const cloth = pickWardrobe(slot, clothes, theme, band, used, rand)
+      const cloth = pickWardrobe(slot, clothes, theme, band, used, rand, profile)
       if (cloth) {
         used.add(cloth.id)
         pieces.push({
@@ -391,33 +409,53 @@ export interface FitSlot {
 }
 
 /** 逐槽选最优实拍候选：品类命中 + 季节适配打分；判定用，不消费已选集合、不补 mock */
-function bestForSlot(slot: Slot, clothes: WardrobeRecord[], band: TempBand): WardrobeRecord | null {
+function bestForSlot(
+  slot: Slot,
+  clothes: WardrobeRecord[],
+  band: TempBand,
+  profile?: BodyProfile | null,
+): WardrobeRecord | null {
   const eligible = clothes.filter((c) => SLOT_CATEGORY[slot].includes(c.category))
   if (eligible.length === 0) return null
   const neutral: Theme = { key: 'CASUAL', label: '日常休闲', style: 'CASUAL' }
   return eligible
-    .map((c) => ({ c, score: scoreCloth(c, neutral, band) }))
+    .map((c) => ({ c, score: scoreCloth(c, neutral, band, profile) }))
     .sort((a, b) => b.score - a.score)[0]?.c ?? null
 }
 
 /** 当前档位每个槽位的实拍命中明细（判定与混合卡平铺共用） */
-export function fitSlots(weather: WeatherInfo, clothes: WardrobeRecord[]): FitSlot[] {
+export function fitSlots(
+  weather: WeatherInfo,
+  clothes: WardrobeRecord[],
+  profile?: BodyProfile | null,
+): FitSlot[] {
   const band = bandOf(weather.temperature)
-  return SLOTS_BY_BAND[band].map((slot) => ({ slot, cloth: bestForSlot(slot, clothes, band) }))
+  return SLOTS_BY_BAND[band].map((slot) => ({
+    slot,
+    cloth: bestForSlot(slot, clothes, band, profile),
+  }))
 }
 
 /** 衣橱三态：EMPTY 无实拍；FULL 全部必需槽位都有实拍候选；PARTIAL 介于两者之间 */
-export function classifyWardrobe(weather: WeatherInfo, clothes: WardrobeRecord[]): WardrobeState {
+export function classifyWardrobe(
+  weather: WeatherInfo,
+  clothes: WardrobeRecord[],
+  profile?: BodyProfile | null,
+): WardrobeState {
   if (clothes.length === 0) return 'EMPTY'
-  const slots = fitSlots(weather, clothes)
+  const slots = fitSlots(weather, clothes, profile)
   const matched = slots.filter((s) => s.cloth).length
   if (matched === slots.length) return 'FULL'
   return 'PARTIAL'
 }
 
 /** PARTIAL 内部分档：有命中件但缺槽 → B1 混合拼图；一件都凑不上 → B2 降级 A 线 */
-export function partialKind(weather: WeatherInfo, clothes: WardrobeRecord[]): 'B1' | 'B2' {
-  const slots = fitSlots(weather, clothes)
+export function partialKind(
+  weather: WeatherInfo,
+  clothes: WardrobeRecord[],
+  profile?: BodyProfile | null,
+): 'B1' | 'B2' {
+  const slots = fitSlots(weather, clothes, profile)
   return slots.some((s) => s.cloth) ? 'B1' : 'B2'
 }
 

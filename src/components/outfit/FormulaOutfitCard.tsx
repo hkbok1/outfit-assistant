@@ -23,9 +23,10 @@ interface FormulaOutfitCardProps {
   sceneKey?: SceneKey | null
   /** B2 降级 A 线时传入已录入衣橱；命中槽位标「你已有」，空衣橱不传 */
   owned?: WardrobeRecord[]
+  profile?: import('../../types/models').BodyProfile | null
 }
 
-export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaOutfitCardProps) {
+export default function FormulaOutfitCard({ weather, sceneKey, owned, profile }: FormulaOutfitCardProps) {
   const navigate = useNavigate()
   const outfit = useMemo(
     () => buildFormulaOutfit(weather, sceneKey ?? undefined),
@@ -33,11 +34,11 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaO
   )
   const ownedBySlot = useMemo(() => {
     const map = new Map<Slot, WardrobeRecord>()
-    for (const s of fitSlots(weather, owned ?? [])) {
+    for (const s of fitSlots(weather, owned ?? [], profile)) {
       if (s.cloth) map.set(s.slot, s.cloth)
     }
     return map
-  }, [weather, owned])
+  }, [weather, owned, profile])
   // 今日照穿卡唯一选品源：场景态走 resolveSlots，公式态走以图反写的 FORMULA_PIECES；
   // 左栏文字、右栏缩略图、分享图都从同一个 resolveCardOutfit 输出取。
   const cardOutfit = useMemo(

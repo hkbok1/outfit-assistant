@@ -181,3 +181,5 @@
 - **UI 验受**：真实 Edge 30 张批量上传 → IndexedDB count=30、列表“共 30 件衣物”、控制台 error=0；`/weather` 阻断后 openmeteo 成功、无错误条。证据 docs/ui-acceptance.md、docs/evidence/ui-30-result.json、wardrobe-30-*.png、weather-fallback-ui.png。
 
 - **A/B/C/D**：A prompt 一体衣/素体规则；B 三组回归（5→5、3→3/4/6、5→0）；C 保存后父页计数同步、防二次入库；D lint 4 warnings。证据 vision-groups.json、wardrobe-30-saved-sync.png。
+
+- **批七组一**：场景联动/今日方案/档案降权；证据 batch7-group1.json、batch7-scene-empty.png；独立提交。

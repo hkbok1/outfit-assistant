@@ -9,11 +9,12 @@ import ColorMannequin from './ColorMannequin'
 interface FlatOutfitCardProps {
   weather: WeatherInfo
   clothes: WardrobeRecord[]
+  profile?: import('../../types/models').BodyProfile | null
 }
 
 /** C1 满衣橱：真实单品平铺拼图卡（原图裁剪缩略图按槽位排版）；C2 可切素体真色示意，不做人偶合成 */
-export default function FlatOutfitCard({ weather, clothes }: FlatOutfitCardProps) {
-  const slots = useMemo(() => fitSlots(weather, clothes), [weather, clothes])
+export default function FlatOutfitCard({ weather, clothes, profile }: FlatOutfitCardProps) {
+  const slots = useMemo(() => fitSlots(weather, clothes, profile), [weather, clothes, profile])
   const formula = useMemo(() => buildFormulaOutfit(weather), [weather])
   const [view, setView] = useState<'flat' | 'color'>('flat')
 

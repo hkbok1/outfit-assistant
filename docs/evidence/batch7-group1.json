@@ -1,0 +1,72 @@
+{
+  "generatedAt": "2026-12-04T15:22:51.176Z",
+  "scenePieces": {
+    "COMMUTE": {
+      "sceneKey": "COMMUTE",
+      "rule": "配色沉稳不张扬，全身不超过三色",
+      "labels": [
+        "浅蓝色棉质衬衫",
+        "浅蓝色阔腿牛仔裤",
+        "棕色乐福鞋",
+        "白色链条包"
+      ]
+    },
+    "DATE": {
+      "sceneKey": "DATE",
+      "rule": "干净清爽，用一件小面积亮色点睛",
+      "labels": [
+        "白色短款圆领T恤",
+        "浅灰蓝色百褶半裙",
+        "白色浅口平底鞋",
+        "金色项链"
+      ]
+    },
+    "INTERVIEW": {
+      "sceneKey": "INTERVIEW",
+      "rule": "版型合身端庄，避免运动面料与大 logo",
+      "labels": [
+        "浅蓝色棉质衬衫",
+        "米白色直筒长裤",
+        "白色浅口平底鞋",
+        "白色链条包"
+      ]
+    },
+    "SPORT": {
+      "sceneKey": "SPORT",
+      "rule": "速干透气优先，鞋子选有支撑的运动鞋",
+      "labels": [
+        "白色短款圆领T恤",
+        "浅蓝色牛仔短裤",
+        "白色运动鞋",
+        "无"
+      ]
+    }
+  },
+  "profileRanking": {
+    "withProfile": "fit",
+    "withoutProfile": "tight",
+    "tightDemoted": true
+  },
+  "promptChecks": {
+    "hasPlanA": true,
+    "hasPlanB": true,
+    "hasProfile": true,
+    "hasPersonalRule": true
+  },
+  "liveStylist": {
+    "A": {
+      "status": 200,
+      "content": "今天这套的关键是把白色棉质衬衫下摆束进卡其直筒裤的腰头，23℃单层穿刚好，束进去能立刻显出你68cm的细腰，也让肩宽38cm、胸围100cm的上身看起来利落不臃肿。整套照抄：白色棉质衬衫配卡其色直筒长裤，衬衫束腰、袖口随意挽一道，脚上穿一双浅口乐福鞋或干净小白鞋即可，通勤耐看又清爽。",
+      "bytes": 599
+    },
+    "B": {
+      "status": 200,
+      "content": "今天这套蓝色针织开衫配黑色半身裙很适合泉州23℃的暖和通勤，单层穿着不闷也够利落。建议把开衫下摆自然束进裙腰，你胸围偏丰满、腰围68cm很细，这样收腰能弱化上半量感、突出腰线。整套照抄：蓝色针织开衫束进黑色半身裙，裙长选膝下利落款，配一双黑色平底乐福鞋；衣橱为空，需补充这三件基础单品。",
+      "bytes": 604
+    },
+    "differs": true,
+    "aNamesPlan": true,
+    "bNamesPlan": true,
+    "aHasPersonal": true
+  }
+}

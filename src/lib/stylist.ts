@@ -18,7 +18,9 @@ export const STYLIST_SYSTEM_PROMPT = [
   '2. 只讲一条搭配规则（为什么这么穿），再给一个可直接照抄的整套方案（上装 + 下装，需要时外套 + 鞋履）；不要展开第二条规则，也不要罗列多个备选；',
   '3. 不要编造具体品牌、店铺名称与价格；',
   '4. 优先利用用户衣橱里已有的衣物，确有缺项再点明需要补充的品类；',
-  '5. 语气简洁亲切，像朋友给穿搭建议，不要说教。',
+  '5. 若提供【今日方案】，必须点名其中至少一件单品，围绕这套方案点评，不要另起一套；',
+  '6. 若提供【身体档案】的围度/尺码，必须给一句扬长避短的个性化建议（如腰细就把上装束进裤腰突出腰线）；',
+  '7. 语气简洁亲切，像朋友给穿搭建议，不要说教。',
 ].join('\n')
 
 // ---------- 调用配置 ----------
@@ -34,11 +36,27 @@ const MAX_CLOTHES_LISTED = 20
 /** 会话内已调用次数；刷新页面后重置 */
 let callCount = 0
 
+export interface StylistPlanPiece {
+  slot: string
+  label: string
+  color?: string
+}
+
 export interface StylistInput {
   weather: WeatherInfo
   clothes: WardrobeRecord[]
   profile: BodyProfile | null
   sceneKey?: SceneKey | null
+  /** 当前展示的今日方案；组一第2条要求点评点名其中至少一件 */
+  todayPlan?: StylistPlanPiece[]
+}
+
+/** 四个可复用 prompt 段；批六可填写 wardrobe/feedback，批七只填今日方案/档案 */
+export interface StylistPromptSections {
+  todayPlan?: string
+  wardrobeSummary?: string
+  profileSummary?: string
+  feedbackSummary?: string
 }
 
 export type StylistStatus = 'ok' | 'error' | 'no-key' | 'limit'
@@ -90,8 +108,21 @@ function describeProfile(profile: BodyProfile | null): string {
   return parts.length > 0 ? parts.join('，') : '身体档案已填写，无具体围度数据。'
 }
 
-/** 组装发给大模型的用户消息 */
-export function buildStylistPrompt({ weather, clothes, profile, sceneKey }: StylistInput): string {
+/** 今日方案段：槽位 + 名称 + 颜色；没有方案时输出空串（批六可替换为结构化方案） */
+function formatTodayPlan(plan?: StylistPlanPiece[]): string {
+  if (!plan || plan.length === 0) return ''
+  const lines = plan.map((piece) => `${piece.slot}：${piece.label}${piece.color ? `（${piece.color}）` : ''}`)
+  return `【今日方案】\n${lines.join('\n')}\n点评必须点名以上方案中至少一件单品，不要另起一套。`
+}
+
+/**
+ * 共享 prompt builder：todayPlan / wardrobeSummary / profileSummary / feedbackSummary 四个段。
+ * 批七只显式填 todayPlan 与 profileSummary；wardrobe/feedback 保留 no-op 扩展点。
+ */
+export function buildStylistPrompt(
+  { weather, clothes, profile, sceneKey, todayPlan }: StylistInput,
+  sections: StylistPromptSections = {},
+): string {
   const band = bandInfo(bandOf(weather.temperature))
   const scene = SCENES.find((s) => s.key === sceneKey)
   const weatherLine = [
@@ -100,12 +131,17 @@ export function buildStylistPrompt({ weather, clothes, profile, sceneKey }: Styl
     `湿度 ${weather.humidity}%`,
     weather.precipitation ? `降水 ${weather.precipitation}mm` : '无明显降水',
   ].join('，')
+  const todaySection = sections.todayPlan ?? formatTodayPlan(todayPlan)
+  const wardrobeSection = sections.wardrobeSummary ?? `【衣橱清单】\n${describeClothes(clothes)}。`
+  const profileSection = sections.profileSummary ?? `【身体档案】${describeProfile(profile)}。`
   return [
     `【天气】${weatherLine}。`,
     `【温度档位】${band.label}（${weather.temperature}℃），穿衣要点：${band.desc}。`,
     scene ? `【场景】${scene.label}（${scene.tagline}），请按这个场合约束搭配。` : '',
-    `【身体档案】${describeProfile(profile)}。`,
-    `【衣橱清单】\n${describeClothes(clothes)}。`,
+    todaySection,
+    wardrobeSection,
+    profileSection,
+    sections.feedbackSummary ?? '',
     '请结合以上信息，先讲一条搭配规则，再给一个可直接照抄的整套方案。',
   ].filter(Boolean).join('\n')
 }
