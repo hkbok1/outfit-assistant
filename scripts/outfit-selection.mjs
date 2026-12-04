@@ -91,6 +91,35 @@ export const SCENE_RULES = {
   SPORT: { requireShoes: 'sneakers-white' },
 }
 
+/** 单品资产 → 具体中文描述；今日照穿卡与场景清单共用 */
+export const ASSET_LABELS = {
+  'top-tee-white-cropped': '白色短款圆领T恤',
+  'shirt-chambray': '浅蓝色棉质衬衫',
+  'knit-sweater': '浅灰色针织毛衣',
+  'knit-cardigan': '米白色针织开衫',
+  'jacket-olive': '橄榄绿休闲夹克',
+  'jacket-padded': '浅灰色棉服外套',
+  'outer-tweed-beige': '米色粗花呢短外套',
+  'trench-beige': '浅卡其色长风衣',
+  'down-light': '浅蓝色羽绒服',
+  'bottom-jeans-wide-blue': '浅蓝色阔腿牛仔裤',
+  'pants-straight': '米白色直筒长裤',
+  'shorts-cotton': '浅蓝色牛仔短裤',
+  'shorts-khaki': '卡其色短裤',
+  'skirt-pleated': '浅灰蓝色百褶半裙',
+  'sneakers-white': '白色运动鞋',
+  sandals: '米色凉鞋',
+  'loafers-casual': '棕色乐福鞋',
+  'shoes-flats-white': '白色浅口平底鞋',
+  'boots-ankle': '棕色短靴',
+  'accessory-bag-white-chain': '白色链条包',
+  'accessory-necklace-gold': '金色项链',
+  'dress-floral': '碎花连衣裙',
+}
+
+/** 今日照穿卡槽位顺序；配饰单独一行 */
+export const OUTFIT_SLOT_ORDER = ['TOP', 'BOTTOM', 'OUTER', 'SHOES', 'ACCESSORY']
+
 /** 合并默认档与场景覆盖；覆盖值为空串表示该槽不出件 */
 export function resolveSlots(band, sceneKey) {
   const base = { ...BAND_MAP[band] }
@@ -101,6 +130,16 @@ export function resolveSlots(band, sceneKey) {
     else base[slot] = asset
   }
   return base
+}
+
+/** 今日照穿卡唯一数据源：左栏文字与右栏图的选品描述都从这里来 */
+export function resolveOutfitPieces(band, sceneKey) {
+  const slots = resolveSlots(band, sceneKey)
+  return OUTFIT_SLOT_ORDER.filter((slot) => slots[slot]).map((slot) => ({
+    slot,
+    asset: slots[slot],
+    label: ASSET_LABELS[slots[slot]] ?? slots[slot],
+  }))
 }
 
 export function audit(sceneKey, band, slots) {

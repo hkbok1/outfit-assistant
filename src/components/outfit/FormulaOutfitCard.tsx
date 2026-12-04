@@ -4,9 +4,12 @@ import { Camera, Loader2, Share2 } from 'lucide-react'
 import {
   buildFormulaOutfit,
   fitSlots,
+  type FormulaOutfit,
   type SceneKey,
   type Slot,
 } from '../../lib/recommend'
+import { bandImageSrc, outfitImageSrc } from '../../lib/illustrations'
+import { resolveOutfitPieces } from '../../../scripts/outfit-selection.mjs'
 import { renderShareCard, saveShareCard } from '../../lib/share-card'
 import MannequinView from './MannequinView'
 import { WardrobeImage } from './outfit-common'
@@ -36,6 +39,18 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaO
     }
     return map
   }, [weather, owned])
+  // 今日照穿卡唯一选品源：左栏文字与右栏缩略图都从同一 resolveOutfitPieces 来
+  const displayPieces = useMemo(
+    () => resolveOutfitPieces(outfit.band, outfit.sceneKey),
+    [outfit.band, outfit.sceneKey],
+  )
+  const displayOutfit = useMemo<FormulaOutfit>(
+    () => ({ ...outfit, pieces: displayPieces }),
+    [outfit, displayPieces],
+  )
+  const sceneSrc = outfitImageSrc(outfit.band, outfit.sceneKey)
+  const bandSrc = bandImageSrc(outfit.band)
+  const thumbAlt = displayPieces.map((piece) => piece.label).join('、')
   const [phase, setPhase] = useState<SharePhase>('idle')
   const [view, setView] = useState<'formula' | 'mannequin'>('formula')
 
@@ -43,7 +58,7 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaO
     if (phase === 'saving') return
     setPhase('saving')
     try {
-      const blob = await renderShareCard(outfit)
+      const blob = await renderShareCard(displayOutfit)
       await saveShareCard(blob, `outfit-${Date.now()}.png`)
       setPhase('saved')
     } catch (err) {
@@ -60,7 +75,7 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaO
     phase === 'saving' ? '生成中…' : phase === 'saved' ? '已保存' : phase === 'error' ? '重试' : '保存穿搭图'
 
   return (
-    <section className="space-y-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+    <section className="today-outfit-card space-y-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-sm font-semibold text-gray-800">今日照穿</h2>
@@ -85,34 +100,57 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaO
       </div>
 
       {view === 'formula' ? (
-        <div className="space-y-2.5">
-          {outfit.pieces.map((piece, index) => {
-            const ownedCloth = ownedBySlot.get(piece.slot)
-            return (
-              <div key={piece.slot} className="flex items-center gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-600">
-                  {index + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-gray-400">{SLOT_LABEL[piece.slot]}</p>
-                  <p className="text-sm text-gray-700">{piece.label}</p>
-                </div>
-                {ownedCloth && (
-                  <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-xs text-emerald-600">
-                    <div className="h-6 w-6 overflow-hidden rounded-md">
-                      <WardrobeImage blob={ownedCloth.imageBlob} alt={ownedCloth.name} />
-                    </div>
-                    你已有
+        <div className="today-outfit-columns">
+          <div className="today-outfit-text space-y-2.5">
+            {displayPieces.map((piece, index) => {
+              const ownedCloth = ownedBySlot.get(piece.slot)
+              return (
+                <div key={piece.slot} className="flex items-center gap-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-600">
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-gray-400">{SLOT_LABEL[piece.slot]}</p>
+                    <p className="text-sm text-gray-700">{piece.label}</p>
                   </div>
-                )}
-              </div>
-            )
-          })}
+                  {ownedCloth && (
+                    <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-xs text-emerald-600">
+                      <div className="h-6 w-6 overflow-hidden rounded-md">
+                        <WardrobeImage blob={ownedCloth.imageBlob} alt={ownedCloth.name} />
+                      </div>
+                      你已有
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => setView('mannequin')}
+            className="today-outfit-thumb"
+            aria-label="查看上身大图"
+            title="查看上身大图"
+          >
+            <img
+              key={sceneSrc}
+              src={sceneSrc}
+              alt={thumbAlt}
+              loading="lazy"
+              className="h-full w-full object-contain"
+              onError={(event) => {
+                const img = event.currentTarget
+                if (img.dataset.fallback === '1') return
+                img.dataset.fallback = '1'
+                img.src = bandSrc
+              }}
+            />
+          </button>
         </div>
       ) : (
         <MannequinView
           key={`${outfit.band}-${outfit.sceneKey ?? 'default'}`}
-          pieces={outfit.pieces}
+          pieces={displayPieces}
           band={outfit.band}
           sceneKey={outfit.sceneKey}
         />
