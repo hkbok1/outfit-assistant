@@ -17,5 +17,7 @@
   "count": 1,
   "hasBrandText": true,
   "hasAccessory": true,
-  "errors": []
+  "errors": [],
+  "brandNote": "batch7-accessory.png 的 NIKE 由测试脚本手填，不是模型返回；batch7-group4.json 原包图 brand=\"\"，无幻觉。无品牌截图 batch7-accessory-no-brand.png。",
+  "brandInjected": true
 }

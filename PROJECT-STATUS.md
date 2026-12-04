@@ -189,3 +189,5 @@
 - **批七组三**：2 路并发，10 张 10.0s；首屏 576ms；FC 30/min；preconnect/preload/SW v3。证据 batch7-speed10.*、batch7-first-screen.json。
 
 - **批七组四**：配饰识别/筛选/保存；品牌可选字段与备份 v2；证据 batch7-group4.json、batch7-accessory.*。
+
+- **边角补跑**：429/断网失败行重试成功；删除30后备份 count=0；包图 brand 原始空，NIKE 为测试手填，无品牌截图 batch7-accessory-no-brand.*。
