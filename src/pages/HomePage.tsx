@@ -50,6 +50,21 @@ const CONDITION_ICON: Record<WeatherCondition, Icon> = {
 type Status = 'loading' | 'ready' | 'error'
 type WeatherSource = 'live' | 'cache'
 
+/** 首屏先渲染默认城市公式，定位/天气后台补刷后再替换；不阻塞第一帧 */
+const PREVIEW_WEATHER: WeatherInfo = {
+  city: DEFAULT_COORD.city,
+  latitude: DEFAULT_COORD.latitude,
+  longitude: DEFAULT_COORD.longitude,
+  temperature: 23,
+  weatherCode: 2,
+  condition: 'CLOUDY',
+  conditionLabel: '多云',
+  windSpeed: 0,
+  humidity: 0,
+  precipitation: 0,
+  observedAt: new Date().toISOString(),
+}
+
 export default function HomePage() {
   const navigate = useNavigate()
   const [status, setStatus] = useState<Status>('loading')
@@ -194,6 +209,11 @@ export default function HomePage() {
           <RefreshCw size={18} />
         </button>
       </header>
+
+      {/* 首屏文字公式：默认城市立即出现；天气 ready 后用真实数据替换 */}
+      <div className="min-h-[360px]">
+        <OutfitRecommend weather={weather ?? PREVIEW_WEATHER} clothes={clothes} profile={profile} />
+      </div>
 
       {status === 'loading' && (
         <div className="rounded-2xl border border-gray-100 bg-white p-8 text-center text-sm text-gray-400">
@@ -375,7 +395,6 @@ export default function HomePage() {
             </section>
           )}
 
-          {weather && <OutfitRecommend weather={weather} clothes={clothes} profile={profile} />}
         </>
       )}
 

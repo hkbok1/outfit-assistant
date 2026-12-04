@@ -1,5 +1,5 @@
 /* 穿搭助手 MVP Service Worker：静态资源缓存优先，页面网络优先并回退缓存 */
-const CACHE_NAME = 'outfit-assistant-mvp-v2'
+const CACHE_NAME = 'outfit-assistant-mvp-v3'
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',

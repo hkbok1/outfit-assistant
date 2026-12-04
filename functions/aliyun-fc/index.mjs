@@ -8,7 +8,7 @@ const QWEATHER_HOST = 'nw4ewwcnq8.re.qweatherapi.com'
 /** 请求体上限：2MB */
 const MAX_BODY_BYTES = 2 * 1024 * 1024
 /** 每 IP 每分钟最多调用次数 */
-const PER_IP_PER_MINUTE = 10
+const PER_IP_PER_MINUTE = 30
 /** 全站每日最多调用次数 */
 const GLOBAL_PER_DAY = 500
 

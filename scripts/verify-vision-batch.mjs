@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 批量识别门禁（源码 + 节流窗口断言）：
- * - 30 张在 6.5s 间隔下任意 60s 窗口不超过 10 次；
+ * - 2 路并发，每路请求间隔 >= 500ms；FC 侧 30/min；
  * - 429 必须走 retry-after/退避，最终失败有 rate-limit 文案；
  * - 批量必须有逐行重试入口，不能静默落默认值。
  */
@@ -20,9 +20,11 @@ const failures = []
 const check = (ok, message) => {
   if (!ok) failures.push(message)
 }
-const batchInterval = Number(batch.match(/BATCH_INTERVAL_MS = (\d+)/)?.[1] ?? 0)
-check(batchInterval >= 6000, `批量间隔必须 >= 6000ms，实际 ${batchInterval}`)
-check(batchInterval * 10 > 60000, '间隔配置无法保证任意 60s 窗口 <=10 次')
+const laneCount = Number(batch.match(/BATCH_LANE_COUNT = (\d+)/)?.[1] ?? 0)
+const laneInterval = Number(batch.match(/BATCH_LANE_INTERVAL_MS = (\d+)/)?.[1] ?? 0)
+check(laneCount === 2, `批量必须 2 路并发，实际 ${laneCount}`)
+check(laneInterval >= 500, `每路间隔必须 >= 500ms，实际 ${laneInterval}`)
+check(/Promise\.all/.test(batch), '批量缺少并发 lane 执行')
 check(/VISION_MAX_ATTEMPTS = 3/.test(retry), 'vision-retry 缺少 429 最多 3 次尝试')
 check(/retry-after/i.test(retry), 'vision-retry 缺少 Retry-After 退避')
 check(/fetchVisionWith429Retry/.test(vision), 'vision 未接入 429 退避 helper')
@@ -41,5 +43,5 @@ if (failures.length) {
   for (const failure of failures) console.error(`[FAIL] ${failure}`)
   process.exit(1)
 }
-console.log(`[PASS] 批量节流窗口：示例 30 张 × ${batchInterval}ms，任意 60s <=10 次（仅节流，不是 30 进 30 计数断言）`)
+console.log(`[PASS] 批量并发：${laneCount} 路，每路间隔 >= ${laneInterval}ms；不是 30 进 30 计数断言`)
 console.log('[PASS] 429 退避/rate-limit 文案/逐行重试/低质图前置/一体衣+素体 prompt 规则均已接入')

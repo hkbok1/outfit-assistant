@@ -17,7 +17,9 @@ import { getProfile } from '../../lib/profile-store'
 import { saveClothes, listClothes, findExistingSame } from '../../lib/wardrobe-store'
 
 /** AI 识别串行间隔：代理限 10 次/分钟，6.5s 一张留出窗口余量；429 仍有退避重试 */
-const BATCH_INTERVAL_MS = 6500
+/** 两路并发，每路请求间隔至少 500ms；FC 侧限流 30/min，429 仍走共享退避 helper */
+const BATCH_LANE_COUNT = 2
+const BATCH_LANE_INTERVAL_MS = 500
 
 interface BatchUploadFormProps {
   onSaved: () => void
@@ -56,15 +58,27 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
     setPhotoCount(picked.length)
     setPhase('processing')
 
-    const collected: EditableGarmentRow[] = []
+    const collected: EditableGarmentRow[][] = new Array(picked.length)
+    let nextIndex = 0
+    let completed = 0
 
-    try {
-      for (let i = 0; i < picked.length; i++) {
-        const file = picked[i]
-        const readable = await decodeImageFile(file)
+    // 图像解码/质量检测/裁剪串行化：浏览器 createImageBitmap 并发解码在部分 Edge 版本会卡死；
+    // 只把 AI 请求做 2 路并发，仍满足每路 >=500ms 间隔。
+    let decodeChain = Promise.resolve()
+    const withImageLock = <T,>(task: () => Promise<T>): Promise<T> => {
+      const run = decodeChain.then(task, task)
+      decodeChain = run.then(
+        () => undefined,
+        () => undefined,
+      )
+      return run
+    }
 
+    const processOne = async (file: File): Promise<EditableGarmentRow[]> => {
+      try {
+        const readable = await withImageLock(() => decodeImageFile(file))
         if (!readable) {
-          collected.push({
+          return [{
             id: crypto.randomUUID(),
             file: null,
             preview: null,
@@ -74,14 +88,14 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             style: 'OTHER',
             season: 'ALL',
             broken: true,
-          })
-        } else {
+          }]
+        }
         const preview = URL.createObjectURL(file)
         previewUrls.current.push(preview)
         const rule = ruleRecognize(file)
-        const quality = await imageQualityIssue(file)
+        const quality = await withImageLock(() => imageQualityIssue(file))
         if (quality) {
-          collected.push({
+          return [{
             id: crypto.randomUUID(),
             file,
             preview,
@@ -93,10 +107,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             broken: false,
             aiError: true,
             aiErrorReason: quality,
-          })
-          setDone(i + 1)
-          await sleep(BATCH_INTERVAL_MS)
-          continue
+          }]
         }
 
         let garments: VisionTagResult[] = []
@@ -109,9 +120,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             aiErrorReason = result.message ?? 'AI 识别失败，可重试或手动选择'
           } else {
             garments = result.items
-            if (result.multi) {
-              setBatchNotice(result.multiMessage ?? '')
-            }
+            if (result.multi) setBatchNotice(result.multiMessage ?? '')
             if (result.lowConfidence) {
               aiError = true
               aiErrorReason = '部分标签置信度较低，请逐件核对或手动选择'
@@ -120,8 +129,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
         }
 
         if (garments.length === 0) {
-          // 代理未配置 / 失败 / 未识别出条目：保留规则预填一行，失败挂标记，不阻断
-          collected.push({
+          return [{
             id: crypto.randomUUID(),
             file,
             preview,
@@ -133,42 +141,69 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             broken: false,
             aiError,
             aiErrorReason,
-          })
-        } else {
-          // 一件照片拆出多条记录；按 bbox 裁出各自专属图，bbox 缺失 / 裁剪失败回退原图
-          for (const g of garments) {
-            const cropped = await cropBlob(file, g.bbox)
-            const croppedUrl = URL.createObjectURL(cropped)
-            previewUrls.current.push(croppedUrl)
-            collected.push({
-              id: crypto.randomUUID(),
-              file: cropped,
-              preview: croppedUrl,
-              name: g.name || fallbackTitle(rule.name),
-              category: g.category,
-              color: g.color,
-              style: g.style,
-              season: g.season,
-              broken: false,
-            })
-          }
+          }]
         }
-      }
 
-        setDone(i + 1)
-        await sleep(BATCH_INTERVAL_MS)
+        const rows: EditableGarmentRow[] = []
+        for (const g of garments) {
+          const cropped = await withImageLock(() => cropBlob(file, g.bbox))
+          const croppedUrl = URL.createObjectURL(cropped)
+          previewUrls.current.push(croppedUrl)
+          rows.push({
+            id: crypto.randomUUID(),
+            file: cropped,
+            preview: croppedUrl,
+            name: g.name || fallbackTitle(rule.name),
+            category: g.category,
+            color: g.color,
+            style: g.style,
+            season: g.season,
+            broken: false,
+          })
+        }
+        return rows
+      } catch {
+        return [{
+          id: crypto.randomUUID(),
+          file: null,
+          preview: null,
+          name: '',
+          category: 'OTHER',
+          color: 'OTHER',
+          style: 'OTHER',
+          season: 'ALL',
+          broken: true,
+        }]
       }
+    }
 
+    const lane = async () => {
+      while (true) {
+        const index = nextIndex
+        nextIndex += 1
+        if (index >= picked.length) return
+        collected[index] = await processOne(picked[index])
+        completed += 1
+        setDone(completed)
+        if (index < picked.length - 1) await sleep(BATCH_LANE_INTERVAL_MS)
+      }
+    }
+
+    try {
+      const laneCount = Math.min(BATCH_LANE_COUNT, picked.length)
+      await Promise.all(Array.from({ length: laneCount }, () => lane()))
+      const flat = collected.flat().filter((row): row is EditableGarmentRow => Boolean(row))
       const existing = await listClothes()
-      const rowsWithDup = collected.map((row) => ({
+      const rowsWithDup = flat.map((row) => ({
         ...row,
         duplicate: !row.broken && findExistingSame(row, existing) !== null,
       }))
       setRows(rowsWithDup)
       setPhase('review')
     } catch {
-      setRows(collected)
-      setPhase(collected.length > 0 ? 'review' : 'pick')
+      const flat = collected.flat().filter((row): row is EditableGarmentRow => Boolean(row))
+      setRows(flat)
+      setPhase(flat.length > 0 ? 'review' : 'pick')
       setBatchNotice('批量处理未完成，请重试')
     }
   }

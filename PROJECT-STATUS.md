@@ -185,3 +185,5 @@
 - **批七组一**：场景联动/今日方案/档案降权；证据 batch7-group1.json、batch7-scene-empty.png；独立提交。
 
 - **批七组二**：多选/全选/批量删除二次确认；取消 30→30、确认 30→0；证据 batch7-bulk-delete.*。
+
+- **批七组三**：2 路并发，10 张 10.0s；首屏 576ms；FC 30/min；preconnect/preload/SW v3。证据 batch7-speed10.*、batch7-first-screen.json。
