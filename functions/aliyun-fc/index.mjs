@@ -3,6 +3,8 @@
 
 const ALLOWED_ORIGINS = ['https://hkb-outfit.surge.sh', 'http://localhost:5199']
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions'
+/** QWeather 专属 Host 与 Key 只在代理侧读取，前端不再直出 Key */
+const QWEATHER_HOST = 'nw4ewwcnq8.re.qweatherapi.com'
 /** 请求体上限：2MB */
 const MAX_BODY_BYTES = 2 * 1024 * 1024
 /** 每 IP 每分钟最多调用次数 */
@@ -18,7 +20,7 @@ function corsHeaders(origin) {
   const allowOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0]
   return {
     'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, x-vision-trace',
     'Vary': 'Origin',
   }
@@ -79,7 +81,11 @@ async function handlePost(event, origin) {
 
   const ip = clientIp(event)
   if (rateLimited(ip, Date.now())) {
-    return jsonResponse(429, { error: 'rate_limited' }, origin)
+    return {
+      statusCode: 429,
+      headers: { 'Content-Type': 'application/json', 'Retry-After': '60', ...corsHeaders(origin) },
+      body: JSON.stringify({ error: 'rate_limited' }),
+    }
   }
 
   const bodyText = decodeBody(event)
@@ -157,6 +163,13 @@ export const handler = async function handler(event) {
   if (method === 'OPTIONS') {
     return { statusCode: 204, headers: corsHeaders(origin), body: '' }
   }
+  if (method === 'GET' && path === '/weather') {
+    try {
+      return await handleWeather(evt, origin)
+    } catch (err) {
+      return jsonResponse(502, { error: 'weather_upstream_error' }, origin)
+    }
+  }
   if (method !== 'POST' || (path !== '/vision' && path !== '/stylist')) {
     return { statusCode: 404, headers: corsHeaders(origin), body: 'Not Found' }
   }
@@ -164,5 +177,35 @@ export const handler = async function handler(event) {
     return await handlePost(evt, origin)
   } catch (err) {
     return jsonResponse(502, { error: 'proxy_upstream_error' }, origin)
+  }
+}
+
+/** 和风天气代理：GET /weather?type=now|3d&location=116.4,39.9；Key 只在服务端 */
+async function handleWeather(event, origin) {
+  if (!ALLOWED_ORIGINS.includes(origin)) {
+    return { statusCode: 403, headers: corsHeaders(origin), body: 'Forbidden' }
+  }
+  const params = event.queryStringParameters || {}
+  const type = params.type === '3d' ? '3d' : 'now'
+  const location = typeof params.location === 'string' ? params.location : ''
+  if (!location || location.length > 64) return jsonResponse(400, { error: 'invalid_location' }, origin)
+  if (!process.env.QWEATHER_KEY) return jsonResponse(500, { error: 'weather_not_configured' }, origin)
+
+  const started = Date.now()
+  const upstream = await fetch(
+    `https://${QWEATHER_HOST}/v7/weather/${type}?location=${encodeURIComponent(location)}&key=${process.env.QWEATHER_KEY}`,
+  )
+  const payload = await upstream.text()
+  console.info(JSON.stringify({
+    tag: 'weather-upstream',
+    type,
+    status: upstream.status,
+    ms: Date.now() - started,
+    bytes: payload.length,
+  }))
+  return {
+    statusCode: upstream.status,
+    headers: { 'Content-Type': 'application/json', ...corsHeaders(origin) },
+    body: payload,
   }
 }

@@ -17,7 +17,12 @@ export function openDb(): Promise<IDBDatabase> {
         db.createObjectStore(PROFILE_STORE, { keyPath: 'id' })
       }
     }
-    request.onsuccess = () => resolve(request.result)
+    request.onblocked = () => reject(new Error('数据库被其他标签页占用，请关闭后重试'))
+    request.onsuccess = () => {
+      const db = request.result
+      db.onversionchange = () => db.close()
+      resolve(db)
+    }
     request.onerror = () => reject(request.error)
   })
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 import { categoryLabel, seasonLabel, colorLabel, colorDot, styleLabel } from '../../lib/tagging'
 import type { FitVerdict } from '../../types/models'
@@ -14,9 +14,10 @@ const FIT_META: Record<FitVerdict, { label: string; className: string }> = {
 interface ClothCardProps {
   record: WardrobeRecord
   onDelete: (id: string) => void
+  onEdit: (id: string) => void
 }
 
-export default function ClothCard({ record, onDelete }: ClothCardProps) {
+export default function ClothCard({ record, onDelete, onEdit }: ClothCardProps) {
   const [imageUrl, setImageUrl] = useState<string>()
 
   useEffect(() => {
@@ -35,13 +36,22 @@ export default function ClothCard({ record, onDelete }: ClothCardProps) {
         {imageUrl && (
           <img src={imageUrl} alt={record.name} className="h-full w-full object-cover" />
         )}
-        <button
-          onClick={() => onDelete(record.id)}
-          aria-label="删除这件衣物"
-          className="absolute right-2 top-2 rounded-full bg-white/80 p-1.5 text-gray-400 hover:text-red-500"
-        >
-          <Trash2 size={16} />
-        </button>
+        <div className="absolute right-2 top-2 flex gap-1">
+          <button
+            onClick={() => onEdit(record.id)}
+            aria-label="编辑这件衣物"
+            className="rounded-full bg-white/80 p-1.5 text-gray-400 hover:text-indigo-600"
+          >
+            <Pencil size={16} />
+          </button>
+          <button
+            onClick={() => onDelete(record.id)}
+            aria-label="删除这件衣物"
+            className="rounded-full bg-white/80 p-1.5 text-gray-400 hover:text-red-500"
+          >
+            <Trash2 size={16} />
+          </button>
+        </div>
       </div>
 
       <div className="space-y-1.5 p-2.5">

@@ -5,20 +5,29 @@ import FilterBar, { type WardrobeFilters } from '../components/wardrobe/FilterBa
 import ClothCard from '../components/wardrobe/ClothCard'
 import ClothForm from '../components/wardrobe/ClothForm'
 import BatchUploadForm from '../components/wardrobe/BatchUploadForm'
+import ClothEditForm from '../components/wardrobe/ClothEditForm'
 import { listClothes, removeClothes, type WardrobeRecord } from '../lib/wardrobe-store'
 
 export default function WardrobePage() {
   const [records, setRecords] = useState<WardrobeRecord[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
   const [showSingle, setShowSingle] = useState(() => searchParams.get('new') === '1')
   const [showBatch, setShowBatch] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [filters, setFilters] = useState<WardrobeFilters>({ category: '', color: '', season: '' })
 
   const refresh = useCallback(async () => {
-    const rows = await listClothes()
-    setRecords(rows)
-    setLoading(false)
+    try {
+      const rows = await listClothes()
+      setRecords(rows)
+      setError('')
+    } catch {
+      setError('衣橱读取失败，请重试')
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   // 关闭单件表单并清掉直达参数，避免刷新后重复自动展开
@@ -31,20 +40,27 @@ export default function WardrobePage() {
     refresh()
   }, [refresh])
 
+  const editing = editingId ? records.find((record) => record.id === editingId) ?? null : null
+
   const filtered = useMemo(
     () =>
       records.filter(
         (r) =>
           (!filters.category || r.category === filters.category) &&
           (!filters.color || r.color === filters.color) &&
-          (!filters.season || r.season === filters.season),
+          (!filters.season || r.season === filters.season || r.season === 'ALL'),
       ),
     [records, filters],
   )
 
   async function handleDelete(id: string) {
-    await removeClothes(id)
-    refresh()
+    if (!window.confirm('确定删除这件衣物？删除后不可恢复。')) return
+    try {
+      await removeClothes(id)
+      await refresh()
+    } catch {
+      setError('删除失败，请重试')
+    }
   }
 
   return (
@@ -96,7 +112,27 @@ export default function WardrobePage() {
         />
       )}
 
+      {editing && (
+        <ClothEditForm
+          record={editing}
+          onCancel={() => setEditingId(null)}
+          onSaved={() => {
+            setEditingId(null)
+            void refresh()
+          }}
+        />
+      )}
+
       <FilterBar filters={filters} onChange={setFilters} />
+
+      {error && (
+        <div className="mx-4 flex items-center justify-between rounded-xl bg-red-50 px-3 py-2 text-xs text-red-500">
+          <span>{error}</span>
+          <button onClick={() => void refresh()} className="underline">
+            重试
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <p className="px-4 text-sm text-gray-400">加载中…</p>
@@ -104,13 +140,22 @@ export default function WardrobePage() {
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
           <Shirt className="text-gray-300" size={32} />
           <p className="text-sm text-gray-400">
-            {records.length === 0 ? '还没有衣物，点「上传衣物」添加第一件' : '没有符合筛选条件的衣物'}
+            {records.length === 0 ? '还没有衣物，点「单件上传」或「批量上传」添加第一件' : '没有符合筛选条件的衣物'}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 px-4 pb-4">
           {filtered.map((record) => (
-            <ClothCard key={record.id} record={record} onDelete={handleDelete} />
+            <ClothCard
+              key={record.id}
+              record={record}
+              onDelete={handleDelete}
+              onEdit={(id) => {
+                setShowSingle(false)
+                setShowBatch(false)
+                setEditingId(id)
+              }}
+            />
           ))}
         </div>
       )}

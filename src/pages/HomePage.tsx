@@ -84,7 +84,11 @@ export default function HomePage() {
   const refreshByGeo = useCallback(async () => {
     try {
       const pos = await locateCurrentPosition()
-      await loadByCoords(pos.latitude, pos.longitude)
+      const loaded = await loadByCoords(pos.latitude, pos.longitude)
+      if (loaded) {
+        setStatus('ready')
+        setErrorMsg('')
+      }
     } catch {
       setLocationNote('定位不可用，已显示默认城市天气')
     }

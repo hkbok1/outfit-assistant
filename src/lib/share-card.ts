@@ -1,7 +1,8 @@
 // 分享穿搭卡片：把冷启动公式方案绘制成一张竖屏图片。
 // 只画公式文案与规则，不出现 mock 商品、价格、购物链接；中文走系统字体栈，不引外部字体文件。
-import { bandImageSrc, ILLUS_BASE, outfitImageSrc } from './illustrations'
-import type { FormulaOutfit, FormulaPiece, Slot } from './recommend'
+import { outfitImageSrc } from './illustrations'
+import type { FormulaOutfit } from './recommend'
+import { SLOT_LABEL } from './slots'
 
 const CARD_WIDTH = 1080
 const CARD_HEIGHT = 1440
@@ -9,36 +10,10 @@ const CARD_HEIGHT = 1440
 const FONT_STACK =
   '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif'
 
-const SLOT_LABEL: Record<FormulaPiece['slot'], string> = {
-  TOP: '上装',
-  BOTTOM: '下装',
-  OUTER: '外套',
-  SHOES: '鞋履',
-  ACCESSORY: '配饰',
-}
-
 /** 人偶在分享图上的显示边长（px）；内部按 512 坐标系缩放 */
 const FIGURE_SIZE = 180
 
-/** 分层色块兜底态自己的坐标：只用于 canvas 色块，不参与任何 PNG 叠穿/合成 */
-const FALLBACK_SLOT_RECTS: Record<Slot, { x: number; y: number; w: number; h: number }> = {
-  TOP: { x: 190, y: 127, w: 132, h: 110 },
-  BOTTOM: { x: 206, y: 246, w: 100, h: 186 },
-  OUTER: { x: 176, y: 128, w: 160, h: 162 },
-  SHOES: { x: 198, y: 432, w: 116, h: 54 },
-  ACCESSORY: { x: 216, y: 152, w: 80, h: 76 },
-}
-
-/** 分层色块兜底态填充色 */
-const SLOT_FILL: Record<Slot, string> = {
-  TOP: 'rgba(219, 234, 254, 0.85)',
-  BOTTOM: 'rgba(231, 216, 196, 0.85)',
-  OUTER: 'rgba(229, 231, 235, 0.9)',
-  SHOES: 'rgba(156, 163, 175, 0.85)',
-  ACCESSORY: 'rgba(243, 244, 246, 0.6)',
-}
-
-/** 同源静态图加载；失败 reject，调用方回退不画底图、保留色块 */
+/** 同源静态图加载；失败 reject，禁止保存色块图 */
 function loadLocalImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image()
@@ -48,7 +23,7 @@ function loadLocalImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-/** 在卡片右侧画 5 头身素体底图 + 公式槽位色块；纯 canvas 本地绘制 */
+/** 在卡片右侧画同一套选品对应的整套图；图片失败直接抛错，禁止色块落盘 */
 async function drawMannequin(
   ctx: CanvasRenderingContext2D,
   outfit: FormulaOutfit,
@@ -59,46 +34,12 @@ async function drawMannequin(
   ctx.translate(originX, originY)
   ctx.scale(FIGURE_SIZE / 512, FIGURE_SIZE / 512)
 
-  // 优先场景整套图，缺失回落默认档整套图；再失败回退素体底图 + 槽位色块，不阻断出图
-  let assembled: HTMLImageElement | null = null
   try {
-    assembled = await loadLocalImage(outfitImageSrc(outfit.band, outfit.sceneKey))
-  } catch {
-    assembled = null
-  }
-  if (!assembled) {
-    try {
-      assembled = await loadLocalImage(bandImageSrc(outfit.band))
-    } catch {
-      assembled = null
-    }
-  }
-  if (assembled) {
+    const assembled = await loadLocalImage(outfitImageSrc(outfit.band, outfit.sceneKey))
     ctx.drawImage(assembled, 0, 0, 512, 512)
+  } finally {
     ctx.restore()
-    return
   }
-
-  try {
-    const img = await loadLocalImage(`${ILLUS_BASE}/mannequin-base-female.png`)
-    ctx.drawImage(img, 0, 0, 512, 512)
-  } catch {
-    // 底图缺失：保留槽位色块，不抛错
-  }
-
-  // 衣物分层：下装 → 上装 → 外套 → 配饰 → 鞋；色块占位兜底（插画整套图接入后覆盖此层）
-  const bySlot = new Map(
-    outfit.pieces.filter((p) => p.label !== '无').map((p) => [p.slot, p]),
-  )
-  const order: Slot[] = ['BOTTOM', 'TOP', 'OUTER', 'ACCESSORY', 'SHOES']
-  for (const slot of order) {
-    if (!bySlot.has(slot)) continue
-    const a = FALLBACK_SLOT_RECTS[slot]
-    ctx.fillStyle = SLOT_FILL[slot]
-    roundRect(ctx, a.x, a.y, a.w, a.h, 8)
-    ctx.fill()
-  }
-  ctx.restore()
 }
 
 function roundRect(
@@ -171,7 +112,7 @@ async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit) {
   const panelX = 70
   const panelY = 390
   const panelW = CARD_WIDTH - 140
-  const panelH = 780
+  const panelH = 900
   roundRect(ctx, panelX, panelY, panelW, panelH, 36)
   ctx.fillStyle = '#ffffff'
   ctx.fill()

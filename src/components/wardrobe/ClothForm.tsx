@@ -7,12 +7,14 @@ import {
   COLOR_OPTIONS,
   STYLE_OPTIONS,
   ruleRecognize,
+  fallbackTitle,
 } from '../../lib/tagging'
 import {
   getVisionAdapter,
   requestVisionRecognize,
   hasVisionApiKey,
   decodeImageFile,
+  imageQualityIssue,
   cropBlob,
   visionFailureMessage,
   visionMultiMessage,
@@ -59,7 +61,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   /** 拆分确认列表；非空时切换到拆分视图 */
   const [splitRows, setSplitRows] = useState<EditableGarmentRow[] | null>(null)
   const [splitSaving, setSplitSaving] = useState(false)
-  const [splitSuccess, setSplitSuccess] = useState<{ success: number; dup: number } | null>(null)
+  const [splitSuccess, setSplitSuccess] = useState<{ success: number; fail: number; dup: number } | null>(null)
   const [splitPreparing, setSplitPreparing] = useState(false)
   /** 拆分行裁剪预览 URL，卸载时统一释放 */
   const splitPreviewUrls = useRef<string[]>([])
@@ -128,6 +130,11 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
       setError('图片无法读取，请换一张')
       return
     }
+    const quality = await imageQualityIssue(picked)
+    if (quality) {
+      setError(quality)
+      return
+    }
 
     setFile(picked)
     if (preview) URL.revokeObjectURL(preview)
@@ -135,8 +142,9 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
 
     // 文件名规则仅用于预填标签；匹配不到保持默认（OTHER / ALL），不报错、不清空图片
     const rule = ruleRecognize(picked)
-    setName(rule.name)
-    setPrefilledName(rule.name)
+    const fallbackName = fallbackTitle(rule.name)
+    setName(fallbackName)
+    setPrefilledName(fallbackName)
     setCategory(rule.category)
     setColor(rule.color)
     setStyle(rule.style)
@@ -145,7 +153,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
       setRuleHint('未识别到品类，可点「AI 自动识别」或手动选择')
     }
 
-    await runVision(picked, rule.name)
+    await runVision(picked, fallbackName)
   }
 
   async function handleLabelFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -197,8 +205,12 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     }
   }
 
-  /** 横幅关闭：取第一件回填表单，其余不拆分 */
+  /** 横幅关闭：取第一件回填表单；其余会被丢弃，需二次确认 */
   function dismissBanner() {
+    if (banner && banner.length > 1) {
+      const ok = window.confirm(`还有 ${banner.length - 1} 件未拆分，关闭后只保留第一件。确定吗？`)
+      if (!ok) return
+    }
     if (banner?.length) applySingle(banner[0], prefilledName)
     setBanner(null)
   }
@@ -216,39 +228,46 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   async function handleSplitSave() {
     if (!splitRows) return
     setSplitSaving(true)
-    const profile = await getProfile()
+    setError('')
     let success = 0
+    let fail = 0
     let dup = 0
-    for (const row of splitRows) {
-      if (row.broken || !row.file) continue
-      try {
-        const fit = judgeFit({
-          category: row.category,
-          sizeParsed: null,
-          sizeLabel: '',
-          profile,
-        })
-        await saveClothes({
-          name: row.name.trim() || '未命名衣物',
-          category: row.category,
-          color: row.color,
-          style: row.style,
-          season: row.season,
-          sizeLabel: '',
-          sizeParsed: null,
-          note: note.trim(),
-          imageBlob: row.file,
-          labelBlob: labelFile,
-          fit,
-        })
-        success += 1
-        if (row.duplicate) dup += 1
-      } catch {
-        // 单条失败不阻断其余记录
+    try {
+      const profile = await getProfile()
+      for (const row of splitRows) {
+        if (row.broken || !row.file) continue
+        try {
+          const fit = judgeFit({
+            category: row.category,
+            sizeParsed: null,
+            sizeLabel: '',
+            profile,
+          })
+          await saveClothes({
+            name: row.name.trim() || '未命名衣物',
+            category: row.category,
+            color: row.color,
+            style: row.style,
+            season: row.season,
+            sizeLabel: '',
+            sizeParsed: null,
+            note: note.trim(),
+            imageBlob: row.file,
+            labelBlob: labelFile,
+            fit,
+          })
+          success += 1
+          if (row.duplicate) dup += 1
+        } catch {
+          fail += 1
+        }
       }
+      setSplitSuccess({ success, fail, dup })
+    } catch {
+      setError('读取身体档案失败，拆分未保存')
+    } finally {
+      setSplitSaving(false)
     }
-    setSplitSuccess({ success, dup })
-    setSplitSaving(false)
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -261,7 +280,13 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
       setError('请填写衣物名称')
       return
     }
-    const existing = await listClothes()
+    let existing
+    try {
+      existing = await listClothes()
+    } catch {
+      setError('衣橱读取失败，请重试')
+      return
+    }
     const matched = findExistingSame({ category, color, style, name }, existing)
     if (matched) {
       const ok = window.confirm(`衣橱已有同款「${matched.name}」，确定仍要保存这件吗？`)
@@ -317,6 +342,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
           {splitSuccess !== null && (
             <p className="text-sm text-gray-700">
               保存完成：成功 {splitSuccess.success} 件
+              {splitSuccess.fail > 0 && `，失败 ${splitSuccess.fail} 件`}
               {splitSuccess.dup > 0 && `，其中 ${splitSuccess.dup} 件与衣橱已有同款`}
             </p>
           )}

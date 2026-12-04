@@ -92,6 +92,16 @@ export async function saveClothes(draft: WardrobeDraft): Promise<WardrobeRecord>
   })
 }
 
+/** 更新一件衣物的标签/名称，保留 id、图片、创建时间与穿着次数 */
+export async function updateClothes(record: WardrobeRecord): Promise<WardrobeRecord> {
+  const db = await openDb()
+  return new Promise((resolve, reject) => {
+    const request = getStore(db, 'readwrite').put(record)
+    request.onsuccess = () => resolve(record)
+    request.onerror = () => reject(request.error)
+  })
+}
+
 /** 删除一件衣物 */
 export async function removeClothes(id: string): Promise<void> {
   const db = await openDb()

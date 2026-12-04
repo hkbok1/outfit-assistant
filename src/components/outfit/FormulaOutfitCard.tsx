@@ -8,7 +8,6 @@ import {
   type SceneKey,
   type Slot,
 } from '../../lib/recommend'
-import { bandImageSrc } from '../../lib/illustrations'
 import { resolveCardOutfit } from '../../../scripts/outfit-selection.mjs'
 import { renderShareCard, saveShareCard } from '../../lib/share-card'
 import MannequinView from './MannequinView'
@@ -51,10 +50,11 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaO
     [outfit, displayPieces],
   )
   const imageSrc = cardOutfit.imageSrc
-  const bandSrc = bandImageSrc(outfit.band)
   const thumbAlt = displayPieces.map((piece) => piece.label).join('、')
   const [phase, setPhase] = useState<SharePhase>('idle')
   const [view, setView] = useState<'formula' | 'mannequin'>('formula')
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const imageFailed = failedSrc === imageSrc
 
   async function handleShare() {
     if (phase === 'saving') return
@@ -63,6 +63,7 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaO
       const blob = await renderShareCard(displayOutfit)
       await saveShareCard(blob, `outfit-${Date.now()}.png`)
       setPhase('saved')
+      window.setTimeout(() => setPhase('idle'), 1500)
     } catch (err) {
       // 用户在系统分享里取消，不算失败
       if (err instanceof Error && err.name === 'AbortError') {
@@ -134,19 +135,20 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaO
             aria-label="查看上身大图"
             title="查看上身大图"
           >
-            <img
-              key={imageSrc}
-              src={imageSrc}
-              alt={thumbAlt}
-              loading="lazy"
-              className="h-full w-full object-contain"
-              onError={(event) => {
-                const img = event.currentTarget
-                if (img.dataset.fallback === '1') return
-                img.dataset.fallback = '1'
-                img.src = bandSrc
-              }}
-            />
+            {imageFailed ? (
+              <span className="flex h-full w-full items-center justify-center px-2 text-center text-xs text-gray-400">
+                插画加载失败
+              </span>
+            ) : (
+              <img
+                key={imageSrc}
+                src={imageSrc}
+                alt={thumbAlt}
+                loading="lazy"
+                className="h-full w-full object-contain"
+                onError={() => setFailedSrc(imageSrc)}
+              />
+            )}
           </button>
         </div>
       ) : (

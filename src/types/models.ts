@@ -46,6 +46,8 @@ export interface FitResult {
 
 /** 身体档案（只填一次，本地持久化） */
 export interface BodyProfile {
+  /** 只用于缺品搜索词；未知时不加性别限定 */
+  gender?: 'MALE' | 'FEMALE' | 'UNSPECIFIED'
   heightCm?: number | null
   weightKg?: number | null
   shoulderCm?: number | null

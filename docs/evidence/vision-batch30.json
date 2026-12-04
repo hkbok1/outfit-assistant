@@ -1,0 +1,2235 @@
+{
+  "generatedAt": "2026-12-04T04:50:38.842Z",
+  "intervalMs": 6500,
+  "total": 30,
+  "results": [
+    {
+      "name": "CHILLY.png",
+      "status": 200,
+      "ms": 1744,
+      "trace": "c145bf640119d9c9",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "驼色长款大衣",
+            "bbox": [
+              0.34,
+              0.19,
+              0.31,
+              0.56
+            ],
+            "confidence": 0.97
+          },
+          {
+            "category": "TOP",
+            "color": "GRAY",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "灰色高领毛衣",
+            "bbox": [
+              0.43,
+              0.24,
+              0.15,
+              0.25
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "米色围巾",
+            "bbox": [
+              0.42,
+              0.14,
+              0.17,
+              0.12
+            ],
+            "confidence": 0.93
+          },
+          {
+            "category": "BOTTOM",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "深蓝直筒牛仔裤",
+            "bbox": [
+              0.44,
+              0.46,
+              0.13,
+              0.32
+            ],
+            "confidence": 0.96
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "棕色短靴",
+            "bbox": [
+              0.44,
+              0.82,
+              0.09,
+              0.14
+            ],
+            "confidence": 0.94
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "棕色短靴",
+            "bbox": [
+              0.57,
+              0.82,
+              0.09,
+              0.14
+            ],
+            "confidence": 0.94
+          }
+        ]
+      },
+      "bytes": 1450,
+      "text": "{\"id\":\"ccca83c2-7056-44cb-be04-e7207de6421b\",\"object\":\"chat.completion\",\"created\":1796359621,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"驼色长款大衣\\\",\\\"bbox\\\":[0.34,0.19,0.31,0.56],\\\"confidence\\\":0.97},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"GRAY\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"灰色高领毛衣\\\",\\\"bbox\\\":[0.43,0.24,0.15,0.25],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"米色围巾\\\",\\\"bbox\\\":[0.42,0.14,0.17,0.12],\\\"confidence\\\":0.93},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"深蓝直筒牛仔裤\\\",\\\"bbox\\\":[0.44,0.46,0.13,0.32],\\\"confidence\\\":0.96},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"棕色短靴\\\",\\\"bbox\\\":[0.44,0.82,0.09,0.14],\\\"confidence\\\":0.94},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"棕色短靴\\\",\\\"bbox\\\":[0.57,0.82,0.09,0.14],\\\"confidence\\\":0.94}]}\"},\"logprobs\":null,\"finish",
+      "count": 6,
+      "bad": 0
+    },
+    {
+      "name": "COMMUTE-CHILLY.png",
+      "status": 200,
+      "ms": 1356,
+      "trace": "fcd675b73308f82f",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "WINTER",
+            "name": "白色羽绒服",
+            "bbox": [
+              0.33,
+              0.17,
+              0.33,
+              0.35
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "白色针织衫",
+            "bbox": [
+              0.43,
+              0.21,
+              0.16,
+              0.22
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "BOTTOM",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "蓝色阔腿牛仔裤",
+            "bbox": [
+              0.39,
+              0.44,
+              0.24,
+              0.39
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "棕色短靴",
+            "bbox": [
+              0.42,
+              0.87,
+              0.07,
+              0.1
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色链条包",
+            "bbox": [
+              0.56,
+              0.55,
+              0.12,
+              0.15
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1290,
+      "text": "{\"id\":\"44fcecd4-d954-47b0-9c5b-2931bc1b231b\",\"object\":\"chat.completion\",\"created\":1796359629,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"WINTER\\\",\\\"name\\\":\\\"白色羽绒服\\\",\\\"bbox\\\":[0.33,0.17,0.33,0.35],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"白色针织衫\\\",\\\"bbox\\\":[0.43,0.21,0.16,0.22],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"蓝色阔腿牛仔裤\\\",\\\"bbox\\\":[0.39,0.44,0.24,0.39],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"棕色短靴\\\",\\\"bbox\\\":[0.42,0.87,0.07,0.1],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色链条包\\\",\\\"bbox\\\":[0.56,0.55,0.12,0.15],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":268,\"total_tokens\":852,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":25",
+      "count": 5,
+      "bad": 0
+    },
+    {
+      "name": "COMMUTE-COOL.png",
+      "status": 200,
+      "ms": 1263,
+      "trace": "f3c066ab554053db",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "GREEN",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "军绿工装夹克",
+            "bbox": [
+              0.34,
+              0.22,
+              0.28,
+              0.3
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "白色针织内搭",
+            "bbox": [
+              0.43,
+              0.25,
+              0.14,
+              0.2
+            ],
+            "confidence": 0.88
+          },
+          {
+            "category": "BOTTOM",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "浅蓝阔腿牛仔裤",
+            "bbox": [
+              0.38,
+              0.48,
+              0.24,
+              0.42
+            ],
+            "confidence": 0.96
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "棕色乐福鞋",
+            "bbox": [
+              0.42,
+              0.9,
+              0.16,
+              0.08
+            ],
+            "confidence": 0.92
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色链条包",
+            "bbox": [
+              0.32,
+              0.55,
+              0.1,
+              0.12
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1297,
+      "text": "{\"id\":\"0339b564-5fb1-4210-b0bd-8df0096723fb\",\"object\":\"chat.completion\",\"created\":1796359637,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"GREEN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"军绿工装夹克\\\",\\\"bbox\\\":[0.34,0.22,0.28,0.30],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"白色针织内搭\\\",\\\"bbox\\\":[0.43,0.25,0.14,0.20],\\\"confidence\\\":0.88},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"浅蓝阔腿牛仔裤\\\",\\\"bbox\\\":[0.38,0.48,0.24,0.42],\\\"confidence\\\":0.96},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"棕色乐福鞋\\\",\\\"bbox\\\":[0.42,0.90,0.16,0.08],\\\"confidence\\\":0.92},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色链条包\\\",\\\"bbox\\\":[0.32,0.55,0.10,0.12],\\\"confidence\\\":0.90}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":275,\"total_tokens\":859,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tok",
+      "count": 5,
+      "bad": 0
+    },
+    {
+      "name": "COMMUTE-FREEZING.png",
+      "status": 200,
+      "ms": 1337,
+      "trace": "ff5e71de8aa3374c",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "WINTER",
+            "name": "浅蓝羽绒服",
+            "bbox": [
+              0.33,
+              0.14,
+              0.34,
+              0.42
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "米色高领毛衣",
+            "bbox": [
+              0.42,
+              0.22,
+              0.17,
+              0.25
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "BOTTOM",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "浅蓝阔腿牛仔裤",
+            "bbox": [
+              0.38,
+              0.46,
+              0.26,
+              0.42
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "棕色短靴",
+            "bbox": [
+              0.42,
+              0.88,
+              0.16,
+              0.1
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色链条包",
+            "bbox": [
+              0.56,
+              0.6,
+              0.13,
+              0.15
+            ],
+            "confidence": 0.85
+          }
+        ]
+      },
+      "bytes": 1290,
+      "text": "{\"id\":\"55df8f9e-79e4-495c-8b15-758998245a6e\",\"object\":\"chat.completion\",\"created\":1796359645,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"WINTER\\\",\\\"name\\\":\\\"浅蓝羽绒服\\\",\\\"bbox\\\":[0.33,0.14,0.34,0.42],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"米色高领毛衣\\\",\\\"bbox\\\":[0.42,0.22,0.17,0.25],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"浅蓝阔腿牛仔裤\\\",\\\"bbox\\\":[0.38,0.46,0.26,0.42],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"棕色短靴\\\",\\\"bbox\\\":[0.42,0.88,0.16,0.1],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色链条包\\\",\\\"bbox\\\":[0.56,0.6,0.13,0.15],\\\"confidence\\\":0.85}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":273,\"total_tokens\":857,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":25",
+      "count": 5,
+      "bad": 0
+    },
+    {
+      "name": "COMMUTE-HOT.png",
+      "status": 200,
+      "ms": 1198,
+      "trace": "8843fe2a3fa4bb8e",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "TOP",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "浅蓝衬衫",
+            "bbox": [
+              0.36,
+              0.18,
+              0.28,
+              0.38
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "BOTTOM",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "蓝色牛仔裤",
+            "bbox": [
+              0.36,
+              0.42,
+              0.28,
+              0.48
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色链条包",
+            "bbox": [
+              0.32,
+              0.55,
+              0.12,
+              0.15
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "棕色乐福鞋",
+            "bbox": [
+              0.42,
+              0.9,
+              0.18,
+              0.08
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1130,
+      "text": "{\"id\":\"085bfedf-fc38-4b36-83b4-36bced764b1d\",\"object\":\"chat.completion\",\"created\":1796359652,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"浅蓝衬衫\\\",\\\"bbox\\\":[0.36,0.18,0.28,0.38],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"蓝色牛仔裤\\\",\\\"bbox\\\":[0.36,0.42,0.28,0.48],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色链条包\\\",\\\"bbox\\\":[0.32,0.55,0.12,0.15],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"棕色乐福鞋\\\",\\\"bbox\\\":[0.42,0.9,0.18,0.08],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":217,\"total_tokens\":801,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 4,
+      "bad": 0
+    },
+    {
+      "name": "COMMUTE-MILD.png",
+      "status": 200,
+      "ms": 1275,
+      "trace": "621e4303cdbf0d58",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "米色针织开衫",
+            "bbox": [
+              0.36,
+              0.24,
+              0.28,
+              0.42
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "浅蓝衬衫",
+            "bbox": [
+              0.42,
+              0.24,
+              0.16,
+              0.28
+            ],
+            "confidence": 0.93
+          },
+          {
+            "category": "BOTTOM",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色直筒裤",
+            "bbox": [
+              0.38,
+              0.48,
+              0.24,
+              0.42
+            ],
+            "confidence": 0.94
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "棕色乐福鞋",
+            "bbox": [
+              0.46,
+              0.86,
+              0.12,
+              0.12
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "米色链条包",
+            "bbox": [
+              0.56,
+              0.52,
+              0.12,
+              0.16
+            ],
+            "confidence": 0.88
+          }
+        ]
+      },
+      "bytes": 1292,
+      "text": "{\"id\":\"8ed7db00-ca4c-4ab3-bd5a-14a5be7f2bd8\",\"object\":\"chat.completion\",\"created\":1796359660,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"米色针织开衫\\\",\\\"bbox\\\":[0.36,0.24,0.28,0.42],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"浅蓝衬衫\\\",\\\"bbox\\\":[0.42,0.24,0.16,0.28],\\\"confidence\\\":0.93},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色直筒裤\\\",\\\"bbox\\\":[0.38,0.48,0.24,0.42],\\\"confidence\\\":0.94},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"棕色乐福鞋\\\",\\\"bbox\\\":[0.46,0.86,0.12,0.12],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"米色链条包\\\",\\\"bbox\\\":[0.56,0.52,0.12,0.16],\\\"confidence\\\":0.88}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":275,\"total_tokens\":859,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":",
+      "count": 5,
+      "bad": 0
+    },
+    {
+      "name": "COMMUTE-WARM.png",
+      "status": 200,
+      "ms": 1133,
+      "trace": "0447c78725a4cc40",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "TOP",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色衬衫",
+            "bbox": [
+              0.36,
+              0.22,
+              0.25,
+              0.35
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "BOTTOM",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "蓝色阔腿牛仔裤",
+            "bbox": [
+              0.35,
+              0.48,
+              0.28,
+              0.42
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "棕色乐福鞋",
+            "bbox": [
+              0.32,
+              0.89,
+              0.12,
+              0.06
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色链条包",
+            "bbox": [
+              0.56,
+              0.58,
+              0.1,
+              0.12
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1127,
+      "text": "{\"id\":\"67d45d6b-ee3b-47b2-b5cb-a37bbb274a19\",\"object\":\"chat.completion\",\"created\":1796359668,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色衬衫\\\",\\\"bbox\\\":[0.36,0.22,0.25,0.35],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"蓝色阔腿牛仔裤\\\",\\\"bbox\\\":[0.35,0.48,0.28,0.42],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"棕色乐福鞋\\\",\\\"bbox\\\":[0.32,0.89,0.12,0.06],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色链条包\\\",\\\"bbox\\\":[0.56,0.58,0.1,0.12],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":214,\"total_tokens\":798,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 4,
+      "bad": 0
+    },
+    {
+      "name": "COOL.png",
+      "status": 200,
+      "ms": 1035,
+      "trace": "76b65254033a29d8",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BEIGE",
+            "style": "MINIMAL",
+            "season": "AUTUMN",
+            "name": "米色长款风衣",
+            "bbox": [
+              0.33,
+              0.18,
+              0.34,
+              0.62
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "GRAY",
+            "style": "MINIMAL",
+            "season": "AUTUMN",
+            "name": "灰色高领毛衣",
+            "bbox": [
+              0.44,
+              0.18,
+              0.13,
+              0.28
+            ],
+            "confidence": 0.92
+          },
+          {
+            "category": "BOTTOM",
+            "color": "BLACK",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "黑色直筒裤",
+            "bbox": [
+              0.44,
+              0.45,
+              0.13,
+              0.35
+            ],
+            "confidence": 0.93
+          },
+          {
+            "category": "SHOES",
+            "color": "BLACK",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "黑色短靴",
+            "bbox": [
+              0.47,
+              0.85,
+              0.09,
+              0.12
+            ],
+            "confidence": 0.88
+          }
+        ]
+      },
+      "bytes": 1134,
+      "text": "{\"id\":\"35f974ba-b646-4e7c-afce-942dcab75f2e\",\"object\":\"chat.completion\",\"created\":1796359676,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"MINIMAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"米色长款风衣\\\",\\\"bbox\\\":[0.33,0.18,0.34,0.62],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"GRAY\\\",\\\"style\\\":\\\"MINIMAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"灰色高领毛衣\\\",\\\"bbox\\\":[0.44,0.18,0.13,0.28],\\\"confidence\\\":0.92},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"BLACK\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"黑色直筒裤\\\",\\\"bbox\\\":[0.44,0.45,0.13,0.35],\\\"confidence\\\":0.93},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BLACK\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"黑色短靴\\\",\\\"bbox\\\":[0.47,0.85,0.09,0.12],\\\"confidence\\\":0.88}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":222,\"total_tokens\":806,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 4,
+      "bad": 0
+    },
+    {
+      "name": "DATE-CHILLY.png",
+      "status": 200,
+      "ms": 1091,
+      "trace": "6e793bb8acb374f6",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "WINTER",
+            "name": "米色羽绒服",
+            "bbox": [
+              0.3,
+              0.13,
+              0.36,
+              0.42
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "GRAY",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "灰色针织衫",
+            "bbox": [
+              0.41,
+              0.2,
+              0.18,
+              0.25
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "BOTTOM",
+            "color": "GRAY",
+            "style": "SWEET",
+            "season": "AUTUMN",
+            "name": "灰色百褶裙",
+            "bbox": [
+              0.34,
+              0.38,
+              0.32,
+              0.38
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "棕色短靴",
+            "bbox": [
+              0.45,
+              0.8,
+              0.1,
+              0.16
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1132,
+      "text": "{\"id\":\"4ab454f6-5f07-4787-95fe-983f50f179ae\",\"object\":\"chat.completion\",\"created\":1796359683,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"WINTER\\\",\\\"name\\\":\\\"米色羽绒服\\\",\\\"bbox\\\":[0.30,0.13,0.36,0.42],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"GRAY\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"灰色针织衫\\\",\\\"bbox\\\":[0.41,0.20,0.18,0.25],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"GRAY\\\",\\\"style\\\":\\\"SWEET\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"灰色百褶裙\\\",\\\"bbox\\\":[0.34,0.38,0.32,0.38],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"棕色短靴\\\",\\\"bbox\\\":[0.45,0.80,0.10,0.16],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":224,\"total_tokens\":808,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 4,
+      "bad": 0
+    },
+    {
+      "name": "DATE-COOL.png",
+      "status": 200,
+      "ms": 1237,
+      "trace": "7a9b62b37ee4daf4",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "米色格纹西装外套",
+            "bbox": [
+              0.34,
+              0.19,
+              0.32,
+              0.31
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "GRAY",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "灰色针织上衣",
+            "bbox": [
+              0.43,
+              0.25,
+              0.14,
+              0.23
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "BOTTOM",
+            "color": "GRAY",
+            "style": "SWEET",
+            "season": "SPRING",
+            "name": "灰色百褶半身裙",
+            "bbox": [
+              0.38,
+              0.47,
+              0.25,
+              0.31
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色平底鞋",
+            "bbox": [
+              0.41,
+              0.88,
+              0.18,
+              0.07
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1136,
+      "text": "{\"id\":\"1ffaadcd-450b-4e79-ae32-957a15c9637f\",\"object\":\"chat.completion\",\"created\":1796359691,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"米色格纹西装外套\\\",\\\"bbox\\\":[0.34,0.19,0.32,0.31],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"GRAY\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"灰色针织上衣\\\",\\\"bbox\\\":[0.43,0.25,0.14,0.23],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"GRAY\\\",\\\"style\\\":\\\"SWEET\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"灰色百褶半身裙\\\",\\\"bbox\\\":[0.38,0.47,0.25,0.31],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色平底鞋\\\",\\\"bbox\\\":[0.41,0.88,0.18,0.07],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":227,\"total_tokens\":811,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 4,
+      "bad": 0
+    },
+    {
+      "name": "DATE-FREEZING.png",
+      "status": 200,
+      "ms": 1027,
+      "trace": "3c32d203f92f226c",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "WINTER",
+            "name": "浅蓝羽绒服",
+            "bbox": [
+              0.33,
+              0.17,
+              0.34,
+              0.35
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "DRESS",
+            "color": "WHITE",
+            "style": "SWEET",
+            "season": "AUTUMN",
+            "name": "白色百褶连衣裙",
+            "bbox": [
+              0.37,
+              0.33,
+              0.27,
+              0.45
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "VINTAGE",
+            "season": "AUTUMN",
+            "name": "棕色短靴",
+            "bbox": [
+              0.44,
+              0.79,
+              0.14,
+              0.17
+            ],
+            "confidence": 0.92
+          }
+        ]
+      },
+      "bytes": 980,
+      "text": "{\"id\":\"8b94bb5d-5a8b-46f3-8e47-f4b0aefa4b14\",\"object\":\"chat.completion\",\"created\":1796359698,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"WINTER\\\",\\\"name\\\":\\\"浅蓝羽绒服\\\",\\\"bbox\\\":[0.33,0.17,0.34,0.35],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"DRESS\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"SWEET\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"白色百褶连衣裙\\\",\\\"bbox\\\":[0.37,0.33,0.27,0.45],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"VINTAGE\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"棕色短靴\\\",\\\"bbox\\\":[0.44,0.79,0.14,0.17],\\\"confidence\\\":0.92}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":172,\"total_tokens\":756,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 3,
+      "bad": 0
+    },
+    {
+      "name": "DATE-HOT.png",
+      "status": 200,
+      "ms": 1259,
+      "trace": "3f112bef37778746",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "TOP",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "SUMMER",
+            "name": "白色短袖T恤",
+            "bbox": [
+              0.39,
+              0.18,
+              0.22,
+              0.22
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "BOTTOM",
+            "color": "GRAY",
+            "style": "SWEET",
+            "season": "SUMMER",
+            "name": "灰色百褶半身裙",
+            "bbox": [
+              0.36,
+              0.36,
+              0.28,
+              0.42
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色平底鞋",
+            "bbox": [
+              0.43,
+              0.88,
+              0.14,
+              0.08
+            ],
+            "confidence": 0.85
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "YELLOW",
+            "style": "MINIMAL",
+            "season": "ALL",
+            "name": "金色项链",
+            "bbox": [
+              0.47,
+              0.24,
+              0.06,
+              0.06
+            ],
+            "confidence": 0.8
+          }
+        ]
+      },
+      "bytes": 1137,
+      "text": "{\"id\":\"ebeb75be-1861-4f42-bcd5-3f337d4f3cea\",\"object\":\"chat.completion\",\"created\":1796359706,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SUMMER\\\",\\\"name\\\":\\\"白色短袖T恤\\\",\\\"bbox\\\":[0.39,0.18,0.22,0.22],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"GRAY\\\",\\\"style\\\":\\\"SWEET\\\",\\\"season\\\":\\\"SUMMER\\\",\\\"name\\\":\\\"灰色百褶半身裙\\\",\\\"bbox\\\":[0.36,0.36,0.28,0.42],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色平底鞋\\\",\\\"bbox\\\":[0.43,0.88,0.14,0.08],\\\"confidence\\\":0.85},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"YELLOW\\\",\\\"style\\\":\\\"MINIMAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"金色项链\\\",\\\"bbox\\\":[0.47,0.24,0.06,0.06],\\\"confidence\\\":0.8}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":223,\"total_tokens\":807,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 4,
+      "bad": 0
+    },
+    {
+      "name": "DATE-MILD.png",
+      "status": 200,
+      "ms": 1338,
+      "trace": "06023b7e0fc9b89f",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "米色针织开衫",
+            "bbox": [
+              0.36,
+              0.22,
+              0.28,
+              0.44
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "浅蓝衬衫",
+            "bbox": [
+              0.42,
+              0.24,
+              0.16,
+              0.22
+            ],
+            "confidence": 0.92
+          },
+          {
+            "category": "BOTTOM",
+            "color": "BLUE",
+            "style": "SWEET",
+            "season": "SPRING",
+            "name": "蓝灰百褶裙",
+            "bbox": [
+              0.37,
+              0.45,
+              0.27,
+              0.36
+            ],
+            "confidence": 0.94
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色平底鞋",
+            "bbox": [
+              0.44,
+              0.89,
+              0.13,
+              0.06
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1131,
+      "text": "{\"id\":\"fd3fdc8f-04ba-46b4-894a-ba398b417bd9\",\"object\":\"chat.completion\",\"created\":1796359714,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"米色针织开衫\\\",\\\"bbox\\\":[0.36,0.22,0.28,0.44],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"浅蓝衬衫\\\",\\\"bbox\\\":[0.42,0.24,0.16,0.22],\\\"confidence\\\":0.92},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"SWEET\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"蓝灰百褶裙\\\",\\\"bbox\\\":[0.37,0.45,0.27,0.36],\\\"confidence\\\":0.94},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色平底鞋\\\",\\\"bbox\\\":[0.44,0.89,0.13,0.06],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":225,\"total_tokens\":809,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 4,
+      "bad": 0
+    },
+    {
+      "name": "DATE-WARM.png",
+      "status": 200,
+      "ms": 1067,
+      "trace": "88ddde72dbe9a839",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "TOP",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "SUMMER",
+            "name": "白色短袖T恤",
+            "bbox": [
+              0.36,
+              0.22,
+              0.28,
+              0.18
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "BOTTOM",
+            "color": "GRAY",
+            "style": "SWEET",
+            "season": "SUMMER",
+            "name": "灰色百褶半身裙",
+            "bbox": [
+              0.34,
+              0.38,
+              0.32,
+              0.32
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色平底鞋",
+            "bbox": [
+              0.42,
+              0.9,
+              0.16,
+              0.08
+            ],
+            "confidence": 0.85
+          }
+        ]
+      },
+      "bytes": 978,
+      "text": "{\"id\":\"4a2b9875-e228-4505-9c4f-f70b49276d4d\",\"object\":\"chat.completion\",\"created\":1796359722,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SUMMER\\\",\\\"name\\\":\\\"白色短袖T恤\\\",\\\"bbox\\\":[0.36,0.22,0.28,0.18],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"GRAY\\\",\\\"style\\\":\\\"SWEET\\\",\\\"season\\\":\\\"SUMMER\\\",\\\"name\\\":\\\"灰色百褶半身裙\\\",\\\"bbox\\\":[0.34,0.38,0.32,0.32],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色平底鞋\\\",\\\"bbox\\\":[0.42,0.90,0.16,0.08],\\\"confidence\\\":0.85}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":174,\"total_tokens\":758,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 3,
+      "bad": 0
+    },
+    {
+      "name": "FREEZING.png",
+      "status": 200,
+      "ms": 1425,
+      "trace": "46b8b7b598f07a9e",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "ACCESSORY",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "WINTER",
+            "name": "白色针织毛球帽",
+            "bbox": [
+              0.44,
+              0.03,
+              0.12,
+              0.1
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "WINTER",
+            "name": "白色针织围巾",
+            "bbox": [
+              0.42,
+              0.16,
+              0.16,
+              0.2
+            ],
+            "confidence": 0.93
+          },
+          {
+            "category": "OUTER",
+            "color": "BLACK",
+            "style": "CASUAL",
+            "season": "WINTER",
+            "name": "黑色长款羽绒服",
+            "bbox": [
+              0.34,
+              0.18,
+              0.32,
+              0.55
+            ],
+            "confidence": 0.97
+          },
+          {
+            "category": "TOP",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "WINTER",
+            "name": "白色高领毛衣",
+            "bbox": [
+              0.43,
+              0.24,
+              0.14,
+              0.3
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "BOTTOM",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "WINTER",
+            "name": "深蓝直筒牛仔裤",
+            "bbox": [
+              0.43,
+              0.55,
+              0.14,
+              0.28
+            ],
+            "confidence": 0.92
+          },
+          {
+            "category": "SHOES",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "WINTER",
+            "name": "米色毛边雪地靴",
+            "bbox": [
+              0.42,
+              0.82,
+              0.16,
+              0.12
+            ],
+            "confidence": 0.94
+          }
+        ]
+      },
+      "bytes": 1470,
+      "text": "{\"id\":\"7f47cb6e-dac7-4b4f-8439-4336fbe47569\",\"object\":\"chat.completion\",\"created\":1796359729,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"WINTER\\\",\\\"name\\\":\\\"白色针织毛球帽\\\",\\\"bbox\\\":[0.44,0.03,0.12,0.10],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"WINTER\\\",\\\"name\\\":\\\"白色针织围巾\\\",\\\"bbox\\\":[0.42,0.16,0.16,0.20],\\\"confidence\\\":0.93},{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BLACK\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"WINTER\\\",\\\"name\\\":\\\"黑色长款羽绒服\\\",\\\"bbox\\\":[0.34,0.18,0.32,0.55],\\\"confidence\\\":0.97},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"WINTER\\\",\\\"name\\\":\\\"白色高领毛衣\\\",\\\"bbox\\\":[0.43,0.24,0.14,0.30],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"WINTER\\\",\\\"name\\\":\\\"深蓝直筒牛仔裤\\\",\\\"bbox\\\":[0.43,0.55,0.14,0.28],\\\"confidence\\\":0.92},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"WINTER\\\",\\\"name\\\":\\\"米色毛边雪地靴\\\",\\\"bbox\\\":[0.42,0.82,0.16,0.12],\\\"confidence\\\":0.94}]}\"},\"logpro",
+      "count": 6,
+      "bad": 0
+    },
+    {
+      "name": "HOT.png",
+      "status": 200,
+      "ms": 1194,
+      "trace": "5824c0b2a7f6b087",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "TOP",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "SUMMER",
+            "name": "白色短袖T恤",
+            "bbox": [
+              0.38,
+              0.18,
+              0.24,
+              0.22
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "BOTTOM",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "SUMMER",
+            "name": "蓝色牛仔短裤",
+            "bbox": [
+              0.39,
+              0.38,
+              0.22,
+              0.15
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "SUMMER",
+            "name": "白色凉鞋",
+            "bbox": [
+              0.44,
+              0.79,
+              0.12,
+              0.12
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 979,
+      "text": "{\"id\":\"0e281fe3-42fa-4460-81b9-c79d858f6c78\",\"object\":\"chat.completion\",\"created\":1796359737,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SUMMER\\\",\\\"name\\\":\\\"白色短袖T恤\\\",\\\"bbox\\\":[0.38,0.18,0.24,0.22],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SUMMER\\\",\\\"name\\\":\\\"蓝色牛仔短裤\\\",\\\"bbox\\\":[0.39,0.38,0.22,0.15],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SUMMER\\\",\\\"name\\\":\\\"白色凉鞋\\\",\\\"bbox\\\":[0.44,0.79,0.12,0.12],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":172,\"total_tokens\":756,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 3,
+      "bad": 0
+    },
+    {
+      "name": "INTERVIEW-CHILLY.png",
+      "status": 200,
+      "ms": 1448,
+      "trace": "fb9ebf242349c945",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "米色粗花呢外套",
+            "bbox": [
+              0.33,
+              0.18,
+              0.32,
+              0.33
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "BLUE",
+            "style": "FORMAL",
+            "season": "SPRING",
+            "name": "浅蓝衬衫",
+            "bbox": [
+              0.42,
+              0.24,
+              0.15,
+              0.2
+            ],
+            "confidence": 0.92
+          },
+          {
+            "category": "BOTTOM",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色直筒裤",
+            "bbox": [
+              0.4,
+              0.44,
+              0.22,
+              0.36
+            ],
+            "confidence": 0.94
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "VINTAGE",
+            "season": "AUTUMN",
+            "name": "棕色短靴",
+            "bbox": [
+              0.38,
+              0.82,
+              0.24,
+              0.16
+            ],
+            "confidence": 0.93
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "WHITE",
+            "style": "MINIMAL",
+            "season": "ALL",
+            "name": "白色链条包",
+            "bbox": [
+              0.31,
+              0.54,
+              0.12,
+              0.14
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1315,
+      "text": "{\"id\":\"250643d0-281f-4126-9514-d5d15ca0bea4\",\"object\":\"chat.completion\",\"created\":1796359745,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"米色粗花呢外套\\\",\\\"bbox\\\":[0.330,0.180,0.320,0.330],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"FORMAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"浅蓝衬衫\\\",\\\"bbox\\\":[0.420,0.240,0.150,0.200],\\\"confidence\\\":0.92},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色直筒裤\\\",\\\"bbox\\\":[0.400,0.440,0.220,0.360],\\\"confidence\\\":0.94},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"VINTAGE\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"棕色短靴\\\",\\\"bbox\\\":[0.380,0.820,0.240,0.160],\\\"confidence\\\":0.93},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"MINIMAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色链条包\\\",\\\"bbox\\\":[0.310,0.540,0.120,0.140],\\\"confidence\\\":0.90}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":274,\"total_tokens\":858,\"prompt_tokens_details\":{\"cached_tokens\":256},\"pr",
+      "count": 5,
+      "bad": 0
+    },
+    {
+      "name": "INTERVIEW-COOL.png",
+      "status": 200,
+      "ms": 1214,
+      "trace": "fa9f3b6d994e19f9",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "米色粗花呢外套",
+            "bbox": [
+              0.32,
+              0.18,
+              0.34,
+              0.36
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "BLUE",
+            "style": "FORMAL",
+            "season": "SPRING",
+            "name": "浅蓝衬衫",
+            "bbox": [
+              0.42,
+              0.22,
+              0.16,
+              0.28
+            ],
+            "confidence": 0.92
+          },
+          {
+            "category": "BOTTOM",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色阔腿裤",
+            "bbox": [
+              0.38,
+              0.48,
+              0.24,
+              0.38
+            ],
+            "confidence": 0.94
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色斜挎包",
+            "bbox": [
+              0.34,
+              0.42,
+              0.12,
+              0.14
+            ],
+            "confidence": 0.88
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "棕色乐福鞋",
+            "bbox": [
+              0.42,
+              0.88,
+              0.16,
+              0.08
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1293,
+      "text": "{\"id\":\"bb762757-87eb-456a-bfce-077104347e27\",\"object\":\"chat.completion\",\"created\":1796359753,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"米色粗花呢外套\\\",\\\"bbox\\\":[0.32,0.18,0.34,0.36],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"FORMAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"浅蓝衬衫\\\",\\\"bbox\\\":[0.42,0.22,0.16,0.28],\\\"confidence\\\":0.92},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色阔腿裤\\\",\\\"bbox\\\":[0.38,0.48,0.24,0.38],\\\"confidence\\\":0.94},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色斜挎包\\\",\\\"bbox\\\":[0.34,0.42,0.12,0.14],\\\"confidence\\\":0.88},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"棕色乐福鞋\\\",\\\"bbox\\\":[0.42,0.88,0.16,0.08],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":276,\"total_tokens\":860,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\"",
+      "count": 5,
+      "bad": 0
+    },
+    {
+      "name": "INTERVIEW-FREEZING.png",
+      "status": 200,
+      "ms": 1239,
+      "trace": "000f729955dcda7b",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "WINTER",
+            "name": "浅蓝羽绒服",
+            "bbox": [
+              0.33,
+              0.15,
+              0.34,
+              0.4
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "浅蓝衬衫",
+            "bbox": [
+              0.42,
+              0.22,
+              0.16,
+              0.22
+            ],
+            "confidence": 0.85
+          },
+          {
+            "category": "BOTTOM",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色阔腿裤",
+            "bbox": [
+              0.4,
+              0.45,
+              0.2,
+              0.35
+            ],
+            "confidence": 0.92
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "棕色短靴",
+            "bbox": [
+              0.42,
+              0.82,
+              0.16,
+              0.15
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色链条包",
+            "bbox": [
+              0.32,
+              0.55,
+              0.12,
+              0.15
+            ],
+            "confidence": 0.88
+          }
+        ]
+      },
+      "bytes": 1290,
+      "text": "{\"id\":\"e245e88d-ab3b-4a92-8a76-ae5fa5f492c0\",\"object\":\"chat.completion\",\"created\":1796359761,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"WINTER\\\",\\\"name\\\":\\\"浅蓝羽绒服\\\",\\\"bbox\\\":[0.33,0.15,0.34,0.40],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"浅蓝衬衫\\\",\\\"bbox\\\":[0.42,0.22,0.16,0.22],\\\"confidence\\\":0.85},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色阔腿裤\\\",\\\"bbox\\\":[0.40,0.45,0.20,0.35],\\\"confidence\\\":0.92},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"棕色短靴\\\",\\\"bbox\\\":[0.42,0.82,0.16,0.15],\\\"confidence\\\":0.90},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色链条包\\\",\\\"bbox\\\":[0.32,0.55,0.12,0.15],\\\"confidence\\\":0.88}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":269,\"total_tokens\":853,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":25",
+      "count": 5,
+      "bad": 0
+    },
+    {
+      "name": "INTERVIEW-HOT.png",
+      "status": 200,
+      "ms": 1119,
+      "trace": "0ce8de21461c4fa6",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "TOP",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "浅蓝衬衫",
+            "bbox": [
+              0.36,
+              0.24,
+              0.28,
+              0.28
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "BOTTOM",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色阔腿裤",
+            "bbox": [
+              0.38,
+              0.52,
+              0.24,
+              0.36
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色链条包",
+            "bbox": [
+              0.58,
+              0.42,
+              0.1,
+              0.14
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色乐福鞋",
+            "bbox": [
+              0.41,
+              0.91,
+              0.18,
+              0.07
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1129,
+      "text": "{\"id\":\"40045d0d-7e5c-4c2d-a6d0-144d73696b8d\",\"object\":\"chat.completion\",\"created\":1796359768,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"浅蓝衬衫\\\",\\\"bbox\\\":[0.36,0.24,0.28,0.28],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色阔腿裤\\\",\\\"bbox\\\":[0.38,0.52,0.24,0.36],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色链条包\\\",\\\"bbox\\\":[0.58,0.42,0.10,0.14],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色乐福鞋\\\",\\\"bbox\\\":[0.41,0.91,0.18,0.07],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":216,\"total_tokens\":800,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 4,
+      "bad": 0
+    },
+    {
+      "name": "INTERVIEW-MILD.png",
+      "status": 200,
+      "ms": 1504,
+      "trace": "1eb453fdef5f7d75",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "米色粗花呢外套",
+            "bbox": [
+              0.33,
+              0.19,
+              0.34,
+              0.33
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "浅蓝衬衫",
+            "bbox": [
+              0.43,
+              0.22,
+              0.16,
+              0.28
+            ],
+            "confidence": 0.92
+          },
+          {
+            "category": "BOTTOM",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色阔腿裤",
+            "bbox": [
+              0.39,
+              0.42,
+              0.22,
+              0.42
+            ],
+            "confidence": 0.94
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色链条包",
+            "bbox": [
+              0.55,
+              0.53,
+              0.1,
+              0.14
+            ],
+            "confidence": 0.88
+          },
+          {
+            "category": "SHOES",
+            "color": "BROWN",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "棕色乐福鞋",
+            "bbox": [
+              0.42,
+              0.88,
+              0.16,
+              0.08
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1290,
+      "text": "{\"id\":\"5854214a-e188-42b6-8105-a7a5ea7f3349\",\"object\":\"chat.completion\",\"created\":1796359776,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"米色粗花呢外套\\\",\\\"bbox\\\":[0.33,0.19,0.34,0.33],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"浅蓝衬衫\\\",\\\"bbox\\\":[0.43,0.22,0.16,0.28],\\\"confidence\\\":0.92},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色阔腿裤\\\",\\\"bbox\\\":[0.39,0.42,0.22,0.42],\\\"confidence\\\":0.94},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色链条包\\\",\\\"bbox\\\":[0.55,0.53,0.10,0.14],\\\"confidence\\\":0.88},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"BROWN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"棕色乐福鞋\\\",\\\"bbox\\\":[0.42,0.88,0.16,0.08],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":272,\"total_tokens\":856,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":25",
+      "count": 5,
+      "bad": 0
+    },
+    {
+      "name": "INTERVIEW-WARM.png",
+      "status": 200,
+      "ms": 1261,
+      "trace": "da37b3e11a97d7f4",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "TOP",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "浅蓝衬衫",
+            "bbox": [
+              0.36,
+              0.22,
+              0.28,
+              0.33
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "BOTTOM",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色阔腿裤",
+            "bbox": [
+              0.37,
+              0.55,
+              0.26,
+              0.38
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "ACCESSORY",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色链条包",
+            "bbox": [
+              0.34,
+              0.44,
+              0.09,
+              0.12
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色乐福鞋",
+            "bbox": [
+              0.35,
+              0.9,
+              0.12,
+              0.06
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色乐福鞋",
+            "bbox": [
+              0.5,
+              0.9,
+              0.12,
+              0.06
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1280,
+      "text": "{\"id\":\"a44ec073-5fe1-49f8-9e4f-eea99f518d6a\",\"object\":\"chat.completion\",\"created\":1796359784,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"浅蓝衬衫\\\",\\\"bbox\\\":[0.36,0.22,0.28,0.33],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色阔腿裤\\\",\\\"bbox\\\":[0.37,0.55,0.26,0.38],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"ACCESSORY\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色链条包\\\",\\\"bbox\\\":[0.34,0.44,0.09,0.12],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色乐福鞋\\\",\\\"bbox\\\":[0.35,0.9,0.12,0.06],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色乐福鞋\\\",\\\"bbox\\\":[0.5,0.9,0.12,0.06],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":267,\"total_tokens\":851,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_",
+      "count": 5,
+      "bad": 0
+    },
+    {
+      "name": "MILD.png",
+      "status": 200,
+      "ms": 1368,
+      "trace": "6f04d51392e019e2",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "米色针织开衫",
+            "bbox": [
+              0.36,
+              0.22,
+              0.28,
+              0.36
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色高领打底衫",
+            "bbox": [
+              0.44,
+              0.22,
+              0.13,
+              0.22
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "BOTTOM",
+            "color": "GRAY",
+            "style": "MINIMAL",
+            "season": "AUTUMN",
+            "name": "灰色百褶半身裙",
+            "bbox": [
+              0.39,
+              0.38,
+              0.22,
+              0.32
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色平底鞋",
+            "bbox": [
+              0.44,
+              0.9,
+              0.12,
+              0.06
+            ],
+            "confidence": 0.85
+          }
+        ]
+      },
+      "bytes": 1135,
+      "text": "{\"id\":\"ef7766f4-9a33-44b8-a9e8-04c883c50c9d\",\"object\":\"chat.completion\",\"created\":1796359792,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"米色针织开衫\\\",\\\"bbox\\\":[0.36,0.22,0.28,0.36],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色高领打底衫\\\",\\\"bbox\\\":[0.44,0.22,0.13,0.22],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"GRAY\\\",\\\"style\\\":\\\"MINIMAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"灰色百褶半身裙\\\",\\\"bbox\\\":[0.39,0.38,0.22,0.32],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色平底鞋\\\",\\\"bbox\\\":[0.44,0.9,0.12,0.06],\\\"confidence\\\":0.85}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":226,\"total_tokens\":810,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 4,
+      "bad": 0
+    },
+    {
+      "name": "SPORT-CHILLY.png",
+      "status": 200,
+      "ms": 1145,
+      "trace": "3a276dc9dc8b0f31",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "WINTER",
+            "name": "米色羽绒服",
+            "bbox": [
+              0.33,
+              0.15,
+              0.34,
+              0.43
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "米色针织衫",
+            "bbox": [
+              0.42,
+              0.24,
+              0.17,
+              0.22
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "BOTTOM",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色阔腿裤",
+            "bbox": [
+              0.39,
+              0.42,
+              0.23,
+              0.42
+            ],
+            "confidence": 0.93
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色运动鞋",
+            "bbox": [
+              0.44,
+              0.87,
+              0.12,
+              0.1
+            ],
+            "confidence": 0.92
+          }
+        ]
+      },
+      "bytes": 1130,
+      "text": "{\"id\":\"f76c1d82-e3c6-4088-af01-c76b0612a57d\",\"object\":\"chat.completion\",\"created\":1796359800,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"WINTER\\\",\\\"name\\\":\\\"米色羽绒服\\\",\\\"bbox\\\":[0.33,0.15,0.34,0.43],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"米色针织衫\\\",\\\"bbox\\\":[0.42,0.24,0.17,0.22],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色阔腿裤\\\",\\\"bbox\\\":[0.39,0.42,0.23,0.42],\\\"confidence\\\":0.93},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色运动鞋\\\",\\\"bbox\\\":[0.44,0.87,0.12,0.1],\\\"confidence\\\":0.92}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":220,\"total_tokens\":804,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 4,
+      "bad": 0
+    },
+    {
+      "name": "SPORT-COOL.png",
+      "status": 200,
+      "ms": 1165,
+      "trace": "f0a8f493231ce7fa",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "GREEN",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "军绿色夹克",
+            "bbox": [
+              0.33,
+              0.2,
+              0.34,
+              0.36
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "GRAY",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "灰色针织衫",
+            "bbox": [
+              0.42,
+              0.22,
+              0.16,
+              0.25
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "BOTTOM",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色阔腿裤",
+            "bbox": [
+              0.38,
+              0.48,
+              0.26,
+              0.42
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色运动鞋",
+            "bbox": [
+              0.42,
+              0.88,
+              0.18,
+              0.1
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1129,
+      "text": "{\"id\":\"dfeae19c-32d9-4f72-8010-990454a879d1\",\"object\":\"chat.completion\",\"created\":1796359807,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"GREEN\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"军绿色夹克\\\",\\\"bbox\\\":[0.33,0.20,0.34,0.36],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"GRAY\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"灰色针织衫\\\",\\\"bbox\\\":[0.42,0.22,0.16,0.25],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色阔腿裤\\\",\\\"bbox\\\":[0.38,0.48,0.26,0.42],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色运动鞋\\\",\\\"bbox\\\":[0.42,0.88,0.18,0.10],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":218,\"total_tokens\":802,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 4,
+      "bad": 0
+    },
+    {
+      "name": "SPORT-FREEZING.png",
+      "status": 200,
+      "ms": 1315,
+      "trace": "b6cd27fc76d29e41",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "WINTER",
+            "name": "浅蓝羽绒服",
+            "bbox": [
+              0.33,
+              0.16,
+              0.34,
+              0.36
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "GRAY",
+            "style": "CASUAL",
+            "season": "AUTUMN",
+            "name": "灰色针织衫",
+            "bbox": [
+              0.42,
+              0.25,
+              0.17,
+              0.22
+            ],
+            "confidence": 0.9
+          },
+          {
+            "category": "BOTTOM",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色阔腿裤",
+            "bbox": [
+              0.38,
+              0.46,
+              0.25,
+              0.42
+            ],
+            "confidence": 0.93
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色运动鞋",
+            "bbox": [
+              0.42,
+              0.88,
+              0.16,
+              0.09
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1128,
+      "text": "{\"id\":\"8970dc2d-2725-4bd4-ab00-0c89a64265b5\",\"object\":\"chat.completion\",\"created\":1796359815,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"WINTER\\\",\\\"name\\\":\\\"浅蓝羽绒服\\\",\\\"bbox\\\":[0.33,0.16,0.34,0.36],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"GRAY\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"AUTUMN\\\",\\\"name\\\":\\\"灰色针织衫\\\",\\\"bbox\\\":[0.42,0.25,0.17,0.22],\\\"confidence\\\":0.9},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色阔腿裤\\\",\\\"bbox\\\":[0.38,0.46,0.25,0.42],\\\"confidence\\\":0.93},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色运动鞋\\\",\\\"bbox\\\":[0.42,0.88,0.16,0.09],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":217,\"total_tokens\":801,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 4,
+      "bad": 0
+    },
+    {
+      "name": "SPORT-HOT.png",
+      "status": 200,
+      "ms": 1013,
+      "trace": "547aede19d71369d",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "TOP",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "SUMMER",
+            "name": "白色短袖T恤",
+            "bbox": [
+              0.36,
+              0.22,
+              0.28,
+              0.24
+            ],
+            "confidence": 0.97
+          },
+          {
+            "category": "BOTTOM",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "SUMMER",
+            "name": "蓝色牛仔短裤",
+            "bbox": [
+              0.38,
+              0.42,
+              0.25,
+              0.18
+            ],
+            "confidence": 0.96
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色帆布鞋",
+            "bbox": [
+              0.41,
+              0.86,
+              0.18,
+              0.1
+            ],
+            "confidence": 0.93
+          }
+        ]
+      },
+      "bytes": 978,
+      "text": "{\"id\":\"1a03c0a3-88ff-4f63-a6a1-5e693571b45a\",\"object\":\"chat.completion\",\"created\":1796359823,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SUMMER\\\",\\\"name\\\":\\\"白色短袖T恤\\\",\\\"bbox\\\":[0.36,0.22,0.28,0.24],\\\"confidence\\\":0.97},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SUMMER\\\",\\\"name\\\":\\\"蓝色牛仔短裤\\\",\\\"bbox\\\":[0.38,0.42,0.25,0.18],\\\"confidence\\\":0.96},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色帆布鞋\\\",\\\"bbox\\\":[0.41,0.86,0.18,0.10],\\\"confidence\\\":0.93}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":171,\"total_tokens\":755,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 3,
+      "bad": 0
+    },
+    {
+      "name": "SPORT-MILD.png",
+      "status": 200,
+      "ms": 1101,
+      "trace": "50663f39efab6f8e",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "OUTER",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "白色针织开衫",
+            "bbox": [
+              0.36,
+              0.25,
+              0.28,
+              0.35
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "TOP",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "SUMMER",
+            "name": "白色圆领T恤",
+            "bbox": [
+              0.43,
+              0.28,
+              0.14,
+              0.18
+            ],
+            "confidence": 0.92
+          },
+          {
+            "category": "BOTTOM",
+            "color": "KHAKI",
+            "style": "CASUAL",
+            "season": "SUMMER",
+            "name": "卡其色短裤",
+            "bbox": [
+              0.41,
+              0.47,
+              0.18,
+              0.18
+            ],
+            "confidence": 0.94
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色帆布鞋",
+            "bbox": [
+              0.42,
+              0.88,
+              0.16,
+              0.08
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 1136,
+      "text": "{\"id\":\"bd402bc2-9fdc-461a-9d97-5ecab22a8b6b\",\"object\":\"chat.completion\",\"created\":1796359830,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"OUTER\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"白色针织开衫\\\",\\\"bbox\\\":[0.36,0.25,0.28,0.35],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SUMMER\\\",\\\"name\\\":\\\"白色圆领T恤\\\",\\\"bbox\\\":[0.43,0.28,0.14,0.18],\\\"confidence\\\":0.92},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"KHAKI\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SUMMER\\\",\\\"name\\\":\\\"卡其色短裤\\\",\\\"bbox\\\":[0.41,0.47,0.18,0.18],\\\"confidence\\\":0.94},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色帆布鞋\\\",\\\"bbox\\\":[0.42,0.88,0.16,0.08],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":225,\"total_tokens\":809,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 4,
+      "bad": 0
+    },
+    {
+      "name": "SPORT-WARM.png",
+      "status": 200,
+      "ms": 1031,
+      "trace": "4fe2aaf0cbe1d927",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "TOP",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "SUMMER",
+            "name": "白色短款T恤",
+            "bbox": [
+              0.39,
+              0.19,
+              0.22,
+              0.24
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "BOTTOM",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "SUMMER",
+            "name": "蓝色牛仔短裤",
+            "bbox": [
+              0.4,
+              0.4,
+              0.2,
+              0.15
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色运动鞋",
+            "bbox": [
+              0.42,
+              0.86,
+              0.16,
+              0.1
+            ],
+            "confidence": 0.9
+          }
+        ]
+      },
+      "bytes": 977,
+      "text": "{\"id\":\"fc6e029d-8a6b-4c8b-b218-12ec58677897\",\"object\":\"chat.completion\",\"created\":1796359838,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SUMMER\\\",\\\"name\\\":\\\"白色短款T恤\\\",\\\"bbox\\\":[0.39,0.19,0.22,0.24],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SUMMER\\\",\\\"name\\\":\\\"蓝色牛仔短裤\\\",\\\"bbox\\\":[0.40,0.40,0.20,0.15],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色运动鞋\\\",\\\"bbox\\\":[0.42,0.86,0.16,0.10],\\\"confidence\\\":0.9}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":170,\"total_tokens\":754,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 3,
+      "bad": 0
+    },
+    {
+      "name": "WARM.png",
+      "status": 200,
+      "ms": 1280,
+      "trace": "1fe7ad534cf2dcd6",
+      "parsed": {
+        "shotType": "OUTFIT_SCENE",
+        "garments": [
+          {
+            "category": "TOP",
+            "color": "BLUE",
+            "style": "CASUAL",
+            "season": "SPRING",
+            "name": "浅蓝衬衫",
+            "bbox": [
+              0.36,
+              0.24,
+              0.28,
+              0.38
+            ],
+            "confidence": 0.95
+          },
+          {
+            "category": "BOTTOM",
+            "color": "BEIGE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "卡其色休闲裤",
+            "bbox": [
+              0.38,
+              0.58,
+              0.24,
+              0.35
+            ],
+            "confidence": 0.93
+          },
+          {
+            "category": "SHOES",
+            "color": "WHITE",
+            "style": "CASUAL",
+            "season": "ALL",
+            "name": "白色帆布鞋",
+            "bbox": [
+              0.44,
+              0.88,
+              0.14,
+              0.1
+            ],
+            "confidence": 0.88
+          }
+        ]
+      },
+      "bytes": 973,
+      "text": "{\"id\":\"9a92564c-9cfe-4949-94d5-c8c2989eed27\",\"object\":\"chat.completion\",\"created\":1796359845,\"model\":\"deepseek-flash\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"shotType\\\":\\\"OUTFIT_SCENE\\\",\\\"garments\\\":[{\\\"category\\\":\\\"TOP\\\",\\\"color\\\":\\\"BLUE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"SPRING\\\",\\\"name\\\":\\\"浅蓝衬衫\\\",\\\"bbox\\\":[0.36,0.24,0.28,0.38],\\\"confidence\\\":0.95},{\\\"category\\\":\\\"BOTTOM\\\",\\\"color\\\":\\\"BEIGE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"卡其色休闲裤\\\",\\\"bbox\\\":[0.38,0.58,0.24,0.35],\\\"confidence\\\":0.93},{\\\"category\\\":\\\"SHOES\\\",\\\"color\\\":\\\"WHITE\\\",\\\"style\\\":\\\"CASUAL\\\",\\\"season\\\":\\\"ALL\\\",\\\"name\\\":\\\"白色帆布鞋\\\",\\\"bbox\\\":[0.44,0.88,0.14,0.10],\\\"confidence\\\":0.88}]}\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":584,\"completion_tokens\":169,\"total_tokens\":753,\"prompt_tokens_details\":{\"cached_tokens\":256},\"prompt_cache_hit_tokens\":256,\"prompt_cache_miss_tokens\":328},\"system_fingerprint\":\"bc19ba97cbe016479903222bb1578db6\"}",
+      "count": 3,
+      "bad": 0
+    }
+  ]
+}

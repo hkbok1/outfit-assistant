@@ -5,6 +5,7 @@ import {
   COLOR_OPTIONS,
   STYLE_OPTIONS,
   SEASON_OPTIONS,
+  CATEGORY_RULES,
   categoryLabel,
   colorLabel,
 } from './tagging'
@@ -88,8 +89,8 @@ const SEASON_VALUES = SEASON_OPTIONS.map((o) => o.value)
 
 /** 代理识衣端点；Key 由代理服务侧持有，前端不带 Authorization */
 const VISION_MODEL = 'deepseek-flash'
-/** 识别请求超时：30 秒（多件/多套场景更慢） */
-const VISION_TIMEOUT_MS = 30000
+/** 识别请求超时：90 秒（含 429 Retry-After 等待） */
+const VISION_TIMEOUT_MS = 90000
 /** 压缩后图片长边上限（px） */
 const MAX_EDGE = 1024
 const JPEG_QUALITY = 0.85
@@ -123,6 +124,7 @@ export type VisionFailureReason =
   | 'parse'
   | 'no-garment'
   | 'unmapped'
+  | 'rate-limit'
   | 'unknown'
 
 export type VisionShotType = 'single' | 'multi' | 'scene'
@@ -177,6 +179,19 @@ export async function decodeImageFile(file: File): Promise<boolean> {
     return true
   } catch {
     return false
+  }
+}
+
+/** 低质图前置：短边过小直接引导重拍，不送 AI 落默认标签 */
+export async function imageQualityIssue(file: File): Promise<string | null> {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const minEdge = Math.min(bitmap.width, bitmap.height)
+    bitmap.close()
+    if (minEdge < 200) return '图片分辨率过低（短边小于 200px），请重拍或换一张清晰图'
+    return null
+  } catch {
+    return '图片无法读取，请换一张'
   }
 }
 
@@ -248,15 +263,6 @@ function rawString(raw: unknown): string {
   return typeof raw === 'string' ? raw.trim() : ''
 }
 
-const CATEGORY_ALIASES: Array<[ClothCategory, string[]]> = [
-  ['OUTER', ['外套', '大衣', '风衣', '夹克', '棉服', '羽绒', '皮衣']],
-  ['SHOES', ['鞋', '靴', '凉鞋', '拖鞋']],
-  ['ACCESSORY', ['包', '帽', '围巾', '项链', '腰带', '手套', '墨镜', '眼镜', '袜', '配饰']],
-  ['DRESS', ['连衣裙']],
-  ['BOTTOM', ['裤', '裙', '短裤', '长裤', '牛仔']],
-  ['TOP', ['上衣', 't恤', 'tee', 'polo', '衬衫', '衬衣', '卫衣', '毛衣', '针织', '背心', '吊带', '开衫', '短袖', '长袖']],
-]
-
 const COLOR_ALIASES: Array<[string, string[]]> = [
   ['BLACK', ['黑']],
   ['GRAY', ['灰']],
@@ -292,7 +298,7 @@ function mapCategory(raw: unknown): ClothCategory {
   if ((CATEGORY_VALUES as readonly string[]).includes(upper)) return upper as ClothCategory
   const byLabel = CATEGORY_OPTIONS.find((o) => o.label === text)
   if (byLabel) return byLabel.value
-  for (const [value, keywords] of CATEGORY_ALIASES) {
+  for (const [value, keywords] of CATEGORY_RULES) {
     if (keywords.some((k) => text.toLowerCase().includes(k))) return value
   }
   console.warn('[vision] unmapped category', text)
@@ -435,14 +441,29 @@ function unionBbox(a: Bbox | null, b: Bbox | null): Bbox | null {
  * 同一次识别批次内合并重复件：category+color+style+name 完全一致的多件并为 1 件，
  * bbox 取并集，保留首件顺序与其余字段。仅作用于本次识别结果，已存衣橱数据不改动。
  */
+function bboxIoU(a: Bbox | null, b: Bbox | null): number {
+  if (!a || !b) return 0
+  const [ax, ay, aw, ah] = a
+  const [bx, by, bw, bh] = b
+  const x1 = Math.max(ax, bx)
+  const y1 = Math.max(ay, by)
+  const x2 = Math.min(ax + aw, bx + bw)
+  const y2 = Math.min(ay + ah, by + bh)
+  const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1)
+  if (inter <= 0) return 0
+  return inter / (aw * ah + bw * bh - inter)
+}
+
 function mergeDuplicates(items: VisionTagResult[]): VisionTagResult[] {
   const out: VisionTagResult[] = []
-  const indexByKey = new Map<string, number>()
+  const indexByKey = new Map<string, number[]>()
   for (const item of items) {
     const key = [item.category, item.color, item.style, normalizeNameKey(item.name)].join('|')
-    const prev = indexByKey.get(key)
+    const candidates = indexByKey.get(key) ?? []
+    const prev = candidates.find((index) => bboxIoU(out[index].bbox, item.bbox) >= 0.5)
     if (prev === undefined) {
-      indexByKey.set(key, out.length)
+      candidates.push(out.length)
+      indexByKey.set(key, candidates)
       out.push(item)
     } else {
       out[prev] = { ...out[prev], bbox: unionBbox(out[prev].bbox, item.bbox) }
@@ -503,6 +524,8 @@ export function visionFailureMessage(outcome: VisionRecognizeOutcome): string {
       return 'AI 返回无法解析，可重试或手动选择'
     case 'no-garment':
       return '未识别到衣物，请单件拍摄或手动选择要收录的单品'
+    case 'rate-limit':
+      return '识别请求排队中（限流），可重试'
     case 'decode':
       return '图片无法读取，请换一张'
     case 'unmapped':
@@ -595,7 +618,7 @@ export async function requestVisionRecognize(file: File): Promise<VisionRecogniz
   }, VISION_TIMEOUT_MS)
 
   try {
-    const response = await fetch(`${proxyBaseUrl()}/vision`, {
+    const requestInit: RequestInit = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-vision-trace': traceId },
       signal: controller.signal,
@@ -616,9 +639,26 @@ export async function requestVisionRecognize(file: File): Promise<VisionRecogniz
         // 识衣是枚举分类任务，关闭思考模式：避免 reasoning 链吃光额度、最终 content 为空被判 error
         thinking: { type: 'disabled' },
       }),
-    })
+    }
 
-    httpStatus = response.status
+    let response: Response | null = null
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      response = await fetch(`${proxyBaseUrl()}/vision`, requestInit)
+      httpStatus = response.status
+      if (response.status !== 429) break
+      if (attempt === 2) {
+        return finish({ status: 'error', reason: 'rate-limit', httpStatus: 429 })
+      }
+      const retryAfter = Number(response.headers.get('retry-after'))
+      const waitMs =
+        Number.isFinite(retryAfter) && retryAfter > 0
+          ? retryAfter * 1000
+          : 20000 * (attempt + 1)
+      console.info('[vision] rate-limit backoff', { traceId, attempt, waitMs })
+      await new Promise((resolve) => window.setTimeout(resolve, waitMs))
+    }
+
+    if (!response) return finish({ status: 'error', reason: 'http', httpStatus })
     if (!response.ok) return finish({ status: 'error', reason: 'http', httpStatus })
 
     let data: unknown

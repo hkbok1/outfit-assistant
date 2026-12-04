@@ -19,6 +19,7 @@ function toNumber(value: string): number | null {
 }
 
 export default function BodyProfileForm() {
+  const [gender, setGender] = useState<'MALE' | 'FEMALE' | 'UNSPECIFIED'>('UNSPECIFIED')
   const [heightCm, setHeightCm] = useState('')
   const [weightKg, setWeightKg] = useState('')
   const [shoulderCm, setShoulderCm] = useState('')
@@ -32,6 +33,7 @@ export default function BodyProfileForm() {
     getProfile()
       .then((profile) => {
         if (!profile) return
+        setGender(profile.gender ?? 'UNSPECIFIED')
         setHeightCm(profile.heightCm != null ? String(profile.heightCm) : '')
         setWeightKg(profile.weightKg != null ? String(profile.weightKg) : '')
         setShoulderCm(profile.shoulderCm != null ? String(profile.shoulderCm) : '')
@@ -50,12 +52,25 @@ export default function BodyProfileForm() {
     event.preventDefault()
     setSaved(false)
     setError('')
+    const height = toNumber(heightCm)
+    const weight = toNumber(weightKg)
+    const shoulder = toNumber(shoulderCm)
+    const chest = toNumber(chestCm)
+    const waist = toNumber(waistCm)
+    const inRange = (value: number | null, min: number, max: number) =>
+      value === null || (value >= min && value <= max)
+    if (!inRange(height, 80, 250)) return setError('身高请在 80–250cm 之间')
+    if (!inRange(weight, 20, 300)) return setError('体重请在 20–300kg 之间')
+    if (!inRange(shoulder, 25, 80)) return setError('肩宽请在 25–80cm 之间')
+    if (!inRange(chest, 40, 200)) return setError('胸围请在 40–200cm 之间')
+    if (!inRange(waist, 40, 200)) return setError('腰围请在 40–200cm 之间')
     const profile: BodyProfile = {
-      heightCm: toNumber(heightCm),
-      weightKg: toNumber(weightKg),
-      shoulderCm: toNumber(shoulderCm),
-      chestCm: toNumber(chestCm),
-      waistCm: toNumber(waistCm),
+      gender,
+      heightCm: height,
+      weightKg: weight,
+      shoulderCm: shoulder,
+      chestCm: chest,
+      waistCm: waist,
       sizes: Object.fromEntries(
         Object.entries(sizes).filter(([, v]) => v.trim() !== ''),
       ),
@@ -76,6 +91,19 @@ export default function BodyProfileForm() {
         <h2 className="text-sm font-semibold text-gray-800">身体档案</h2>
         <span className="text-xs text-gray-400">只填一次，用于合身判断</span>
       </div>
+
+      <label className="block space-y-1">
+        <span className="text-xs text-gray-400">性别（仅用于缺品搜索）</span>
+        <select
+          className={inputClass}
+          value={gender}
+          onChange={(e) => setGender(e.target.value as 'MALE' | 'FEMALE' | 'UNSPECIFIED')}
+        >
+          <option value="UNSPECIFIED">不限</option>
+          <option value="FEMALE">女</option>
+          <option value="MALE">男</option>
+        </select>
+      </label>
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block space-y-1">

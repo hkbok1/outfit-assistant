@@ -3,6 +3,7 @@
 import type { ClothCategory, Season } from '../types/models'
 import type { WeatherInfo } from './weather'
 import type { WardrobeRecord } from './wardrobe-store'
+import { resolveCardOutfit } from '../../scripts/outfit-selection.mjs'
 
 // ---------- 气温区间（六档，边界与 outfit-advisor 保持一致） ----------
 
@@ -259,8 +260,10 @@ const SCENE_RULE: Record<SceneKey, string> = {
 
 export interface FormulaPiece {
   slot: Slot
-  /** 品类公式文案，如「衬衫或薄毛衣」 */
+  /** 具体单品文案；与右图同源于 resolveCardOutfit */
   label: string
+  /** 单品资产名；缺口插画也取这一份 */
+  asset?: string
 }
 
 export interface FormulaOutfit {
@@ -279,72 +282,26 @@ export interface FormulaOutfit {
 }
 
 /** 各温度档的品类公式与一条穿衣规则；文案中性，不出现品牌、价格与商品图 */
-const FORMULA_BY_BAND: Record<TempBand, { pieces: FormulaPiece[]; rule: string }> = {
-  HOT: {
-    pieces: [
-      { slot: 'TOP', label: '透气短袖 T 恤或薄衬衫' },
-      { slot: 'BOTTOM', label: '短裤或薄长裤' },
-      { slot: 'SHOES', label: '透气凉鞋或轻便运动鞋' },
-    ],
-    rule: '浅色透气为主，避免叠穿闷热',
-  },
-  WARM: {
-    pieces: [
-      { slot: 'TOP', label: '短袖或薄长袖' },
-      { slot: 'BOTTOM', label: '长裤或半身裙' },
-      { slot: 'SHOES', label: '板鞋或休闲鞋' },
-    ],
-    rule: '全身不超过三色，同色系更利落',
-  },
-  MILD: {
-    pieces: [
-      { slot: 'TOP', label: '衬衫或薄毛衣' },
-      { slot: 'BOTTOM', label: '直筒裤' },
-      { slot: 'OUTER', label: '薄外套或风衣' },
-      { slot: 'SHOES', label: '休闲鞋' },
-    ],
-    rule: '上浅下深，整体压得住身形',
-  },
-  COOL: {
-    pieces: [
-      { slot: 'TOP', label: '毛衣或厚长袖' },
-      { slot: 'BOTTOM', label: '长裤' },
-      { slot: 'OUTER', label: '夹克或厚风衣' },
-      { slot: 'SHOES', label: '休闲鞋或短靴' },
-    ],
-    rule: '分层叠穿，内搭比外套浅一阶',
-  },
-  CHILLY: {
-    pieces: [
-      { slot: 'TOP', label: '保暖内衣加毛衣' },
-      { slot: 'BOTTOM', label: '厚长裤' },
-      { slot: 'OUTER', label: '棉服或大衣' },
-      { slot: 'SHOES', label: '短靴' },
-    ],
-    rule: '重点保暖，围巾帽子呼应外套颜色',
-  },
-  FREEZING: {
-    pieces: [
-      { slot: 'TOP', label: '保暖内衣加厚毛衣' },
-      { slot: 'BOTTOM', label: '加绒长裤' },
-      { slot: 'OUTER', label: '羽绒服或厚大衣' },
-      { slot: 'SHOES', label: '保暖短靴' },
-    ],
-    rule: '防寒为主，内紧外松留一层空气',
-  },
+const FORMULA_RULES: Record<TempBand, string> = {
+  HOT: '浅色透气为主，避免叠穿闷热',
+  WARM: '全身不超过三色，同色系更利落',
+  MILD: '上浅下深，整体压得住身形',
+  COOL: '分层叠穿，内搭比外套浅一阶',
+  CHILLY: '重点保暖，围巾帽子呼应外套颜色',
+  FREEZING: '防寒为主，内紧外松留一层空气',
 }
 
 /** 空衣橱冷启动：按天气温度档生成一套可照抄的品类公式，纯本地规则；可叠加场景约束 */
 export function buildFormulaOutfit(weather: WeatherInfo, sceneKey?: SceneKey): FormulaOutfit {
   const band = bandOf(weather.temperature)
-  const formula = FORMULA_BY_BAND[band]
+  const card = resolveCardOutfit(band, sceneKey)
   const scene = SCENES.find((s) => s.key === sceneKey)
   return {
     band,
     bandLabel: bandInfo(band).label,
     weatherLine: `${weather.city} · ${weather.temperature}℃ ${weather.conditionLabel}`,
-    pieces: formula.pieces,
-    rule: scene ? SCENE_RULE[scene.key] : formula.rule,
+    pieces: card.pieces,
+    rule: scene ? SCENE_RULE[scene.key] : FORMULA_RULES[band],
     sceneKey: scene?.key,
     sceneLabel: scene?.label,
     tagline: scene?.tagline,
@@ -414,17 +371,6 @@ export function generateOutfits({ weather, clothes }: RecommendInput, seed = 0):
       missing,
     }
   })
-}
-
-/** 按 id 查 mock 商品（商品详情占位页用）；未命中返回 null */
-export function findMockProduct(id: string): MockProduct | null {
-  for (const [category, list] of Object.entries(MOCK_POOL)) {
-    for (let index = 0; index < list.length; index += 1) {
-      const product = makeMockProduct(category as ClothCategory, index, list[index])
-      if (product.id === id) return product
-    }
-  }
-  return null
 }
 
 /** 价格（分）→ 展示文案，如 ¥79.00 */

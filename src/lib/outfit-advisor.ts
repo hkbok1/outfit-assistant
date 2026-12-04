@@ -1,6 +1,7 @@
 // 穿搭推荐规则：温度分档 + 天气状况修正 + 身体档案尺码提示
 import type { BodyProfile } from '../types/models'
 import type { WeatherInfo } from './weather'
+import { bandOf, type TempBand } from './recommend'
 
 export interface OutfitAdvice {
   /** 一句话总结，如「偏凉多云，长袖加薄外套」 */
@@ -12,17 +13,6 @@ export interface OutfitAdvice {
   /** 尺码提示（有档案读常穿尺码，无档案给通用提示） */
   sizeHint: string
   season: string
-}
-
-type TempBand = 'HOT' | 'WARM' | 'MILD' | 'COOL' | 'CHILLY' | 'FREEZING'
-
-function bandOf(temperature: number): TempBand {
-  if (temperature >= 28) return 'HOT'
-  if (temperature >= 22) return 'WARM'
-  if (temperature >= 15) return 'MILD'
-  if (temperature >= 8) return 'COOL'
-  if (temperature >= 0) return 'CHILLY'
-  return 'FREEZING'
 }
 
 const BAND_ADVICE: Record<TempBand, { top: string; bottom: string; outer: string; summary: string }> = {

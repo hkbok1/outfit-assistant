@@ -134,4 +134,19 @@ if (warmDefault.get('ACCESSORY')?.label !== '无') {
   pass('公式态 23℃ WARM：浅蓝衬衫/卡其直筒裤/白运动鞋/配饰无，与 WARM.png 一致')
 }
 
+// B1 缺口必须与左栏同源：缺口文案/插画都取 formula.pieces 的 label/asset，禁止再走 illustrationFor
+const mixedSrc = await readFile(
+  new URL('../src/components/outfit/MixedOutfitCard.tsx', import.meta.url),
+  'utf8',
+)
+if (!mixedSrc.includes('const pieceFor')) fail('B1 卡未从 formula.pieces 取缺口件')
+if (!mixedSrc.includes('asset={piece?.asset}')) fail('B1 缺口插画未使用同一 asset')
+if (mixedSrc.includes('IllustrationThumb band=')) fail('B1 缺口插画仍走旧 band/slot MAP')
+if (mixedSrc.includes('illustrationFor')) fail('B1 仍引用 illustrationFor 旧单件源')
+if (!failures.length) pass('B1 缺口同源：label/asset 均来自 buildFormulaOutfit → resolveCardOutfit')
+
+if (!failures.length) {
+  pass(`图文逐槽位对账 ${checked + defaultChecked}/30（24 场景 + 6 公式，含鞋履/配饰，无“或”）`)
+}
+
 process.exit(failures.length ? 1 : 0)

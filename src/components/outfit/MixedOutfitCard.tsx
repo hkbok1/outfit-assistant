@@ -20,16 +20,19 @@ interface MixedOutfitCardProps {
   weather: WeatherInfo
   clothes: WardrobeRecord[]
   sceneKey?: SceneKey | null
+  gender?: 'MALE' | 'FEMALE' | 'UNSPECIFIED'
 }
 
 /** B1 半衣橱：已有件实拍裁剪占槽，缺口槽预生成插画占位 +「缺」角标；mock 只挂缺口补充位 */
-export default function MixedOutfitCard({ weather, clothes, sceneKey }: MixedOutfitCardProps) {
+export default function MixedOutfitCard({ weather, clothes, sceneKey, gender }: MixedOutfitCardProps) {
   const band = bandOf(weather.temperature)
   const slots = useMemo(() => fitSlots(weather, clothes), [weather, clothes])
   const formula = useMemo(() => buildFormulaOutfit(weather, sceneKey ?? undefined), [weather, sceneKey])
   const themeKey = SCENES.find((s) => s.key === sceneKey)?.theme ?? 'CASUAL'
+  const pieceFor = (slot: (typeof slots)[number]['slot']) =>
+    formula.pieces.find((p) => p.slot === slot)
   const labelFor = (slot: (typeof slots)[number]['slot']) =>
-    formula.pieces.find((p) => p.slot === slot)?.label ?? SLOT_LABEL[slot]
+    pieceFor(slot)?.label ?? SLOT_LABEL[slot]
 
   return (
     <section className="space-y-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -59,7 +62,20 @@ export default function MixedOutfitCard({ weather, clothes, sceneKey }: MixedOut
             )
           }
 
-          const product = mockForSlot(slot.slot, band, themeKey)
+          const label = labelFor(slot.slot)
+          if (label === '无') {
+            return (
+              <div key={slot.slot} className="flex flex-col gap-1.5 rounded-xl border border-gray-100 bg-gray-50 p-2">
+                <div className="flex h-28 w-full items-center justify-center rounded-lg bg-white text-xs text-gray-400">
+                  配饰无
+                </div>
+                <p className="text-xs text-gray-400">{SLOT_LABEL[slot.slot]}</p>
+                <p className="text-sm text-gray-700">无</p>
+              </div>
+            )
+          }
+          const product = { ...mockForSlot(slot.slot, band, themeKey), title: label }
+          const piece = pieceFor(slot.slot)
           return (
             <div
               key={slot.slot}
@@ -69,14 +85,14 @@ export default function MixedOutfitCard({ weather, clothes, sceneKey }: MixedOut
                 缺
               </span>
               <div className="h-28 w-full overflow-hidden rounded-lg bg-white">
-                <IllustrationThumb band={band} slot={slot.slot} alt={labelFor(slot.slot)} />
+                <IllustrationThumb asset={piece?.asset} alt={label} />
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-gray-400">{SLOT_LABEL[slot.slot]}</p>
-                <p className="truncate text-sm text-gray-700">{labelFor(slot.slot)}</p>
+                <p className="truncate text-sm text-gray-700">{label}</p>
               </div>
               <p className="text-xs text-gray-500">补一件，这套就齐了</p>
-              <MissingProductLink product={product} theme={themeKey} />
+              <MissingProductLink product={product} theme={themeKey} gender={gender} />
             </div>
           )
         })}

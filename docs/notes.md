@@ -973,3 +973,16 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **日志/分级**：前端 [vision] 带 traceId、reason、latencyMs、httpStatus、rawCount、normalizedCount、shotType、confidenceMin/Avg、bboxMissing；FC 代理 vision-upstream 带 trace/status/ms/bytes。失败分 timeout/network/http/parse/no-garment/decode；文案分“可重试”与“多件/未识别→单件拍摄或手动选择”。
 - **证据**：docs/evidence/vision-10752-10746.json（两次 response/usage/confidence，不含原图）；原图未入库。
 - **验证**：lint 0 errors/5 既有 warnings；build 通过；proxy node --check 通过；提交/CI 见交付报告。
+
+
+### 55. 35 条审计清单修复回执（2026-12-04）
+
+- **追认 1｜今日照穿卡左文右图同屏改版：已完成**。左栏文字与右栏 35% 缩略图使用同一个 resolveCardOutfit 选品；lightbox 保留；容器内容宽 287px（约 320px 外宽，p-4 32px）才降级为上下。截图与 verify 断言见 docs/evidence/today-card-*.png、scripts/verify-today-card.mjs。
+- **追认 2｜“60 对”口径**：verify-today-card 是 24 场景 + 6 公式的逐槽位文字/资产对账（含鞋履/配饰）；verify-batch4 的 60 对是每档 5 张图两两 SHA-256 互异，仅资产数量/差异，不是图文对账。已新增 30/30 图文逐槽位 PASS、B1 缺口同源断言；两套口径不混用。
+- **追认 3｜识别失败文案分级**：P0-02 已捆绑 429 Retry-After/退避、批量 6.5s 节流、逐行“重试识别”、rate-limit“排队中（可重试）”与 no-garment/低质图引导；失败不静默落默认。
+- **P0-01 + P2-18 + P1-05**：FORMULA_BY_BAND 泛化片源删除，buildFormulaOutfit 统一走 resolveCardOutfit/FORMULA_PIECES；B1 缺口 label/asset 同源，缺资产显示“暂无插画”不灰块；场景图失败不再静默换默认档，卡片显示“插画加载失败”，大图/分享直接失败（分享不落色块）。MILD 无 OUTER 不再出现“薄外套或风衣 + knit-cardigan”。
+- **P0-02**：30 张批量实测 30/30 HTTP 200、0 条 bad（category/color/name 均非 OTHER）、0 条 count 0；间隔 6500ms 保证任意 60s <=10 次；429 走 Retry-After/20s/40s 退避，逐行重试；CI 加 verify-vision-batch 断言。
+- **P1**：FULL 场景 chip 置灰+“衣橱完整时按实际搭配”；AI 造型师 prompt 接场景；分享图 5 行面板增高到 900；删除二次确认；衣橱读取/删除错误+重试；拆分失败计数、档案失败不卡；AI 失败标题清洗文件编号、批量逐行重试；处理异常不卡 processing；定位补刷成功回写 ready；缺口灰块改文字；空态文案改“单件/批量上传”；缺品外链性别可选（档案 gender）；已入库衣物可编辑四标签；短边<200px 低质图前置。
+- **P2**：FORMULA 单一源；SLOT_LABEL 单一；CATEGORY_RULES 共用；bandOf 单一；和风 Key 改 FC /weather 代理（前端不再含 Key）；CI 加 lint + 批量断言；DB blocked/versionchange；移除不可达 Product/Discover；季节 ALL 命中；Stylist 失败不计数、剩余次数展示、limit 文案修正、[stylist] trace；mergeDuplicates 改 bbox IoU；分享已保存复位；PWA 预缓存 30 张整套图、取色失败提示；身体档案范围校验；多件关闭二次确认；P2-29 双表单仍保留各自 UI 状态机，但共享失败文案/标题/质量/重试策略。
+- **证据**：docs/evidence/vision-batch30.json（30/30，status 200，bad 0）；30 次耗时 1.0–1.5s；原图未入库。
+- **门禁**：lint 0 errors/6 既有 set-state warnings；tsc/build PASS；verify-today-card 30/30 + B1；verify-vision-batch PASS；proxy node --check PASS；CI 见提交回执。

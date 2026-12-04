@@ -2,6 +2,7 @@
 // 含 8 秒超时、每源重试 1 次、源间自动切换、localStorage 缓存兜底（见 docs/notes.md 第 17、19 节）
 // 城市搜索：先匹配内置中国城市离线库，未命中再走 Open-Meteo 在线兜底（见第 18 节）
 import citiesCn from './cities-cn.json'
+import { proxyBaseUrl } from './proxy-config'
 
 export type WeatherCondition =
   | 'CLEAR'
@@ -52,15 +53,12 @@ export interface WeatherResult {
 export const DEFAULT_COORD = { latitude: 24.93, longitude: 118.61, city: '泉州' }
 
 /**
- * 和风天气（国内可直连的主源）。
- * 凭据来源：和风控制台个人项目的 API KEY；专属 API Host 在控制台「设置」里查看（新体系每个账号随机分配，
- * 公共 api/devapi/geoapi 域名对新 key 已停用，返回 Invalid Host）。
- * 风险：KEY 随前端包直出，属低敏感暴露——免费额度内可接受；若后续额度收紧或要保护 key，
- * 应改为自有后端 / 无服务器代理转发，前端只调自家代理、不直连和风（见 docs/notes.md 第 20 节）。
+ * 和风天气（国内主源）走自家 FC 代理；Key/Host 只在 functions/aliyun-fc 环境变量，
+ * 前端 bundle 不再包含和风 Key。代理未配置时该源失败，自动回落 Open-Meteo / wttr。
  */
-const QWEATHER_KEY = 'a37c6364e35547c69be5ed060c4cc846'
-/** 专属 API Host（不带 https://） */
-const QWEATHER_HOST = 'nw4ewwcnq8.re.qweatherapi.com'
+function weatherProxyUrl(type: 'now' | '3d', location: string): string {
+  return `${proxyBaseUrl()}/weather?type=${type}&location=${encodeURIComponent(location)}`
+}
 
 /** 预报接口超时：8 秒 */
 const FORECAST_TIMEOUT_MS = 8000
@@ -237,7 +235,7 @@ async function fetchQWeather(
 ): Promise<WeatherInfo> {
   // 和风 location 参数为「经度,纬度」
   const loc = `${longitude},${latitude}`
-  const nowUrl = `https://${QWEATHER_HOST}/v7/weather/now?location=${loc}&key=${QWEATHER_KEY}`
+  const nowUrl = weatherProxyUrl('now', loc)
   const nowData = (await fetchJsonWithRetry(
     nowUrl,
     FORECAST_TIMEOUT_MS,
@@ -275,7 +273,7 @@ async function fetchQWeather(
   }
 
   // 实时不可用：退 3 天预报首日，用高低温均值近似当前气温、白天天气状况近似当前状况
-  const dailyUrl = `https://${QWEATHER_HOST}/v7/weather/3d?location=${loc}&key=${QWEATHER_KEY}`
+  const dailyUrl = weatherProxyUrl('3d', loc)
   const dailyData = (await fetchJsonWithRetry(
     dailyUrl,
     FORECAST_TIMEOUT_MS,

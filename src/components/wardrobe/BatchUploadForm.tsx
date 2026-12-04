@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Images, X } from 'lucide-react'
-import { ruleRecognize } from '../../lib/tagging'
+import { fallbackTitle, ruleRecognize } from '../../lib/tagging'
 import {
   requestVisionRecognize,
   hasVisionApiKey,
   decodeImageFile,
+  imageQualityIssue,
   cropBlob,
   visionFailureMessage,
   visionMultiMessage,
@@ -16,8 +17,8 @@ import { judgeFit } from '../../lib/fit'
 import { getProfile } from '../../lib/profile-store'
 import { saveClothes, listClothes, findExistingSame } from '../../lib/wardrobe-store'
 
-/** AI 识别串行间隔：每张之间至少 500ms，避免并发请求 */
-const BATCH_INTERVAL_MS = 500
+/** AI 识别串行间隔：代理限 10 次/分钟，6.5s 一张留出窗口余量；429 仍有退避重试 */
+const BATCH_INTERVAL_MS = 6500
 
 interface BatchUploadFormProps {
   onSaved: () => void
@@ -35,6 +36,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
   const [photoCount, setPhotoCount] = useState(0)
   const [summary, setSummary] = useState<{ success: number; fail: number; dup: number } | null>(null)
   const [batchNotice, setBatchNotice] = useState('')
+  const [retryingId, setRetryingId] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const previewUrls = useRef<string[]>([])
 
@@ -57,26 +59,46 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
 
     const collected: EditableGarmentRow[] = []
 
-    for (let i = 0; i < picked.length; i++) {
-      const file = picked[i]
-      const readable = await decodeImageFile(file)
+    try {
+      for (let i = 0; i < picked.length; i++) {
+        const file = picked[i]
+        const readable = await decodeImageFile(file)
 
-      if (!readable) {
-        collected.push({
-          id: crypto.randomUUID(),
-          file: null,
-          preview: null,
-          name: '',
-          category: 'OTHER',
-          color: 'OTHER',
-          style: 'OTHER',
-          season: 'ALL',
-          broken: true,
-        })
-      } else {
+        if (!readable) {
+          collected.push({
+            id: crypto.randomUUID(),
+            file: null,
+            preview: null,
+            name: '',
+            category: 'OTHER',
+            color: 'OTHER',
+            style: 'OTHER',
+            season: 'ALL',
+            broken: true,
+          })
+        } else {
         const preview = URL.createObjectURL(file)
         previewUrls.current.push(preview)
         const rule = ruleRecognize(file)
+        const quality = await imageQualityIssue(file)
+        if (quality) {
+          collected.push({
+            id: crypto.randomUUID(),
+            file,
+            preview,
+            name: fallbackTitle(rule.name),
+            category: rule.category,
+            color: rule.color,
+            style: rule.style,
+            season: rule.season,
+            broken: false,
+            aiError: true,
+            aiErrorReason: quality,
+          })
+          setDone(i + 1)
+          await sleep(BATCH_INTERVAL_MS)
+          continue
+        }
 
         let garments: VisionTagResult[] = []
         let aiError = false
@@ -104,7 +126,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             id: crypto.randomUUID(),
             file,
             preview,
-            name: rule.name,
+            name: fallbackTitle(rule.name),
             category: rule.category,
             color: rule.color,
             style: rule.style,
@@ -123,7 +145,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
               id: crypto.randomUUID(),
               file: cropped,
               preview: croppedUrl,
-              name: g.name || rule.name,
+              name: g.name || fallbackTitle(rule.name),
               category: g.category,
               color: g.color,
               style: g.style,
@@ -134,17 +156,22 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
         }
       }
 
-      setDone(i + 1)
-      await sleep(BATCH_INTERVAL_MS)
-    }
+        setDone(i + 1)
+        await sleep(BATCH_INTERVAL_MS)
+      }
 
-    const existing = await listClothes()
-    const rowsWithDup = collected.map((row) => ({
-      ...row,
-      duplicate: !row.broken && findExistingSame(row, existing) !== null,
-    }))
-    setRows(rowsWithDup)
-    setPhase('review')
+      const existing = await listClothes()
+      const rowsWithDup = collected.map((row) => ({
+        ...row,
+        duplicate: !row.broken && findExistingSame(row, existing) !== null,
+      }))
+      setRows(rowsWithDup)
+      setPhase('review')
+    } catch {
+      setRows(collected)
+      setPhase(collected.length > 0 ? 'review' : 'pick')
+      setBatchNotice('批量处理未完成，请重试')
+    }
   }
 
   function updateRow(id: string, field: 'name' | 'category' | 'color' | 'style' | 'season', value: string) {
@@ -155,9 +182,72 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
     setRows((prev) => prev.filter((row) => row.id !== id))
   }
 
+  /** 逐行重试：失败行保留原图，成功后回填/裁剪；多件时提示并保留第一件 */
+  async function retryRow(id: string) {
+    const row = rows.find((r) => r.id === id)
+    if (!row?.file || retryingId) return
+    setRetryingId(id)
+    try {
+      const retryFile =
+        row.file instanceof File
+          ? row.file
+          : new File([row.file], 'retry.jpg', { type: row.file.type || 'image/jpeg' })
+      const outcome = await requestVisionRecognize(retryFile)
+      const garments = outcome.result ?? []
+      if (outcome.status === 'error' || garments.length === 0) {
+        setRows((prev) =>
+          prev.map((r) =>
+            r.id === id
+              ? {
+                  ...r,
+                  aiError: true,
+                  aiErrorReason:
+                    outcome.status === 'error'
+                      ? visionFailureMessage(outcome)
+                      : '未识别到衣物，请单件拍摄或手动选择',
+                }
+              : r,
+          ),
+        )
+        return
+      }
+      const first = garments[0]
+      const cropped = await cropBlob(retryFile, first.bbox)
+      const url = URL.createObjectURL(cropped)
+      previewUrls.current.push(url)
+      setRows((prev) =>
+        prev.map((r) =>
+          r.id === id
+            ? {
+                ...r,
+                file: cropped,
+                preview: url,
+                name: first.name || r.name,
+                category: first.category,
+                color: first.color,
+                style: first.style,
+                season: first.season,
+                aiError: false,
+                aiErrorReason: '',
+              }
+            : r,
+        ),
+      )
+      if (garments.length > 1) {
+        setBatchNotice(visionMultiMessage(outcome.shotType ?? 'multi', garments.length))
+      }
+    } catch {
+      setRows((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, aiError: true, aiErrorReason: '重试失败，请稍后再试' } : r)),
+      )
+    } finally {
+      setRetryingId(null)
+    }
+  }
+
   async function handleSaveAll() {
     setSaving(true)
-    const profile = await getProfile()
+    const profile = await getProfile().catch(() => null)
     let success = 0
     let fail = 0
     let dup = 0
@@ -241,7 +331,13 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
               {batchNotice}
             </p>
           )}
-          <GarmentConfirmList rows={rows} onUpdate={updateRow} onRemove={removeRow} />
+          <GarmentConfirmList
+            rows={rows}
+            onUpdate={updateRow}
+            onRemove={removeRow}
+            onRetry={retryRow}
+            retryingId={retryingId}
+          />
 
           {summary && (
             <p className="text-sm text-gray-700">

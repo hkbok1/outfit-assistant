@@ -30,12 +30,12 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
 
   return (
     <section className="space-y-3">
-      <SceneSelector value={scene} onChange={setScene} />
+      <SceneSelector value={state === 'FULL' ? null : scene} onChange={setScene} disabled={state === 'FULL'} />
 
       {state === 'EMPTY' && <FormulaOutfitCard weather={weather} sceneKey={scene} />}
 
       {state === 'PARTIAL' && kind === 'B1' && (
-        <MixedOutfitCard weather={weather} clothes={clothes} sceneKey={scene} />
+        <MixedOutfitCard weather={weather} clothes={clothes} sceneKey={scene} gender={profile?.gender} />
       )}
 
       {state === 'PARTIAL' && kind === 'B2' && (
@@ -44,7 +44,7 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
 
       {state === 'FULL' && <FlatOutfitCard weather={weather} clothes={clothes} />}
 
-      <StylistCard weather={weather} clothes={clothes} profile={profile} />
+      <StylistCard weather={weather} clothes={clothes} profile={profile} sceneKey={state === 'FULL' ? null : scene} />
     </section>
   )
 }

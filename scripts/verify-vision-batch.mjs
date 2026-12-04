@@ -1,0 +1,38 @@
+#!/usr/bin/env node
+/**
+ * 批量识别门禁（源码 + 节流窗口断言）：
+ * - 30 张在 6.5s 间隔下任意 60s 窗口不超过 10 次；
+ * - 429 必须走 retry-after/退避，最终失败有 rate-limit 文案；
+ * - 批量必须有逐行重试入口，不能静默落默认值。
+ */
+import { readFile } from 'node:fs/promises'
+
+const root = new URL('../', import.meta.url)
+const [batch, vision, confirm] = await Promise.all([
+  readFile(new URL('src/components/wardrobe/BatchUploadForm.tsx', root), 'utf8'),
+  readFile(new URL('src/lib/vision.ts', root), 'utf8'),
+  readFile(new URL('src/components/wardrobe/GarmentConfirmList.tsx', root), 'utf8'),
+])
+
+const failures = []
+const check = (ok, message) => {
+  if (!ok) failures.push(message)
+}
+const batchInterval = Number(batch.match(/BATCH_INTERVAL_MS = (\d+)/)?.[1] ?? 0)
+check(batchInterval >= 6000, `批量间隔必须 >= 6000ms，实际 ${batchInterval}`)
+check(batchInterval * 10 > 60000, '间隔配置无法保证任意 60s 窗口 <=10 次')
+check(/attempt < 3/.test(vision), 'vision 缺少 429 最多 3 次尝试')
+check(/retry-after/i.test(vision), 'vision 缺少 Retry-After 退避')
+check(/rate-limit/.test(vision), 'vision 缺少 rate-limit 失败原因')
+check(/识别请求排队中（限流）/.test(vision), '缺少“限流排队中（可重试）”文案')
+check(/onRetry/.test(confirm) && /重试识别/.test(confirm), '批量行缺少逐行重试按钮')
+check(/onRetry=\{retryRow\}/.test(batch), '批量未接入 retryRow')
+check(/imageQualityIssue/.test(batch), '批量未做低质图前置')
+check(/fallbackTitle/.test(batch), '批量失败标题未清洗文件编号')
+
+if (failures.length) {
+  for (const failure of failures) console.error(`[FAIL] ${failure}`)
+  process.exit(1)
+}
+console.log(`[PASS] 批量节流窗口：30 张 × ${batchInterval}ms，任意 60s <=10 次`)
+console.log('[PASS] 429 退避/rate-limit 文案/逐行重试/低质图前置均已接入')

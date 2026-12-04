@@ -104,7 +104,7 @@ export interface RecognizeResult {
 
 // ---------- 简单规则匹配（当前生效） ----------
 
-const CATEGORY_RULES: Array<[ClothCategory, string[]]> = [
+export const CATEGORY_RULES: Array<[ClothCategory, string[]]> = [
   ['OUTER', ['外套', '大衣', '风衣', '夹克', '棉服', '羽绒', '皮衣']],
   ['SHOES', ['鞋', '靴', '拖鞋', '凉鞋', '帆布鞋']],
   ['ACCESSORY', ['包', '帽', '围巾', '丝巾', '项链', '腰带', '手套', '墨镜', '眼镜', '袜']],
@@ -158,6 +158,15 @@ function matchRule<T extends string>(rules: Array<[T, string[]]>, text: string, 
 function baseName(file: File): string {
   const decoded = decodeURIComponent(file.name)
   return decoded.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || '未命名衣物'
+}
+
+/** 文件名兜底标题：纯数字/相机/截图编号不直接当衣物名，避免 10746 这类编号上屏 */
+export function fallbackTitle(name: string): string {
+  const trimmed = name.trim()
+  if (!trimmed) return ''
+  if (/^\d+$/.test(trimmed)) return ''
+  if (/^(img|image|dsc|pxl|screenshot|微信图片|截屏)[-_\s]?\d+/i.test(trimmed)) return ''
+  return trimmed
 }
 
 /** 本地规则匹配：依据文件名关键词推断品类 / 颜色 / 风格 / 季节 */

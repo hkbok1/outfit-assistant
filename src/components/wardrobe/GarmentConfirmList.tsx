@@ -34,13 +34,21 @@ interface GarmentConfirmListProps {
   rows: EditableGarmentRow[]
   onUpdate: (id: string, field: EditableField, value: string) => void
   onRemove: (id: string) => void
+  onRetry?: (id: string) => void
+  retryingId?: string | null
 }
 
 const inputClass =
   'w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 outline-none focus:border-indigo-400'
 
 /** 拆分 / 批量共用的确认列表：缩略图 + 名称 + 四标签下拉 + 移除 */
-export default function GarmentConfirmList({ rows, onUpdate, onRemove }: GarmentConfirmListProps) {
+export default function GarmentConfirmList({
+  rows,
+  onUpdate,
+  onRemove,
+  onRetry,
+  retryingId,
+}: GarmentConfirmListProps) {
   return (
     <div className="space-y-3">
       {rows.map((row) => (
@@ -68,9 +76,21 @@ export default function GarmentConfirmList({ rows, onUpdate, onRemove }: Garment
                 />
               )}
               {!row.broken && row.aiError && (
-                <p className="text-xs text-orange-500">
-                  {row.aiErrorReason ?? 'AI 识别失败，标签为默认值，可手动选择'}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs text-orange-500">
+                    {row.aiErrorReason ?? 'AI 识别失败，标签为默认值，可手动选择'}
+                  </p>
+                  {onRetry && (
+                    <button
+                      type="button"
+                      onClick={() => onRetry(row.id)}
+                      disabled={retryingId === row.id}
+                      className="rounded-full border border-orange-200 px-2 py-0.5 text-[11px] text-orange-600 hover:bg-orange-50 disabled:opacity-50"
+                    >
+                      {retryingId === row.id ? '重试中…' : '重试识别'}
+                    </button>
+                  )}
+                </div>
               )}
               {!row.broken && row.duplicate && (
                 <p className="text-xs text-amber-600">衣橱已有同款，仍可保存</p>

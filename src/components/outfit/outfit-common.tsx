@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ShoppingBag } from 'lucide-react'
-import { formatPrice, type MockProduct, type Slot } from '../../lib/recommend'
-import { jdLink, taobaoLink } from '../../lib/shop-links'
-import { illustrationFor } from '../../lib/illustrations'
-import type { TempBand } from '../../lib/recommend'
+import { formatPrice, type MockProduct } from '../../lib/recommend'
+import { jdLink, taobaoLink, type ShopGender } from '../../lib/shop-links'
+import { ILLUS_BASE } from '../../lib/illustrations'
 
 /** 实拍件裁剪缩略图：Blob → ObjectURL，卸载回收 */
 export function WardrobeImage({ blob, alt }: { blob: Blob; alt: string }) {
@@ -29,16 +28,19 @@ export function MockThumb({ product }: { product: MockProduct }) {
   )
 }
 
-/** 缺口槽位预生成插画占位；缺资产或加载失败回退中性灰块 */
-export function IllustrationThumb({ band, slot, alt }: { band: TempBand; slot: Slot; alt: string }) {
-  const src = illustrationFor(band, slot)
+/** 缺口槽位只渲染同一选品源的 asset；无资产/加载失败给文字，不再用无解释灰块 */
+export function IllustrationThumb({ asset, alt }: { asset?: string; alt: string }) {
   const [failed, setFailed] = useState(false)
-  if (!src || failed) {
-    return <div className="flex h-full w-full items-center justify-center bg-gray-100" />
+  if (!asset || failed) {
+    return (
+      <div className="flex h-full w-full items-center justify-center px-2 text-center text-[11px] text-gray-400">
+        暂无插画
+      </div>
+    )
   }
   return (
     <img
-      src={src}
+      src={`${ILLUS_BASE}/${asset}.png`}
       alt={alt}
       loading="lazy"
       onError={() => setFailed(true)}
@@ -48,7 +50,15 @@ export function IllustrationThumb({ band, slot, alt }: { band: TempBand; slot: S
 }
 
 /** 缺口段 mock 外链：只挂在缺口槽，不做主导推荐 */
-export function MissingProductLink({ product, theme }: { product: MockProduct; theme: string }) {
+export function MissingProductLink({
+  product,
+  theme,
+  gender = 'UNSPECIFIED',
+}: {
+  product: MockProduct
+  theme: string
+  gender?: ShopGender
+}) {
   return (
     <div className="flex flex-col gap-1.5 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 p-2">
       <div className="flex items-center gap-2">
@@ -62,7 +72,7 @@ export function MissingProductLink({ product, theme }: { product: MockProduct; t
       </div>
       <div className="flex gap-1.5">
         <a
-          href={taobaoLink(product, theme)}
+          href={taobaoLink(product, theme, gender)}
           target="_blank"
           rel="noopener noreferrer"
           className="flex-1 rounded-lg bg-orange-50 px-2 py-1 text-center text-xs text-orange-600 hover:bg-orange-100"
@@ -70,7 +80,7 @@ export function MissingProductLink({ product, theme }: { product: MockProduct; t
           淘宝
         </a>
         <a
-          href={jdLink(product, theme)}
+          href={jdLink(product, theme, gender)}
           target="_blank"
           rel="noopener noreferrer"
           className="flex-1 rounded-lg bg-red-50 px-2 py-1 text-center text-xs text-red-600 hover:bg-red-100"

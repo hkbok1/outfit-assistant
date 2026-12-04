@@ -1,24 +1,26 @@
 import { useState } from 'react'
 import { RefreshCw, Sparkles } from 'lucide-react'
-import { hasStylistApiKey, requestStylistAdvice, type StylistStatus } from '../../lib/stylist'
+import { hasStylistApiKey, remainingCalls, requestStylistAdvice, type StylistStatus } from '../../lib/stylist'
 import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
+import type { SceneKey } from '../../lib/recommend'
 import type { BodyProfile } from '../../types/models'
 
 interface StylistCardProps {
   weather: WeatherInfo
   clothes: WardrobeRecord[]
   profile: BodyProfile | null
+  sceneKey?: SceneKey | null
 }
 
-export default function StylistCard({ weather, clothes, profile }: StylistCardProps) {
+export default function StylistCard({ weather, clothes, profile, sceneKey }: StylistCardProps) {
   const keyConfigured = hasStylistApiKey()
   const [status, setStatus] = useState<StylistStatus | 'idle' | 'loading'>(keyConfigured ? 'idle' : 'no-key')
   const [text, setText] = useState('')
 
   const run = async () => {
     setStatus('loading')
-    const result = await requestStylistAdvice({ weather, clothes, profile })
+    const result = await requestStylistAdvice({ weather, clothes, profile, sceneKey })
     if (result.status === 'ok' && result.text) {
       setText(result.text)
       setStatus('ok')
@@ -36,6 +38,9 @@ export default function StylistCard({ weather, clothes, profile }: StylistCardPr
           <Sparkles size={16} className="text-violet-500" />
           <h2 className="text-sm font-semibold text-gray-800">AI 造型师点评</h2>
         </div>
+        {status === 'ok' && (
+          <span className="text-xs text-gray-400">剩余 {remainingCalls()} 次</span>
+        )}
         {status === 'ok' && (
           <button
             onClick={() => void run()}
@@ -81,7 +86,7 @@ export default function StylistCard({ weather, clothes, profile }: StylistCardPr
       )}
 
       {status === 'limit' && (
-        <p className="text-sm text-gray-400">点评次数已用完，稍后再试。</p>
+        <p className="text-sm text-gray-400">本次会话点评次数已用完，刷新页面后可继续。</p>
       )}
     </section>
   )

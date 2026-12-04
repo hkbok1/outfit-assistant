@@ -3,7 +3,6 @@ import BottomNav from './components/BottomNav'
 import HomePage from './pages/HomePage'
 import WardrobePage from './pages/WardrobePage'
 import ProfilePage from './pages/ProfilePage'
-import ProductPage from './pages/ProductPage'
 
 export default function App() {
   return (
@@ -15,7 +14,6 @@ export default function App() {
           {/* 发现为占位功能：入口已隐藏；直访 /discover 重定向首页，页面组件保留在 src/pages/DiscoverPage.tsx */}
           <Route path="discover" element={<Navigate to="/" replace />} />
           <Route path="profile" element={<ProfilePage />} />
-          <Route path="product/:productId" element={<ProductPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

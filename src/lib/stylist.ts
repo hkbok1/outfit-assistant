@@ -4,7 +4,7 @@
 import type { BodyProfile } from '../types/models'
 import type { WeatherInfo } from './weather'
 import type { WardrobeRecord } from './wardrobe-store'
-import { bandInfo, bandOf } from './recommend'
+import { SCENES, bandInfo, bandOf, type SceneKey } from './recommend'
 import { categoryLabel, colorLabel, seasonLabel, styleLabel } from './tagging'
 import { proxyBaseUrl, hasProxy } from './proxy-config'
 
@@ -38,6 +38,7 @@ export interface StylistInput {
   weather: WeatherInfo
   clothes: WardrobeRecord[]
   profile: BodyProfile | null
+  sceneKey?: SceneKey | null
 }
 
 export type StylistStatus = 'ok' | 'error' | 'no-key' | 'limit'
@@ -90,8 +91,9 @@ function describeProfile(profile: BodyProfile | null): string {
 }
 
 /** 组装发给大模型的用户消息 */
-export function buildStylistPrompt({ weather, clothes, profile }: StylistInput): string {
+export function buildStylistPrompt({ weather, clothes, profile, sceneKey }: StylistInput): string {
   const band = bandInfo(bandOf(weather.temperature))
+  const scene = SCENES.find((s) => s.key === sceneKey)
   const weatherLine = [
     `${weather.city}，${weather.temperature}℃，${weather.conditionLabel}`,
     `风速 ${weather.windSpeed}km/h`,
@@ -101,10 +103,11 @@ export function buildStylistPrompt({ weather, clothes, profile }: StylistInput):
   return [
     `【天气】${weatherLine}。`,
     `【温度档位】${band.label}（${weather.temperature}℃），穿衣要点：${band.desc}。`,
+    scene ? `【场景】${scene.label}（${scene.tagline}），请按这个场合约束搭配。` : '',
     `【身体档案】${describeProfile(profile)}。`,
     `【衣橱清单】\n${describeClothes(clothes)}。`,
     '请结合以上信息，先讲一条搭配规则，再给一个可直接照抄的整套方案。',
-  ].join('\n')
+  ].filter(Boolean).join('\n')
 }
 
 // ---------- 大模型调用 ----------
@@ -120,10 +123,25 @@ interface DeepSeekMessage {
  * - 本函数不抛错，调用方按状态渲染对应卡片。
  */
 export async function requestStylistAdvice(input: StylistInput): Promise<StylistResult> {
-  if (!hasStylistApiKey()) return { status: 'no-key' }
-  if (callCount >= MAX_CALLS) return { status: 'limit' }
+  const started = Date.now()
+  const traceId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`
+  const finish = (result: StylistResult): StylistResult => {
+    console.info('[stylist]', JSON.stringify({
+      tag: 'stylist',
+      traceId,
+      status: result.status,
+      latencyMs: Date.now() - started,
+      hasScene: Boolean(input.sceneKey),
+    }))
+    return result
+  }
 
-  callCount += 1
+  if (!hasStylistApiKey()) return finish({ status: 'no-key' })
+  if (callCount >= MAX_CALLS) return finish({ status: 'limit' })
+
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS)
 
@@ -145,14 +163,15 @@ export async function requestStylistAdvice(input: StylistInput): Promise<Stylist
       }),
     })
 
-    if (response.status === 429) return { status: 'limit' }
-    if (!response.ok) return { status: 'error' }
+    if (response.status === 429) return finish({ status: 'limit' })
+    if (!response.ok) return finish({ status: 'error' })
     const data: unknown = await response.json()
     const text = (data as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content?.trim()
-    if (!text) return { status: 'error' }
-    return { status: 'ok', text }
+    if (!text) return finish({ status: 'error' })
+    callCount += 1
+    return finish({ status: 'ok', text })
   } catch {
-    return { status: 'error' }
+    return finish({ status: 'error' })
   } finally {
     window.clearTimeout(timer)
   }

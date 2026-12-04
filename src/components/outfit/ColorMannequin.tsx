@@ -47,6 +47,8 @@ function ColorSlot({ slot, cloth }: { slot: Slot; cloth: WardrobeRecord | null }
   return (
     <div
       className="absolute rounded-lg"
+      title={cloth && color === FALLBACK ? '主色取色失败，已用中性灰' : undefined}
+      aria-label={cloth && color === FALLBACK ? '主色取色失败，已用中性灰' : undefined}
       style={{
         left: pct(area.x),
         top: pct(area.y),

@@ -174,3 +174,5 @@
 
 
 - [x] 第四十三步 衣橱识别 10752/10746 原图归因与修复：独立提交「衣橱识别修复：原图 10752/10746 归因 + 中文标签/置信度/多件分级」（commit hash 见交付报告/main 最新）。**原图实测**：10752 200/2050ms/OUTFIT_SCENE/6件/置信度 .86–.94/bbox 齐全；10746 200/502ms/SINGLE/1件/白Polo/.98/水印未干扰；无超时/检测/分割失败。**根因**：旧 pickEnum 只认英文 value，模型可能返回中文 label，category/color/style/season 全落 OTHER/ALL；新 prompt 允许 value/label + 中文映射 + confidence/shotType + 名称反写。**10752**：选 B 逐件支持，一次调用 1368 tokens、6 bbox 拆分；UI 多套穿搭/陈列照提示 + 单件/逐件/手动。**10746**：水印/Polo prompt，白Polo .98，无低置信。**日志**：[vision]/vision-upstream 带 trace/reason/latency/httpStatus/confidence；失败分级。**验证**：lint 0 errors/5 既有 warnings；build 通过；proxy check 通过。**证据**：docs/evidence/vision-10752-10746.json；原图未入库。
+
+- [x] 第四十四步 35 条审计清单修复：独立提交「修复 35 条审计：B1 同源/批量限流/分享失败态/CI 门禁」。**追认**：今日卡同屏改版已完成（左文右图 35% 缩略图、lightbox、<320px 降级）；60 对=图两两 SHA 不是图文对账，已补 30/30 图文逐槽位+B1 断言；识别失败文案分级。**P0-01/P2-18/P1-05**：公式单源、B1 label/asset 同源、场景图失败不半切、分享不落色块。**P0-02**：30/30、0 默认、6500ms 窗口、429 Retry-After/退避、逐行重试。**P1/P2**：FULL chip 置灰、造型师接场景、删除确认、衣橱错误、编辑、低质图、分享 5 行、性别、CI lint+批量断言、天气 Key 代理、DB、PWA 等。**验证**：lint 0/6 既有、tsc/build、verify-today 30/30+B1、verify-vision-batch、proxy check；证据 docs/evidence/vision-batch30.json。
