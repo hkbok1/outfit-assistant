@@ -987,3 +987,4 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **证据**：docs/evidence/vision-batch30.json（30/30，status 200，bad 0）；30 次耗时 1.0–1.5s；原图未入库。
 - **门禁**：lint 0 errors/6 既有 set-state warnings；tsc/build PASS；verify-today-card 30/30 + B1；verify-vision-batch PASS；proxy node --check PASS；CI 见提交回执。
 - **429 模拟**：`scripts/verify-vision-retry.mjs` 用 app 实际使用的 `fetchVisionWith429Retry` 跑 429→Retry-After 60s→429→40s→200；连续 429 三次返回 rateLimited；已接入 `npm run build`，CI 执行。
+- **P2-29 收口**：单件/批量共用 `interpretVisionOutcome`，错误/多件/低置信解释不再各写一份；verify-vision-batch 增加源码断言。

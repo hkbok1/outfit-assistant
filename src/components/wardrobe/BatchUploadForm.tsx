@@ -8,8 +8,7 @@ import {
   decodeImageFile,
   imageQualityIssue,
   cropBlob,
-  visionFailureMessage,
-  visionMultiMessage,
+  interpretVisionOutcome,
 } from '../../lib/vision'
 import type { VisionTagResult } from '../../lib/vision'
 import GarmentConfirmList, { type EditableGarmentRow } from './GarmentConfirmList'
@@ -104,16 +103,16 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
         let aiError = false
         let aiErrorReason = ''
         if (hasVisionApiKey()) {
-          const outcome = await requestVisionRecognize(file)
-          if (outcome.status === 'error') {
+          const result = interpretVisionOutcome(await requestVisionRecognize(file))
+          if (result.kind === 'error') {
             aiError = true
-            aiErrorReason = visionFailureMessage(outcome)
+            aiErrorReason = result.message ?? 'AI 识别失败，可重试或手动选择'
           } else {
-            garments = outcome.result ?? []
-            if (garments.length >= 2) {
-              setBatchNotice(visionMultiMessage(outcome.shotType ?? 'multi', garments.length))
+            garments = result.items
+            if (result.multi) {
+              setBatchNotice(result.multiMessage ?? '')
             }
-            if (outcome.lowConfidence) {
+            if (result.lowConfidence) {
               aiError = true
               aiErrorReason = '部分标签置信度较低，请逐件核对或手动选择'
             }
@@ -192,25 +191,18 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
         row.file instanceof File
           ? row.file
           : new File([row.file], 'retry.jpg', { type: row.file.type || 'image/jpeg' })
-      const outcome = await requestVisionRecognize(retryFile)
-      const garments = outcome.result ?? []
-      if (outcome.status === 'error' || garments.length === 0) {
+      const result = interpretVisionOutcome(await requestVisionRecognize(retryFile))
+      if (result.kind === 'error') {
         setRows((prev) =>
           prev.map((r) =>
             r.id === id
-              ? {
-                  ...r,
-                  aiError: true,
-                  aiErrorReason:
-                    outcome.status === 'error'
-                      ? visionFailureMessage(outcome)
-                      : '未识别到衣物，请单件拍摄或手动选择',
-                }
+              ? { ...r, aiError: true, aiErrorReason: result.message ?? '识别失败，请重试' }
               : r,
           ),
         )
         return
       }
+      const garments = result.items
       const first = garments[0]
       const cropped = await cropBlob(retryFile, first.bbox)
       const url = URL.createObjectURL(cropped)
@@ -233,8 +225,8 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             : r,
         ),
       )
-      if (garments.length > 1) {
-        setBatchNotice(visionMultiMessage(outcome.shotType ?? 'multi', garments.length))
+      if (result.multi) {
+        setBatchNotice(result.multiMessage ?? '')
       }
     } catch {
       setRows((prev) =>

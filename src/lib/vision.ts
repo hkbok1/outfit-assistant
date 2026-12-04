@@ -544,6 +544,38 @@ export function visionMultiMessage(shotType: VisionShotType, count: number): str
   return `检测到多件衣物（${count} 件）：请逐件核对，或单件拍摄/手动选择要收录的单品`
 }
 
+export interface VisionInterpretation {
+  kind: 'ok' | 'error'
+  items: VisionTagResult[]
+  message?: string
+  multi?: boolean
+  multiMessage?: string
+  lowConfidence?: boolean
+}
+
+/** 单件/批量共用同一套结果解释：错误、多件、低置信不再各写一份 */
+export function interpretVisionOutcome(outcome: VisionRecognizeOutcome): VisionInterpretation {
+  if (outcome.status === 'error') {
+    return { kind: 'error', items: [], message: visionFailureMessage(outcome) }
+  }
+  const items = outcome.result ?? []
+  if (items.length === 0) {
+    return {
+      kind: 'error',
+      items: [],
+      message: '未识别到衣物，请单件拍摄或手动选择要收录的单品',
+    }
+  }
+  const multi = items.length >= 2
+  return {
+    kind: 'ok',
+    items,
+    multi,
+    multiMessage: multi ? visionMultiMessage(outcome.shotType ?? 'multi', items.length) : '',
+    lowConfidence: outcome.lowConfidence,
+  }
+}
+
 /**
  * 调用 AI 识别衣物标签。
  * - 无 Key：返回 no-key；超时 / 网络 / 解析异常：返回 error 并带可归因 reason；本函数不抛错。

@@ -16,8 +16,7 @@ import {
   decodeImageFile,
   imageQualityIssue,
   cropBlob,
-  visionFailureMessage,
-  visionMultiMessage,
+  interpretVisionOutcome,
 } from '../../lib/vision'
 import type { VisionTagResult } from '../../lib/vision'
 import GarmentConfirmList, { type EditableGarmentRow } from './GarmentConfirmList'
@@ -91,22 +90,18 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     setAiRecognizing(true)
     try {
       const outcome = await requestVisionRecognize(target)
-      if (outcome.status === 'error') {
-        setAiError(visionFailureMessage(outcome))
+      const result = interpretVisionOutcome(outcome)
+      if (result.kind === 'error') {
+        setAiError(result.message ?? 'AI 识别失败，可重试或手动选择')
         return
       }
-      const list = outcome.result ?? []
-      if (list.length === 0) {
-        setAiError('未识别到衣物，请单件拍摄或手动选择要收录的单品')
-        return
-      }
-      setAiError(outcome.lowConfidence ? '部分单品置信度较低，请核对或手动选择' : '')
-      if (list.length >= 2) {
-        setMultiHint(visionMultiMessage(outcome.shotType ?? 'multi', list.length))
-        setBanner(list)
+      setAiError(result.lowConfidence ? '部分单品置信度较低，请核对或手动选择' : '')
+      if (result.multi) {
+        setMultiHint(result.multiMessage ?? '')
+        setBanner(result.items)
       } else {
         setMultiHint('')
-        applySingle(list[0], ruleName)
+        applySingle(result.items[0], ruleName)
       }
     } finally {
       setAiRecognizing(false)

@@ -8,8 +8,9 @@
 import { readFile } from 'node:fs/promises'
 
 const root = new URL('../', import.meta.url)
-const [batch, vision, retry, confirm] = await Promise.all([
+const [batch, cloth, vision, retry, confirm] = await Promise.all([
   readFile(new URL('src/components/wardrobe/BatchUploadForm.tsx', root), 'utf8'),
+  readFile(new URL('src/components/wardrobe/ClothForm.tsx', root), 'utf8'),
   readFile(new URL('src/lib/vision.ts', root), 'utf8'),
   readFile(new URL('scripts/vision-retry.mjs', root), 'utf8'),
   readFile(new URL('src/components/wardrobe/GarmentConfirmList.tsx', root), 'utf8'),
@@ -31,6 +32,8 @@ check(/onRetry/.test(confirm) && /重试识别/.test(confirm), '批量行缺少�
 check(/onRetry=\{retryRow\}/.test(batch), '批量未接入 retryRow')
 check(/imageQualityIssue/.test(batch), '批量未做低质图前置')
 check(/fallbackTitle/.test(batch), '批量失败标题未清洗文件编号')
+check(/interpretVisionOutcome/.test(vision), '缺少共用结果解释器')
+check(/interpretVisionOutcome/.test(batch) && /interpretVisionOutcome/.test(cloth), '单件/批量未共用结果解释器')
 
 if (failures.length) {
   for (const failure of failures) console.error(`[FAIL] ${failure}`)
