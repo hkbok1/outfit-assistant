@@ -185,7 +185,7 @@ async function handleWeather(event, origin) {
   if (!ALLOWED_ORIGINS.includes(origin)) {
     return { statusCode: 403, headers: corsHeaders(origin), body: 'Forbidden' }
   }
-  const params = event.queryStringParameters || {}
+  const params = event.queryParameters || event.queryStringParameters || {}
   const type = params.type === '3d' ? '3d' : 'now'
   const location = typeof params.location === 'string' ? params.location : ''
   if (!location || location.length > 64) return jsonResponse(400, { error: 'invalid_location' }, origin)
