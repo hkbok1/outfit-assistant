@@ -90,7 +90,7 @@ async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit) {
   ctx.textAlign = 'right'
   ctx.fillStyle = 'rgba(255,255,255,0.75)'
   ctx.font = `400 28px ${FONT_STACK}`
-  ctx.fillText('穿搭助手', CARD_WIDTH - 70, 96)
+  ctx.fillText('穿搭助手 · hkb-outfit.surge.sh', CARD_WIDTH - 70, 96)
 
   // 天气一行（大标题）
   ctx.textAlign = 'left'
@@ -164,7 +164,7 @@ async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit) {
   ctx.textAlign = 'left'
   ctx.fillStyle = 'rgba(255,255,255,0.7)'
   ctx.font = `400 26px ${FONT_STACK}`
-  ctx.fillText('穿搭助手', 70, CARD_HEIGHT - 70)
+  ctx.fillText('穿搭助手 · hkb-outfit.surge.sh', 70, CARD_HEIGHT - 70)
 }
 
 /** 渲染公式卡片为 PNG Blob；画布不可用或编码失败时抛错 */

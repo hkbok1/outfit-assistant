@@ -33,6 +33,7 @@ import { adviseOutfit } from '../lib/outfit-advisor'
 import { getProfile } from '../lib/profile-store'
 import { listClothes, type WardrobeRecord } from '../lib/wardrobe-store'
 import OutfitRecommend from '../components/outfit/OutfitRecommend'
+import StorageNotice from '../components/StorageNotice'
 import type { BodyProfile } from '../types/models'
 
 type Icon = ComponentType<{ size?: number | string; className?: string }>
@@ -209,6 +210,8 @@ export default function HomePage() {
           <RefreshCw size={18} />
         </button>
       </header>
+
+      <StorageNotice />
 
       {/* 首屏文字公式：默认城市立即出现；天气 ready 后用真实数据替换 */}
       <div className="min-h-[360px]">

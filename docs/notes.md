@@ -999,3 +999,5 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **品牌核对（2026-12-05）**：batch7-group4.json 的包图原始返回 `brand=""`，无幻觉；batch7-accessory.png 的「NIKE」是测试脚本手填以验卡片展示，非模型输出；已补 batch7-accessory-no-brand.* 作为无品牌证据。prompt 未改（无真实幻觉）。
 - **批七边角补跑**：批量 UI 注入 429（Fetch 429 + Retry-After 1）→失败行「重试识别」→成功，review 1016ms/retry 1013ms；断网 offline→失败行→恢复网络重试成功，review 1009ms/retry 1015ms；均无 console error、已识别行不丢。删除 30 后 `buildBackup()` count=0、schema=2；before count=30。证据 batch7-429-retry.*、batch7-offline-retry.*、batch7-backup-after-delete.*、batch7-accessory-no-brand.*。
 - **批八组一**：mock 价格字段/格式化/渲染删除，淘宝/京东文案统一「去搜同款」；单件/批量 HEIC 定向提示与普通坏图原文案区分；saveClothes 入库前 512px JPEG（5 条均值 608152B→5295B），QuotaExceededError →「设备空间不足，请先导出备份并清理旧图」。证据 batch8-price.json、batch8-heic-guide.json/png、batch8-quota-compress.json/png。
+- **批八组二**：首页一次性数据位置横幅（localStorage，可关闭不再弹）、存储探测失败警示条；拍照引导首进浮层 + ? 重开（现有插画正/反示例）；分享卡角落加 hkb-outfit.surge.sh；「我的」隐私说明（本机存储/代理一次性转发/模型政策以官方条款为准/Key 不进前端/导出删除入口）。证据 batch8-storage-privacy-share.json、batch8-privacy.png、batch8-share-card.png、batch8-storage-blocked.json/png、batch8-heic-guide.*。
+- **批八组三（零代码登记）**：批六第 1 条 spec 追加日报去重规则——昨日已推组合当日降权，保证每天方案不重样；批六开工时执行。

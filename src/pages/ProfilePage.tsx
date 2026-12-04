@@ -122,6 +122,22 @@ export default function ProfilePage() {
         )}
         {error && <p className="text-xs text-amber-600">{error}</p>}
       </section>
+
+      <section className="mx-4 space-y-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+        <h2 className="text-sm font-semibold text-gray-800">隐私与数据</h2>
+        <p className="text-xs leading-5 text-gray-500">
+          衣橱数据仅保存在这台设备的 IndexedDB。换设备、清理浏览器或使用无痕模式会导致数据不可用，请先在「数据备份」导出 JSON。
+        </p>
+        <p className="text-xs leading-5 text-gray-500">
+          识别衣物时，图片经本应用自有代理一次性转发给模型服务处理；本应用与代理不持久化原图。模型服务自身的处理与留存政策以其官方隐私条款为准，我们无法代表其作出承诺。
+        </p>
+        <p className="text-xs leading-5 text-gray-500">
+          API Key 仅保存在代理服务端环境变量，不进入前端代码或网络响应。
+        </p>
+        <p className="text-xs leading-5 text-gray-500">
+          删除数据：衣橱页「管理」可多选删除；导出备份：「数据备份」→「导出备份」。
+        </p>
+      </section>
     </div>
   )
 }

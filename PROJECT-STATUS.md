@@ -193,3 +193,5 @@
 - **边角补跑**：429/断网失败行重试成功；删除30后备份 count=0；包图 brand 原始空，NIKE 为测试手填，无品牌截图 batch7-accessory-no-brand.*。
 
 - **批八组一**：去裸价/去搜同款、HEIC 定向提示、512px + 配额文案；证据 batch8-price/.*、batch8-heic-guide.*、batch8-quota-compress.*。
+- **批八组二**：数据位置/存储探测/拍照引导/分享域名/隐私；证据 batch8-storage-privacy-share.json、batch8-privacy.png、batch8-share-card.png、batch8-storage-blocked.*。
+- **批八组三**：批六第1条日报去重 spec 登记，零代码。

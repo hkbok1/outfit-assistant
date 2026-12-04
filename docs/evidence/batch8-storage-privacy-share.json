@@ -1,0 +1,19 @@
+{
+  "noticeFirst": true,
+  "noticeStored": "1",
+  "noticeSecond": false,
+  "privacy": {
+    "hasLocal": true,
+    "hasProxy": true,
+    "hasPolicy": true,
+    "hasKey": true,
+    "hasGuide": true,
+    "lines": 31,
+    "text": "我的\n身体档案\n只填一次，用于合身判断\n性别（仅用于缺品搜索）\n不限\n女\n男\n身高（cm）\n体重（kg）\n肩宽（cm）\n胸围（cm）\n腰围（cm）\n\n各品类常穿尺码\n\n上装\n下装\n外套\n连衣裙\n鞋履\n保存档案\n数据备份\n\n导出衣橱与身体档案，换设备或清缓存后可导回；导入只新增，不覆盖现有数据。\n\n导出备份\n导入备份\n隐私与数据\n\n衣橱数据仅保存在这台设备的 IndexedDB。换设备、清理浏览器或使用无痕模式会导致数据不可用，请先在「数据备份」导出 JSON。\n\n识别衣物时，图片经本应用自有代理一次性转发给模型服务处理；本应用与代理不持久化原图。模型服务自身的处理与留存政策以其官方隐私条款为准，我们无法代表其作出承诺。\n\nAPI Key 仅保存在代理服务端环境变量，不进入前端代码或网络响应。\n\n删除数据：衣橱页「管理」可多选删除；导出备份：「数据备份」→「导出备份」。\n\n首页\n衣橱\n我的"
+  },
+  "share": {
+    "bytes": 168258,
+    "width": 730
+  },
+  "errors": []
+}

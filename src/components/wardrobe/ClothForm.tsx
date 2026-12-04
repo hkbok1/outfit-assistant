@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import PhotoGuide from './PhotoGuide'
 import type { ChangeEvent, FormEvent } from 'react'
 import { ScanLine, Sparkles, Upload, X } from 'lucide-react'
 import {
@@ -64,7 +65,23 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   const [splitSaving, setSplitSaving] = useState(false)
   const [splitSuccess, setSplitSuccess] = useState<{ success: number; fail: number; dup: number } | null>(null)
   const [splitPreparing, setSplitPreparing] = useState(false)
-  /** 拆分确认行的对象 URL，卸载时统一释放 */
+  const [guideOpen, setGuideOpen] = useState(() => {
+    try {
+      return localStorage.getItem('outfit-photo-guide-v1') !== '1'
+    } catch {
+      return true
+    }
+  })
+
+  function closeGuide() {
+    setGuideOpen(false)
+    try {
+      localStorage.setItem('outfit-photo-guide-v1', '1')
+    } catch {
+      // 存储不可用时本次关闭即可
+    }
+  }
+  /** 拆分行裁剪预览 URL，卸载时统一释放 */
   const splitPreviewUrls = useRef<string[]>([])
 
   useEffect(() => {
@@ -328,13 +345,24 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="mx-4 space-y-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+      <PhotoGuide open={guideOpen} onClose={closeGuide} />
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-gray-800">
           {splitRows ? `拆分确认（${splitRows.length} 件）` : '上传衣物'}
         </h2>
-                <button type="button" onClick={onCancel} aria-label="关闭表单" className="text-gray-400 hover:text-gray-600">
-          <X size={18} />
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            aria-label="拍照小提示"
+            className="flex h-6 w-6 items-center justify-center rounded-full border border-gray-200 text-xs text-gray-500"
+          >
+            ?
+          </button>
+          <button type="button" onClick={onCancel} aria-label="关闭表单" className="text-gray-400 hover:text-gray-600">
+            <X size={18} />
+          </button>
+        </div>
       </div>
 
       {splitRows ? (
