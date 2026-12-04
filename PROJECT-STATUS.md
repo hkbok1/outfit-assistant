@@ -183,3 +183,5 @@
 - **A/B/C/D**：A prompt 一体衣/素体规则；B 三组回归（5→5、3→3/4/6、5→0）；C 保存后父页计数同步、防二次入库；D lint 4 warnings。证据 vision-groups.json、wardrobe-30-saved-sync.png。
 
 - **批七组一**：场景联动/今日方案/档案降权；证据 batch7-group1.json、batch7-scene-empty.png；独立提交。
+
+- **批七组二**：多选/全选/批量删除二次确认；取消 30→30、确认 30→0；证据 batch7-bulk-delete.*。

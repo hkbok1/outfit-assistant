@@ -15,9 +15,19 @@ interface ClothCardProps {
   record: WardrobeRecord
   onDelete: (id: string) => void
   onEdit: (id: string) => void
+  selectable?: boolean
+  selected?: boolean
+  onToggle?: (id: string) => void
 }
 
-export default function ClothCard({ record, onDelete, onEdit }: ClothCardProps) {
+export default function ClothCard({
+  record,
+  onDelete,
+  onEdit,
+  selectable = false,
+  selected = false,
+  onToggle,
+}: ClothCardProps) {
   const [imageUrl, setImageUrl] = useState<string>()
 
   useEffect(() => {
@@ -31,27 +41,41 @@ export default function ClothCard({ record, onDelete, onEdit }: ClothCardProps) 
   const fit = verdict && verdict !== 'UNKNOWN' ? FIT_META[verdict] : null
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+    <div
+      className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${
+        selectable && selected ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-gray-100'
+      }`}
+      onClick={selectable ? () => onToggle?.(record.id) : undefined}
+      role={selectable ? 'checkbox' : undefined}
+      aria-checked={selectable ? selected : undefined}
+    >
       <div className="relative aspect-square bg-gray-50">
         {imageUrl && (
           <img src={imageUrl} alt={record.name} className="h-full w-full object-cover" />
         )}
-        <div className="absolute right-2 top-2 flex gap-1">
-          <button
-            onClick={() => onEdit(record.id)}
-            aria-label="编辑这件衣物"
-            className="rounded-full bg-white/80 p-1.5 text-gray-400 hover:text-indigo-600"
-          >
-            <Pencil size={16} />
-          </button>
-          <button
-            onClick={() => onDelete(record.id)}
-            aria-label="删除这件衣物"
-            className="rounded-full bg-white/80 p-1.5 text-gray-400 hover:text-red-500"
-          >
-            <Trash2 size={16} />
-          </button>
-        </div>
+        {selectable && (
+          <span className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white/90">
+            <input type="checkbox" checked={selected} readOnly aria-label={`选择${record.name}`} />
+          </span>
+        )}
+        {!selectable && (
+          <div className="absolute right-2 top-2 flex gap-1">
+            <button
+              onClick={() => onEdit(record.id)}
+              aria-label="编辑这件衣物"
+              className="rounded-full bg-white/80 p-1.5 text-gray-400 hover:text-indigo-600"
+            >
+              <Pencil size={16} />
+            </button>
+            <button
+              onClick={() => onDelete(record.id)}
+              aria-label="删除这件衣物"
+              className="rounded-full bg-white/80 p-1.5 text-gray-400 hover:text-red-500"
+            >
+              <Trash2 size={16} />
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="space-y-1.5 p-2.5">

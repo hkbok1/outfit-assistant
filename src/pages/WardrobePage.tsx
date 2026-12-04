@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Images, Plus, Shirt } from 'lucide-react'
+import { Images, Plus, Shirt, Trash2 } from 'lucide-react'
 import FilterBar, { type WardrobeFilters } from '../components/wardrobe/FilterBar'
 import ClothCard from '../components/wardrobe/ClothCard'
 import ClothForm from '../components/wardrobe/ClothForm'
@@ -16,6 +16,8 @@ export default function WardrobePage() {
   const [showSingle, setShowSingle] = useState(() => searchParams.get('new') === '1')
   const [showBatch, setShowBatch] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [manageMode, setManageMode] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [filters, setFilters] = useState<WardrobeFilters>({ category: '', color: '', season: '' })
 
   const refresh = useCallback(async () => {
@@ -53,13 +55,67 @@ export default function WardrobePage() {
     [records, filters],
   )
 
+  function toggleManage() {
+    setManageMode((value) => {
+      if (value) setSelectedIds(new Set())
+      return !value
+    })
+    setShowSingle(false)
+    setShowBatch(false)
+    setEditingId(null)
+  }
+
+  function toggleSelected(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const allVisibleSelected =
+    filtered.length > 0 && filtered.every((record) => selectedIds.has(record.id))
+
+  function toggleSelectAll() {
+    setSelectedIds((prev) => {
+      if (allVisibleSelected) {
+        const next = new Set(prev)
+        filtered.forEach((record) => next.delete(record.id))
+        return next
+      }
+      const next = new Set(prev)
+      filtered.forEach((record) => next.add(record.id))
+      return next
+    })
+  }
+
   async function handleDelete(id: string) {
     if (!window.confirm('确定删除这件衣物？删除后不可恢复。')) return
     try {
       await removeClothes(id)
+      setSelectedIds((prev) => {
+        const next = new Set(prev)
+        next.delete(id)
+        return next
+      })
       await refresh()
     } catch {
       setError('删除失败，请重试')
+    }
+  }
+
+  async function handleBulkDelete() {
+    const ids = [...selectedIds]
+    if (ids.length === 0) return
+    if (!window.confirm(`将删除 ${ids.length} 件衣物，删除后不可恢复。确定吗？`)) return
+    try {
+      await Promise.all(ids.map((id) => removeClothes(id)))
+      setSelectedIds(new Set())
+      setManageMode(false)
+      await refresh()
+    } catch {
+      setError('批量删除失败，请重试')
     }
   }
 
@@ -89,8 +145,35 @@ export default function WardrobePage() {
           >
             <Images size={16} /> 批量上传
           </button>
+          <button
+            onClick={toggleManage}
+            className={`rounded-full border px-3 py-1.5 text-sm ${
+              manageMode
+                ? 'border-gray-300 bg-white text-gray-600'
+                : 'border-gray-200 bg-white text-gray-600 hover:border-indigo-200 hover:text-indigo-600'
+            }`}
+          >
+            {manageMode ? '完成' : '管理'}
+          </button>
         </div>
       </div>
+
+      {manageMode && (
+        <div className="mx-4 flex flex-wrap items-center gap-2 rounded-xl bg-gray-100 px-3 py-2 text-sm">
+          <button type="button" onClick={toggleSelectAll} className="rounded-full bg-white px-3 py-1 text-gray-600">
+            {allVisibleSelected ? '取消全选' : '全选'}
+          </button>
+          <span className="text-xs text-gray-500">已选 {selectedIds.size} 件</span>
+          <button
+            type="button"
+            onClick={() => void handleBulkDelete()}
+            disabled={selectedIds.size === 0}
+            className="ml-auto inline-flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 text-red-600 disabled:opacity-40"
+          >
+            <Trash2 size={14} /> 删除选中（{selectedIds.size}）
+          </button>
+        </div>
+      )}
 
       {showSingle && (
         <ClothForm
@@ -154,6 +237,9 @@ export default function WardrobePage() {
                 setShowBatch(false)
                 setEditingId(id)
               }}
+              selectable={manageMode}
+              selected={selectedIds.has(record.id)}
+              onToggle={toggleSelected}
             />
           ))}
         </div>
