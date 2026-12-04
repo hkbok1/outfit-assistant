@@ -6,6 +6,7 @@ import {
   requestVisionRecognize,
   hasVisionApiKey,
   decodeImageFile,
+  decodeFailureMessage,
   imageQualityIssue,
   cropBlob,
   interpretVisionOutcome,
@@ -14,7 +15,7 @@ import type { VisionTagResult } from '../../lib/vision'
 import GarmentConfirmList, { type EditableGarmentRow } from './GarmentConfirmList'
 import { judgeFit } from '../../lib/fit'
 import { getProfile } from '../../lib/profile-store'
-import { saveClothes, listClothes, findExistingSame } from '../../lib/wardrobe-store'
+import { saveClothes, listClothes, findExistingSame, QUOTA_HINT } from '../../lib/wardrobe-store'
 
 /** AI 识别串行间隔：代理限 10 次/分钟，6.5s 一张留出窗口余量；429 仍有退避重试 */
 /** 两路并发，每路请求间隔至少 500ms；FC 侧限流 30/min，429 仍走共享退避 helper */
@@ -89,6 +90,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             season: 'ALL',
             brand: '',
             broken: true,
+            aiErrorReason: decodeFailureMessage(file),
           }]
         }
         const preview = URL.createObjectURL(file)
@@ -311,8 +313,9 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
         })
         success += 1
         if (row.duplicate) dup += 1
-      } catch {
+      } catch (error) {
         fail += 1
+        if (error instanceof Error && error.message === QUOTA_HINT) setBatchNotice(QUOTA_HINT)
       }
     }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ShoppingBag } from 'lucide-react'
-import { formatPrice, type MockProduct } from '../../lib/recommend'
+import type { MockProduct } from '../../lib/recommend'
 import { jdLink, taobaoLink, type ShopGender } from '../../lib/shop-links'
 import { ILLUS_BASE } from '../../lib/illustrations'
 
@@ -67,7 +67,6 @@ export function MissingProductLink({
         </div>
         <div className="min-w-0">
           <p className="truncate text-xs text-gray-700">{product.title}</p>
-          <p className="text-xs font-medium text-indigo-600">{formatPrice(product.priceCents)}</p>
         </div>
       </div>
       <div className="flex gap-1.5">
@@ -77,7 +76,7 @@ export function MissingProductLink({
           rel="noopener noreferrer"
           className="flex-1 rounded-lg bg-orange-50 px-2 py-1 text-center text-xs text-orange-600 hover:bg-orange-100"
         >
-          淘宝
+          去搜同款
         </a>
         <a
           href={jdLink(product, theme, gender)}
@@ -85,7 +84,7 @@ export function MissingProductLink({
           rel="noopener noreferrer"
           className="flex-1 rounded-lg bg-red-50 px-2 py-1 text-center text-xs text-red-600 hover:bg-red-100"
         >
-          京东
+          去搜同款
         </a>
       </div>
     </div>

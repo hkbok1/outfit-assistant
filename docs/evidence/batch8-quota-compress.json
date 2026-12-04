@@ -1,0 +1,28 @@
+{
+  "sizes": [
+    {
+      "before": 609019,
+      "after": 5338
+    },
+    {
+      "before": 605214,
+      "after": 5138
+    },
+    {
+      "before": 608393,
+      "after": 5331
+    },
+    {
+      "before": 611036,
+      "after": 5383
+    },
+    {
+      "before": 607099,
+      "after": 5287
+    }
+  ],
+  "meanBefore": 608152,
+  "meanAfter": 5295,
+  "quotaMsg": "设备空间不足，请先导出备份并清理旧图",
+  "errors": []
+}

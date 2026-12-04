@@ -191,3 +191,5 @@
 - **批七组四**：配饰识别/筛选/保存；品牌可选字段与备份 v2；证据 batch7-group4.json、batch7-accessory.*。
 
 - **边角补跑**：429/断网失败行重试成功；删除30后备份 count=0；包图 brand 原始空，NIKE 为测试手填，无品牌截图 batch7-accessory-no-brand.*。
+
+- **批八组一**：去裸价/去搜同款、HEIC 定向提示、512px + 配额文案；证据 batch8-price/.*、batch8-heic-guide.*、batch8-quota-compress.*。

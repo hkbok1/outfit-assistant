@@ -177,6 +177,18 @@ export function hasVisionApiKey(): boolean {
   return hasProxy()
 }
 
+/** iPhone HEIC 无法解码时的定向提示；普通坏图仍用原文案 */
+export const HEIC_HINT = 'iPhone 照片请在相册设置改拍「兼容性最好」，或截图后上传'
+const NORMAL_DECODE_HINT = '图片无法读取，请换一张'
+
+export function isHeicFile(file: File): boolean {
+  return /\.heic$/i.test(file.name)
+}
+
+export function decodeFailureMessage(file: File): string {
+  return isHeicFile(file) ? HEIC_HINT : NORMAL_DECODE_HINT
+}
+
 /** 校验图片能否被浏览器解码；不能解码返回 false（用于上传前拦截损坏文件） */
 export async function decodeImageFile(file: File): Promise<boolean> {
   try {

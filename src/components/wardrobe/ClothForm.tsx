@@ -14,6 +14,7 @@ import {
   requestVisionRecognize,
   hasVisionApiKey,
   decodeImageFile,
+  decodeFailureMessage,
   imageQualityIssue,
   cropBlob,
   interpretVisionOutcome,
@@ -63,7 +64,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   const [splitSaving, setSplitSaving] = useState(false)
   const [splitSuccess, setSplitSuccess] = useState<{ success: number; fail: number; dup: number } | null>(null)
   const [splitPreparing, setSplitPreparing] = useState(false)
-  /** 拆分行裁剪预览 URL，卸载时统一释放 */
+  /** 拆分确认行的对象 URL，卸载时统一释放 */
   const splitPreviewUrls = useRef<string[]>([])
 
   useEffect(() => {
@@ -124,7 +125,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     // 仅当图片确实无法解码时才拦截；可解码的图片一律接受
     const readable = await decodeImageFile(picked)
     if (!readable) {
-      setError('图片无法读取，请换一张')
+      setError(decodeFailureMessage(picked))
       return
     }
     const quality = await imageQualityIssue(picked)
@@ -331,7 +332,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
         <h2 className="text-sm font-semibold text-gray-800">
           {splitRows ? `拆分确认（${splitRows.length} 件）` : '上传衣物'}
         </h2>
-        <button type="button" onClick={onCancel} aria-label="关闭表单" className="text-gray-400 hover:text-gray-600">
+                <button type="button" onClick={onCancel} aria-label="关闭表单" className="text-gray-400 hover:text-gray-600">
           <X size={18} />
         </button>
       </div>

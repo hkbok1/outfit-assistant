@@ -68,7 +68,9 @@ export default function GarmentConfirmList({
             </div>
             <div className="flex-1 space-y-1">
               {row.broken ? (
-                <p className="text-xs text-red-500">图片无法读取，请移除后重新上传</p>
+                <p className="text-xs text-red-500">
+                  {row.aiErrorReason ?? '图片无法读取，请移除后重新上传'}
+                </p>
               ) : (
                 <input
                   className={inputClass}

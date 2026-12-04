@@ -84,8 +84,7 @@ export interface MockProduct {
   id: string
   title: string
   category: ClothCategory
-  priceCents: number
-  /** 占位色块（内联 backgroundColor） */
+    /** 占位色块（内联 backgroundColor） */
   color: string
   season: Season
 }
@@ -94,36 +93,36 @@ type MockPoolItem = Omit<MockProduct, 'id' | 'category'> & { themes: ThemeKey[] 
 
 const MOCK_POOL: Record<ClothCategory, MockPoolItem[]> = {
   TOP: [
-    { title: '基础款短袖 T 恤', priceCents: 7900, color: '#f3f4f6', season: 'SUMMER', themes: ['CASUAL', 'SPORT'] },
-    { title: '长袖休闲衬衫', priceCents: 12900, color: '#dbeafe', season: 'SPRING', themes: ['CASUAL', 'FORMAL'] },
-    { title: '针织毛衣', priceCents: 19900, color: '#e5e7eb', season: 'AUTUMN', themes: ['CASUAL'] },
-    { title: '连帽卫衣', priceCents: 15900, color: '#f5f5f4', season: 'AUTUMN', themes: ['CASUAL', 'SPORT'] },
+    { title: '基础款短袖 T 恤', color: '#f3f4f6', season: 'SUMMER', themes: ['CASUAL', 'SPORT'] },
+    { title: '长袖休闲衬衫', color: '#dbeafe', season: 'SPRING', themes: ['CASUAL', 'FORMAL'] },
+    { title: '针织毛衣', color: '#e5e7eb', season: 'AUTUMN', themes: ['CASUAL'] },
+    { title: '连帽卫衣', color: '#f5f5f4', season: 'AUTUMN', themes: ['CASUAL', 'SPORT'] },
   ],
   BOTTOM: [
-    { title: '直筒牛仔裤', priceCents: 21900, color: '#bfdbfe', season: 'ALL', themes: ['CASUAL'] },
-    { title: '休闲长裤', priceCents: 16900, color: '#e7d8c4', season: 'ALL', themes: ['CASUAL', 'FORMAL'] },
-    { title: '棉质短裤', priceCents: 9900, color: '#d1d5db', season: 'SUMMER', themes: ['SPORT', 'CASUAL'] },
-    { title: 'A 字半身裙', priceCents: 13900, color: '#fce7f3', season: 'SPRING', themes: ['CASUAL'] },
+    { title: '直筒牛仔裤', color: '#bfdbfe', season: 'ALL', themes: ['CASUAL'] },
+    { title: '休闲长裤', color: '#e7d8c4', season: 'ALL', themes: ['CASUAL', 'FORMAL'] },
+    { title: '棉质短裤', color: '#d1d5db', season: 'SUMMER', themes: ['SPORT', 'CASUAL'] },
+    { title: 'A 字半身裙', color: '#fce7f3', season: 'SPRING', themes: ['CASUAL'] },
   ],
   OUTER: [
-    { title: '休闲风衣', priceCents: 39900, color: '#e7d8c4', season: 'SPRING', themes: ['FORMAL', 'CASUAL'] },
-    { title: '立领夹克', priceCents: 29900, color: '#d1d5db', season: 'AUTUMN', themes: ['CASUAL', 'SPORT'] },
-    { title: '夹棉外套', priceCents: 49900, color: '#e5e7eb', season: 'WINTER', themes: ['CASUAL'] },
-    { title: '轻薄羽绒服', priceCents: 69900, color: '#93c5fd', season: 'WINTER', themes: ['SPORT', 'CASUAL'] },
+    { title: '休闲风衣', color: '#e7d8c4', season: 'SPRING', themes: ['FORMAL', 'CASUAL'] },
+    { title: '立领夹克', color: '#d1d5db', season: 'AUTUMN', themes: ['CASUAL', 'SPORT'] },
+    { title: '夹棉外套', color: '#e5e7eb', season: 'WINTER', themes: ['CASUAL'] },
+    { title: '轻薄羽绒服', color: '#93c5fd', season: 'WINTER', themes: ['SPORT', 'CASUAL'] },
   ],
   SHOES: [
-    { title: '轻便运动鞋', priceCents: 25900, color: '#f3f4f6', season: 'ALL', themes: ['SPORT'] },
-    { title: '休闲板鞋', priceCents: 22900, color: '#d1d5db', season: 'ALL', themes: ['CASUAL'] },
-    { title: '短靴', priceCents: 32900, color: '#8b5e3c', season: 'WINTER', themes: ['FORMAL', 'CASUAL'] },
-    { title: '透气凉鞋', priceCents: 13900, color: '#e7d8c4', season: 'SUMMER', themes: ['CASUAL'] },
+    { title: '轻便运动鞋', color: '#f3f4f6', season: 'ALL', themes: ['SPORT'] },
+    { title: '休闲板鞋', color: '#d1d5db', season: 'ALL', themes: ['CASUAL'] },
+    { title: '短靴', color: '#8b5e3c', season: 'WINTER', themes: ['FORMAL', 'CASUAL'] },
+    { title: '透气凉鞋', color: '#e7d8c4', season: 'SUMMER', themes: ['CASUAL'] },
   ],
   ACCESSORY: [
-    { title: '皮质腰带', priceCents: 8900, color: '#8b5e3c', season: 'ALL', themes: ['FORMAL', 'CASUAL'] },
-    { title: '针织围巾', priceCents: 11900, color: '#e5e7eb', season: 'WINTER', themes: ['CASUAL'] },
-    { title: '棒球帽', priceCents: 9900, color: '#d1d5db', season: 'ALL', themes: ['SPORT', 'CASUAL'] },
-    { title: '通勤托特包', priceCents: 18900, color: '#e7d8c4', season: 'ALL', themes: ['FORMAL'] },
+    { title: '皮质腰带', color: '#8b5e3c', season: 'ALL', themes: ['FORMAL', 'CASUAL'] },
+    { title: '针织围巾', color: '#e5e7eb', season: 'WINTER', themes: ['CASUAL'] },
+    { title: '棒球帽', color: '#d1d5db', season: 'ALL', themes: ['SPORT', 'CASUAL'] },
+    { title: '通勤托特包', color: '#e7d8c4', season: 'ALL', themes: ['FORMAL'] },
   ],
-  DRESS: [{ title: '连衣裙', priceCents: 25900, color: '#fce7f3', season: 'SPRING', themes: ['CASUAL'] }],
+  DRESS: [{ title: '连衣裙', color: '#fce7f3', season: 'SPRING', themes: ['CASUAL'] }],
   OTHER: [],
 }
 
@@ -391,10 +390,6 @@ export function generateOutfits({ weather, clothes, profile }: RecommendInput, s
   })
 }
 
-/** 价格（分）→ 展示文案，如 ¥79.00 */
-export function formatPrice(priceCents: number): string {
-  return `¥${(priceCents / 100).toFixed(2)}`
-}
 
 // ---------- 衣橱三态分流（批四） ----------
 // 空衣橱 = 公式主导（A）；有实拍但凑不满一个完整公式 = 半衣橱（B）；实拍凑得满 = 满衣橱（C）。

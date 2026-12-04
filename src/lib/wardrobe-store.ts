@@ -77,10 +77,50 @@ export async function listClothes(): Promise<WardrobeRecord[]> {
   })
 }
 
+/** 配额不足的定向文案：不静默失败 */
+export const QUOTA_HINT = '设备空间不足，请先导出备份并清理旧图'
+
+/** 入库前压到 512px JPEG；识别链路仍用原图，压缩失败回退原图 */
+export async function compressImageBlob(blob: Blob, maxEdge = 512): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(blob)
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height))
+    const width = Math.max(1, Math.round(bitmap.width * scale))
+    const height = Math.max(1, Math.round(bitmap.height * scale))
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      bitmap.close()
+      return blob
+    }
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, width, height)
+    ctx.drawImage(bitmap, 0, 0, width, height)
+    bitmap.close()
+    const compressed = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.82),
+    )
+    return compressed && compressed.size < blob.size ? compressed : blob
+  } catch {
+    return blob
+  }
+}
+
+function isQuotaError(error: unknown): boolean {
+  return (
+    error instanceof DOMException &&
+    (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED')
+  )
+}
+
 /** 保存一件衣物，返回带 id 和时间戳的完整记录 */
 export async function saveClothes(draft: WardrobeDraft): Promise<WardrobeRecord> {
+  const imageBlob = await compressImageBlob(draft.imageBlob)
   const record: WardrobeRecord = {
     ...draft,
+    imageBlob,
     fit: draft.fit ?? null,
     id: crypto.randomUUID(),
     wornCount: 0,
@@ -90,7 +130,9 @@ export async function saveClothes(draft: WardrobeDraft): Promise<WardrobeRecord>
   return new Promise((resolve, reject) => {
     const request = getStore(db, 'readwrite').put(record)
     request.onsuccess = () => resolve(record)
-    request.onerror = () => reject(request.error)
+    request.onerror = () => {
+      reject(isQuotaError(request.error) ? new Error(QUOTA_HINT) : request.error)
+    }
   })
 }
 
