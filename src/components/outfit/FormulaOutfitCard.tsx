@@ -152,7 +152,6 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaO
       ) : (
         <MannequinView
           key={`${outfit.band}-${outfit.sceneKey ?? 'default'}`}
-          pieces={displayPieces}
           band={outfit.band}
           sceneKey={outfit.sceneKey}
         />

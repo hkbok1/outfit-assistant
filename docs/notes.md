@@ -953,9 +953,10 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **6 张跨场景抽检**：COMMUTE-WARM、DATE-MILD、INTERVIEW-COOL、SPORT-HOT、COMMUTE-CHILLY、DATE-FREEZING 图文逐项一致；SPORT 无配饰时不硬补行。
 - **响应式**：卡片内容宽 ≥288px 保持左文右图；<288px（约卡片外宽 <320px，p-4 后）降级上文下图；手机 343px 两栏、窄屏 288px 上图下文字已验证。
 - **交互/范围**：看看上身效果与缩略图都走原有大图视图；AI 造型师点评、拍一件衣服、30 张资产/60 对均未动。
-- **证据**：docs/evidence/today-card-phone.png（23℃/343 两栏）、today-card-narrow.png（288 上文下图）、today-card-grid.png（6 张跨场景图文对账）、today-card-default.png（23℃ 公式态默认无 chip）。
+- **证据**：docs/evidence/today-card-phone.png（23℃/343 两栏）、today-card-narrow.png（288 上文下图）、today-card-grid.png（6 张跨场景图文对账）、today-card-default.png（23℃ 公式态默认无 chip）、today-card-mannequin.png（删除换装后的大图页）。
 - **验证**：lint 0 errors/5 既有 warnings；build 通过（含 check-outfit-assets + verify-today-card）；30 张 60/60 未变；CI 待本次提交后跑。K90 真机仍待批五终验。
 - **默认公式态补充（2026-12-04，同一修复单）**：未点场景 chip 时不再用 BAND_MAP 旧分层选品；resolveCardOutfit 返回 FORMULA_PIECES（以 v1.2 六张默认整套图为图源反写）+ <BAND>.png。23℃ WARM 默认左栏=浅蓝色棉质衬衫/卡其色直筒长裤/白色运动鞋/配饰无（四槽位），与 WARM.png 一致；verify-today-card 增 6/6 公式态断言，场景态 24/24 保留。
+- **「换一件试试」删除（2026-12-04，同单处置）**：插画库每 scene/band 只有一张整套图，没有同场景同档多候选，运行时也无二次生成；原按钮只能切分层色块，点击后无法出新上身图，按用户指令整体删除。MannequinView 只保留整套图 scene→band→失败文字，无按钮/无色块；卡片大图不再传 pieces。删除验收：上身效果页仅插画+返回公式；verify-today-card 增删除断言；截图 docs/evidence/today-card-mannequin.png。
 - **本记录随本次独立提交入库；commit hash 见交付报告/main 最新。**
 
 

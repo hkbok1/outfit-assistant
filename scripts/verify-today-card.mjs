@@ -34,13 +34,25 @@ const requiredSource = [
   'const imageSrc = cardOutfit.imageSrc',
   'src={imageSrc}',
   'displayPieces.map',
-  'pieces={displayPieces}',
   'renderShareCard(displayOutfit)',
 ]
 for (const needle of requiredSource) {
   if (!src.includes(needle)) fail(`卡片源码缺少同源标记：${needle}`)
 }
 if (/outfit\.pieces\.map/.test(src)) fail('卡片仍在用泛化 outfit.pieces.map 渲染左栏')
+if (src.includes('pieces={displayPieces}')) fail('大图仍传 pieces，可能保留换装/色块入口')
+
+const mannequinSrc = await readFile(
+  new URL('../src/components/outfit/MannequinView.tsx', import.meta.url),
+  'utf8',
+)
+for (const banned of ['换一件试试', 'layered', 'SLOT_FILL', 'FALLBACK_SLOT_RECTS', 'setMode', 'MANNEQUIN_SRC']) {
+  if (mannequinSrc.includes(banned)) fail(`MannequinView 仍残留换装/色块代码：${banned}`)
+}
+if (!mannequinSrc.includes('上身图加载失败')) fail('MannequinView 缺少失败文字态（不能回退色块）')
+if (/<button|onClick/.test(mannequinSrc)) fail('MannequinView 仍含失效控件')
+pass('删除验收：MannequinView 仅插画/失败文字，无「换一件试试」、无色块、无按钮')
+
 if (!failures.length) pass('卡片源码：场景态/公式态共用 resolveCardOutfit，左栏/右栏/分享图同源')
 
 const bySlot = (pieces) => new Map(pieces.map((p) => [p.slot, p]))
