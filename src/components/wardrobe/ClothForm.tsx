@@ -40,6 +40,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   const [labelFile, setLabelFile] = useState<File | null>(null)
   const [labelPreview, setLabelPreview] = useState<string>()
   const [name, setName] = useState('')
+  const [brand, setBrand] = useState('')
   const [category, setCategory] = useState<ClothCategory>('OTHER')
   const [color, setColor] = useState('OTHER')
   const [style, setStyle] = useState('OTHER')
@@ -80,6 +81,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     setColor(result.color)
     setStyle(result.style)
     setSeason(result.season)
+    if (result.brand) setBrand(result.brand)
     if (result.name && name === ruleName) setName(result.name)
     if (result.category !== 'OTHER') setRuleHint('')
   }
@@ -185,6 +187,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
           color: g.color,
           style: g.style,
           season: g.season,
+          brand: g.brand ?? '',
           broken: false,
         })
       }
@@ -210,7 +213,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     setBanner(null)
   }
 
-  function updateSplitRow(id: string, field: 'name' | 'category' | 'color' | 'style' | 'season', value: string) {
+  function updateSplitRow(id: string, field: 'name' | 'category' | 'color' | 'style' | 'season' | 'brand', value: string) {
     setSplitRows((prev) =>
       prev?.map((row) => (row.id === id ? { ...row, [field]: value } : row)) ?? prev,
     )
@@ -244,6 +247,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
             color: row.color,
             style: row.style,
             season: row.season,
+            brand: row.brand ?? '',
             sizeLabel: '',
             sizeParsed: null,
             note: note.trim(),
@@ -304,6 +308,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
         color,
         style,
         season,
+        brand: brand.trim(),
         sizeLabel: sizeLabel.trim(),
         sizeParsed,
         note: note.trim(),
@@ -415,6 +420,11 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
           <label className="block space-y-1">
             <span className="text-xs text-gray-400">名称</span>
             <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="例如：白色短袖 T 恤" />
+          </label>
+
+          <label className="block space-y-1">
+            <span className="text-xs text-gray-400">品牌参考（可选，未经核验）</span>
+            <input className={inputClass} value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="仅 logo 清晰时填写，可留空" />
           </label>
 
           <div className="grid grid-cols-3 gap-2">

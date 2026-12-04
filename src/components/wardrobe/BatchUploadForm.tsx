@@ -87,6 +87,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             color: 'OTHER',
             style: 'OTHER',
             season: 'ALL',
+            brand: '',
             broken: true,
           }]
         }
@@ -104,6 +105,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             color: rule.color,
             style: rule.style,
             season: rule.season,
+            brand: '',
             broken: false,
             aiError: true,
             aiErrorReason: quality,
@@ -138,6 +140,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             color: rule.color,
             style: rule.style,
             season: rule.season,
+            brand: '',
             broken: false,
             aiError,
             aiErrorReason,
@@ -158,6 +161,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             color: g.color,
             style: g.style,
             season: g.season,
+            brand: g.brand ?? '',
             broken: false,
           })
         }
@@ -172,6 +176,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
           color: 'OTHER',
           style: 'OTHER',
           season: 'ALL',
+          brand: '',
           broken: true,
         }]
       }
@@ -208,7 +213,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
     }
   }
 
-  function updateRow(id: string, field: 'name' | 'category' | 'color' | 'style' | 'season', value: string) {
+  function updateRow(id: string, field: 'name' | 'category' | 'color' | 'style' | 'season' | 'brand', value: string) {
     setRows((prev) => prev.map((row) => (row.id === id ? { ...row, [field]: value } : row)))
   }
 
@@ -254,6 +259,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
                 color: first.color,
                 style: first.style,
                 season: first.season,
+                brand: first.brand ?? '',
                 aiError: false,
                 aiErrorReason: '',
               }
@@ -295,6 +301,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
           color: row.color,
           style: row.style,
           season: row.season,
+          brand: row.brand ?? '',
           sizeLabel: '',
           sizeParsed: null,
           note: '',

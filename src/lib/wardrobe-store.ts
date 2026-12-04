@@ -9,6 +9,8 @@ export interface WardrobeRecord {
   color: string
   style: string
   season: Season
+  /** 品牌参考：仅 AI 在 logo 清晰时填写；可空，未经核验 */
+  brand?: string
   sizeLabel: string
   sizeParsed: SizeParsed | null
   note: string

@@ -95,6 +95,9 @@ export default function ClothCard({
           <span>{styleLabel(record.style)}</span>
           {record.sizeLabel && <span>· 尺码 {record.sizeLabel}</span>}
         </div>
+        {record.brand && (
+          <p className="text-[11px] text-gray-400">品牌参考：{record.brand}·未经核验</p>
+        )}
         {fit && (
           <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${fit.className}`}>
             {fit.label}

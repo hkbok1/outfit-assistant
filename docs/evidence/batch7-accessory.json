@@ -1,0 +1,21 @@
+{
+  "form": {
+    "category": "ACCESSORY",
+    "catOptions": [
+      "TOP",
+      "BOTTOM",
+      "OUTER",
+      "DRESS",
+      "SHOES",
+      "ACCESSORY",
+      "OTHER"
+    ],
+    "name": "bag",
+    "brandPlaceholder": "仅 logo 清晰时填写，可留空"
+  },
+  "filter": true,
+  "count": 1,
+  "hasBrandText": true,
+  "hasAccessory": true,
+  "errors": []
+}

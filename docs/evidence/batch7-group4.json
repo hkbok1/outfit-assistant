@@ -1,0 +1,39 @@
+{
+  "generatedAt": "2026-12-04T15:46:22.986Z",
+  "promptHasBrand": true,
+  "accessoryCategoryInOptions": true,
+  "bag": {
+    "status": 200,
+    "category": "ACCESSORY",
+    "name": "白色链条包",
+    "brand": ""
+  },
+  "noLogo": [
+    {
+      "label": "tee",
+      "status": 200,
+      "brand": "",
+      "name": "白色短袖T恤"
+    },
+    {
+      "label": "pants",
+      "status": 200,
+      "brand": "",
+      "name": "米色阔腿长裤"
+    },
+    {
+      "label": "dress",
+      "status": 200,
+      "brand": "",
+      "name": "碎花荷叶边连衣裙"
+    }
+  ],
+  "logo": {
+    "status": 200,
+    "brand": "NIKE",
+    "name": "白色短袖T恤"
+  },
+  "oldBackupVersion": 2,
+  "oldBackupCount": 1,
+  "newSchema": 2
+}

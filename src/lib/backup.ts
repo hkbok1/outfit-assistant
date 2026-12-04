@@ -11,7 +11,7 @@ import {
 import { getProfile, saveProfile } from './profile-store'
 import { CATEGORY_OPTIONS, SEASON_OPTIONS, COLOR_OPTIONS, STYLE_OPTIONS } from './tagging'
 
-export const BACKUP_SCHEMA_VERSION = 1
+export const BACKUP_SCHEMA_VERSION = 2
 /** 单文件导入大小前置提示阈值：100MB */
 export const BACKUP_SIZE_WARN_BYTES = 100 * 1024 * 1024
 
@@ -27,6 +27,8 @@ interface BackupCloth {
   color: string
   style: string
   season: Season
+  /** 品牌参考；v1 旧备份没有该字段 */
+  brand?: string
   sizeLabel: string
   sizeParsed: SizeParsed | null
   note: string
@@ -83,6 +85,7 @@ export async function buildBackup(): Promise<BackupFile> {
       color: c.color,
       style: c.style,
       season: c.season,
+      brand: c.brand ?? '',
       sizeLabel: c.sizeLabel,
       sizeParsed: c.sizeParsed,
       note: c.note,
@@ -122,8 +125,9 @@ export function parseBackup(text: string): BackupFile {
     throw new Error('备份文件不是有效 JSON，未导入任何数据')
   }
   if (!isObject(raw)) throw new Error('备份文件结构不正确，未导入任何数据')
-  if (raw.schemaVersion !== BACKUP_SCHEMA_VERSION) {
-    throw new Error(`备份版本不支持（当前 ${BACKUP_SCHEMA_VERSION}，文件 ${String(raw.schemaVersion)}），未导入任何数据`)
+  const version = raw.schemaVersion
+  if (version !== 1 && version !== 2) {
+    throw new Error(`备份版本不支持（当前 ${BACKUP_SCHEMA_VERSION}，文件 ${String(version)}），未导入任何数据`)
   }
   if (!Array.isArray(raw.clothes)) throw new Error('备份文件缺少衣物清单，未导入任何数据')
 
@@ -139,6 +143,7 @@ export function parseBackup(text: string): BackupFile {
       color: pickEnum(COLOR_VALUES, item.color, 'OTHER'),
       style: pickEnum(STYLE_VALUES, item.style, 'OTHER'),
       season: pickEnum(SEASON_VALUES, item.season, 'ALL'),
+      brand: typeof item.brand === 'string' ? item.brand.trim().slice(0, 20) : '',
       sizeLabel: typeof item.sizeLabel === 'string' ? item.sizeLabel : '',
       sizeParsed: isObject(item.sizeParsed) ? (item.sizeParsed as SizeParsed) : null,
       note: typeof item.note === 'string' ? item.note : '',
@@ -182,6 +187,7 @@ export async function importBackup(backup: BackupFile): Promise<ImportSummary> {
         color: item.color,
         style: item.style,
         season: item.season,
+        brand: item.brand ?? '',
         sizeLabel: item.sizeLabel,
         sizeParsed: item.sizeParsed,
         note: item.note,

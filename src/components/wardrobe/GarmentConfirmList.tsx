@@ -18,6 +18,8 @@ export interface EditableGarmentRow {
   color: string
   style: string
   season: Season
+  /** 品牌参考：可空；UI 标注未经核验 */
+  brand?: string
   /** 解码失败：标红，可移除，不参与保存 */
   broken: boolean
   /** AI 识别失败标记（不阻断，标签保持规则预填 / 默认） */
@@ -28,7 +30,7 @@ export interface EditableGarmentRow {
   duplicate?: boolean
 }
 
-type EditableField = 'name' | 'category' | 'color' | 'style' | 'season'
+type EditableField = 'name' | 'category' | 'color' | 'style' | 'season' | 'brand'
 
 interface GarmentConfirmListProps {
   rows: EditableGarmentRow[]
@@ -135,6 +137,15 @@ export default function GarmentConfirmList({
                     </option>
                   ))}
                 </select>
+              </label>
+              <label className="col-span-3 block space-y-1">
+                <span className="text-xs text-gray-400">品牌参考（可选，未经核验）</span>
+                <input
+                  className={inputClass}
+                  value={row.brand ?? ''}
+                  placeholder="仅 logo 清晰时填写，可留空"
+                  onChange={(e) => onUpdate(row.id, 'brand', e.target.value)}
+                />
               </label>
               <label className="block space-y-1">
                 <span className="text-xs text-gray-400">风格</span>

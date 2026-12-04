@@ -187,3 +187,5 @@
 - **批七组二**：多选/全选/批量删除二次确认；取消 30→30、确认 30→0；证据 batch7-bulk-delete.*。
 
 - **批七组三**：2 路并发，10 张 10.0s；首屏 576ms；FC 30/min；preconnect/preload/SW v3。证据 batch7-speed10.*、batch7-first-screen.json。
+
+- **批七组四**：配饰识别/筛选/保存；品牌可选字段与备份 v2；证据 batch7-group4.json、batch7-accessory.*。
