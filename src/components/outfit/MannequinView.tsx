@@ -47,7 +47,9 @@ export default function MannequinView({ pieces, band, sceneKey }: MannequinViewP
   const [mode, setMode] = useState<'assembled' | 'layered'>('assembled')
   // 整套图回落级：scene 场景图 → band 默认档图 → failed 进分层色块
   const [stage, setStage] = useState<'scene' | 'band' | 'failed'>('scene')
-  const bySlot = new Map(pieces.map((p) => [p.slot, p]))
+  const bySlot = new Map(
+    pieces.filter((p) => p.label !== '无').map((p) => [p.slot, p]),
+  )
 
   const sceneSrc = outfitImageSrc(band, sceneKey)
   const fallbackSrc = bandImageSrc(band)

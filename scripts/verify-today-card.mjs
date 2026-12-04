@@ -55,7 +55,8 @@ for (const scene of SCENES) {
     }
     for (const piece of pieces) {
       if (!OUTFIT_SLOT_ORDER.includes(piece.slot)) fail(`${scene}-${band} 非法槽位 ${piece.slot}`)
-      if (!piece.label || piece.label === piece.asset || !ASSET_LABELS[piece.asset]) {
+      const emptyAccessory = piece.slot === 'ACCESSORY' && piece.asset === '' && piece.label === '无'
+      if (!emptyAccessory && (!piece.label || piece.label === piece.asset || !ASSET_LABELS[piece.asset])) {
         fail(`${scene}-${band}/${piece.slot} 没有具体单品描述：${piece.asset}`)
       }
       if (piece.label.includes('或')) fail(`${scene}-${band}/${piece.slot} 仍是泛化文案：${piece.label}`)
@@ -91,7 +92,8 @@ for (const band of BANDS) {
   }
   for (const piece of pieces) {
     if (!OUTFIT_SLOT_ORDER.includes(piece.slot)) fail(`公式态 ${band} 非法槽位 ${piece.slot}`)
-    if (!piece.label || piece.label === piece.asset || !ASSET_LABELS[piece.asset]) {
+    const emptyAccessory = piece.slot === 'ACCESSORY' && piece.asset === '' && piece.label === '无'
+    if (!emptyAccessory && (!piece.label || piece.label === piece.asset || !ASSET_LABELS[piece.asset])) {
       fail(`公式态 ${band}/${piece.slot} 没有具体单品描述：${piece.asset}`)
     }
     if (piece.label.includes('或')) fail(`公式态 ${band}/${piece.slot} 仍是泛化文案：${piece.label}`)
@@ -114,7 +116,10 @@ for (const [slot, label] of Object.entries(defaultExpected)) {
     fail(`23℃ 公式态 ${slot} 期望「${label}」，实际「${warmDefault.get(slot)?.label ?? '缺失'}」`)
   }
 }
-if (warmDefault.has('ACCESSORY')) fail('23℃ 公式态 WARM 图无包，左栏不应有配饰行')
-else pass('公式态 23℃ WARM：浅蓝衬衫/卡其直筒裤/白运动鞋，无包，与 WARM.png 一致')
+if (warmDefault.get('ACCESSORY')?.label !== '无') {
+  fail(`23℃ 公式态 WARM 配饰行应为「无」，实际「${warmDefault.get('ACCESSORY')?.label ?? '缺失'}」`)
+} else {
+  pass('公式态 23℃ WARM：浅蓝衬衫/卡其直筒裤/白运动鞋/配饰无，与 WARM.png 一致')
+}
 
 process.exit(failures.length ? 1 : 0)

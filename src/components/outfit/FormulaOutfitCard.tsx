@@ -105,7 +105,7 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned }: FormulaO
         <div className="today-outfit-columns">
           <div className="today-outfit-text space-y-2.5">
             {displayPieces.map((piece, index) => {
-              const ownedCloth = ownedBySlot.get(piece.slot)
+              const ownedCloth = piece.label === '无' ? undefined : ownedBySlot.get(piece.slot)
               return (
                 <div key={piece.slot} className="flex items-center gap-3">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-600">

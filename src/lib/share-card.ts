@@ -87,7 +87,9 @@ async function drawMannequin(
   }
 
   // 衣物分层：下装 → 上装 → 外套 → 配饰 → 鞋；色块占位兜底（插画整套图接入后覆盖此层）
-  const bySlot = new Map(outfit.pieces.map((p) => [p.slot, p]))
+  const bySlot = new Map(
+    outfit.pieces.filter((p) => p.label !== '无').map((p) => [p.slot, p]),
+  )
   const order: Slot[] = ['BOTTOM', 'TOP', 'OUTER', 'ACCESSORY', 'SHOES']
   for (const slot of order) {
     if (!bySlot.has(slot)) continue

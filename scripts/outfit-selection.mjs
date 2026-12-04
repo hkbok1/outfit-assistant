@@ -143,23 +143,27 @@ export const FORMULA_PIECES = {
     { slot: 'TOP', asset: 'top-tee-white-cropped', label: '白色圆领短袖T恤' },
     { slot: 'BOTTOM', asset: 'shorts-cotton', label: '浅蓝色牛仔短裤' },
     { slot: 'SHOES', asset: 'sandals', label: '白色凉鞋' },
+    { slot: 'ACCESSORY', asset: '', label: '无' },
   ],
   WARM: [
     { slot: 'TOP', asset: 'shirt-chambray', label: '浅蓝色棉质衬衫' },
     { slot: 'BOTTOM', asset: 'pants-straight', label: '卡其色直筒长裤' },
     { slot: 'SHOES', asset: 'sneakers-white', label: '白色运动鞋' },
+    { slot: 'ACCESSORY', asset: '', label: '无' },
   ],
   MILD: [
     { slot: 'TOP', asset: 'top-tee-white-cropped', label: '白色圆领上衣' },
     { slot: 'BOTTOM', asset: 'skirt-pleated', label: '浅灰色及膝半裙' },
     { slot: 'OUTER', asset: 'knit-cardigan', label: '米白色针织开衫' },
     { slot: 'SHOES', asset: 'shoes-flats-white', label: '白色浅口平底鞋' },
+    { slot: 'ACCESSORY', asset: '', label: '无' },
   ],
   COOL: [
     { slot: 'TOP', asset: 'knit-sweater', label: '深灰色高领毛衣' },
     { slot: 'BOTTOM', asset: 'pants-straight', label: '黑色直筒长裤' },
     { slot: 'OUTER', asset: 'trench-beige', label: '浅卡其色中长风衣' },
     { slot: 'SHOES', asset: 'boots-ankle', label: '黑色短靴' },
+    { slot: 'ACCESSORY', asset: '', label: '无' },
   ],
   CHILLY: [
     { slot: 'TOP', asset: 'knit-sweater', label: '浅灰色高领针织衫' },
@@ -181,11 +185,15 @@ export const FORMULA_PIECES = {
 export function resolveOutfitPieces(band, sceneKey) {
   if (!sceneKey) return FORMULA_PIECES[band] ?? []
   const slots = resolveSlots(band, sceneKey)
-  return OUTFIT_SLOT_ORDER.filter((slot) => slots[slot]).map((slot) => ({
+  const pieces = OUTFIT_SLOT_ORDER.filter((slot) => slots[slot]).map((slot) => ({
     slot,
     asset: slots[slot],
     label: ASSET_LABELS[slots[slot]] ?? slots[slot],
   }))
+  if (!pieces.some((piece) => piece.slot === 'ACCESSORY')) {
+    pieces.push({ slot: 'ACCESSORY', asset: '', label: '无' })
+  }
+  return pieces
 }
 
 /** 场景态/公式态共用：一次性给出选品列表与对应整套图，禁止文图各取一条流水线 */
