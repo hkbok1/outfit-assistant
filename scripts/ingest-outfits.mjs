@@ -49,13 +49,13 @@ function usage() {
     '  --manifest    manifest 输出路径（默认 <out>/manifest.json）',
     '  --report      加工报告路径（默认 <out>/ingest-report.json）',
     '  --anchor-sha  附录 A 锚点 prompt 的 SHA-256（记录来源）',
-    '  --anchor-id   锚点版本（默认 anchor-v1.1；首轮基线参考可用 anchor-v1.0-reference）',
+    '  --anchor-id   锚点版本（默认 anchor-v1.2；历史基线可用 anchor-v1.0-reference）',
     '  --help        显示帮助',
   ].join('\n')
 }
 
 function parseArgs(argv) {
-  const opts = { input: '', out: '', set: 6, manifest: '', report: '', anchorSha: '', anchorId: 'anchor-v1.1', help: false }
+  const opts = { input: '', out: '', set: 6, manifest: '', report: '', anchorSha: '', anchorId: 'anchor-v1.2', help: false }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     if (arg === '--help' || arg === '-h') opts.help = true

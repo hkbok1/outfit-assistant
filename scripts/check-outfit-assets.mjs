@@ -82,7 +82,7 @@ async function main() {
   if (spec.format !== 'png') fail(`spec.format 必须 png，实际 ${spec.format}`)
   if (spec.lossless !== true) fail('spec.lossless 必须为 true（禁止 palette/有损压缩）')
   if (!spec.maxBytes || spec.maxBytes > 300 * 1024) fail('spec.maxBytes 必须 ≤300KB')
-  if (!manifest.anchor || manifest.anchor.id !== 'anchor-v1.1') fail('manifest.anchor.id 必须是 anchor-v1.1')
+  if (!manifest.anchor || manifest.anchor.id !== 'anchor-v1.2') fail('manifest.anchor.id 必须是 anchor-v1.2')
 
   const outfits = Array.isArray(manifest.outfits) ? manifest.outfits : []
   const names = outfits.map((item) => item.file)
