@@ -1,6 +1,6 @@
 # 国内云函数代理（阿里云 FC 事件函数）
 
-`index.mjs` 是 event 格式函数，逻辑与 `worker/worker.js` 对齐：识衣 `/vision`、点评 `/stylist`，服务侧带 Key 透传 DeepSeek。**Key 只存函数环境变量 `DEEPSEEK_API_KEY`，不进前端、不进仓库。**
+`index.mjs` 是 event 格式函数：识衣 `/vision`、点评 `/stylist`、天气 `/weather`，服务侧带 Key 透传 DeepSeek / 和风。**Key 只存函数环境变量 `DEEPSEEK_API_KEY` / `QWEATHER_KEY`，不进前端、不进仓库。**
 
 > 背景：Cloudflare `*.workers.dev` 默认域名在国内被 DNS 污染/阻断；本目录是国内直连备选方案。
 
@@ -32,9 +32,18 @@
 
 ## 三、路径对齐（重要）
 
-- 代码精确匹配 `/vision`、`/stylist`。
+- 代码精确匹配 `/vision`、`/stylist`、`GET /weather`（`type=now|3d&location=lat,lon`）。
 - HTTP 触发器路径留根、不带前缀；若加了 `/prod/` 之类前缀，需在 `index.mjs` 路径判断里去掉该前缀。
 - 前端代理基地址填函数域名根，如 `https://<id>.<region>.fcapp.run`，前端自动拼 `/vision`、`/stylist`。
+
+## 三·一、天气代理（新增）
+
+- 环境变量新增 `QWEATHER_KEY`（和风控制台个人项目 Key）；Host 固定 `nw4ewwcnq8.re.qweatherapi.com`。
+- 前端只请求 `/weather`，不直连和风、不再含 Key。
+- 验证：
+  `curl -i -H "Origin: https://hkb-outfit.surge.sh" "https://outfit-proxy-efcmerkyvb.cn-hangzhou.fcapp.run/weather?type=now&location=116.4,39.9"`
+  预期 200，返回和风 JSON（`code:"200"`、`now.temp`、`now.text`、`now.humidity` 等）。
+- 未配 Key → 500 `weather_not_configured`；非白名单 Origin → 403；路径错 → 404。
 
 ## 四、本地自测（已通过）
 
