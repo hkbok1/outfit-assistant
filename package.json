@@ -1,11 +1,11 @@
-{
+﻿{
   "name": "outfit-assistant",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/fallback.mjs",
+    "build": "node scripts/check-outfit-assets.mjs && tsc -b && vite build && node scripts/fallback.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "db:push": "prisma db push",
@@ -33,3 +33,4 @@
     "vite": "^8.4.0"
   }
 }
+

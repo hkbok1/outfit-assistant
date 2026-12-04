@@ -933,3 +933,13 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **新增硬项**：30 张内部背景一致性——24 张场景必须使用 R2 同款加强 prompt 模板；投影/纸纹/灰面离群即退回重生；此项 FAIL 与原硬项同权。清单见 docs/batch5-scene-brief.md。
 - **代码/校验**：ingest 默认 anchor id v1.2；check-outfit-assets 必须 v1.2；build 校验仍待正式 30 张 manifest 接入（当前 6 张阶段不接线，避免半量 manifest 卡构建）。
 - **边界**：未动 public/、未替换线上 30 张、未进 24 张、未接 build 校验；24 张由用户/小爱按 brief 生成交付。本记录随本次独立提交入库；commit hash 见交付报告/main 最新。
+
+
+### 52. 批五 v1.2 30 张整套图上线（K90 待终验，2026-12-04）
+
+- **30/30**：6 张 R2 默认档 + 24 张场景按 docs/batch5-scene-brief.md 生成；512×512 无损 PNG、≤300KB；水印纯白覆盖；逐张对齐/跨图一致/暖褐线稿/背景与灰面（v1.2 口径）PASS；30 张内部背景一致性未发现离群。
+- **断言/构建**：30 张 60 对断言 **60/60**；check-outfit-assets 已接入 npm run build，build 通过；public/illustrations/outfits 已替换为 v1.2 30 张 + manifest。
+- **真机**：REDMI K90 Ultra 真机尚未核验；不以代码走查替代。K90 通过后再签收批五。
+- **线上**：资产独立提交后进 CI/部署；线上 30 张/JS 哈希待 CI 后核对。
+- **边界**：raw/incoming 未入库；K90 前不宣称批五终验全过。
+- **记录**：30 行表 docs/batch5-outfit-review.md；contact sheet docs/evidence/batch5-30-contact.png；commit hash 见交付报告/main 最新。
