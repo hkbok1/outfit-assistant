@@ -1,0 +1,429 @@
+{
+  "generatedAt": "2026-12-04T12:21:04.912Z",
+  "promptHasOnePieceRule": true,
+  "promptHasMannequinRule": true,
+  "assets": {
+    "onePiece": "public/illustrations/dress-floral.png ×5（实际资产清单；前 3 次即 A 回归）",
+    "multi": [
+      "public/illustrations/outfits/HOT.png（3件）",
+      "public/illustrations/outfits/COMMUTE-WARM.png（4件）",
+      "public/illustrations/outfits/FREEZING.png（6件）"
+    ],
+    "nonGarment": "public/illustrations/mannequin-base-female.png ×5"
+  },
+  "A": {
+    "dress3": true,
+    "dressCounts": [
+      1,
+      1,
+      1
+    ],
+    "mannequinEmpty": true,
+    "mannequinCount": 0
+  },
+  "B": {
+    "onePiece5": true,
+    "onePieceCounts": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "multiOk": true,
+    "multi": [
+      {
+        "label": "multi-HOT.png",
+        "count": 3,
+        "expected": 3,
+        "ok": true
+      },
+      {
+        "label": "multi-COMMUTE-WARM.png",
+        "count": 4,
+        "expected": 4,
+        "ok": true
+      },
+      {
+        "label": "multi-FREEZING.png",
+        "count": 6,
+        "expected": 6,
+        "ok": true
+      }
+    ],
+    "nonGarment5": true,
+    "nonGarmentCounts": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "results": [
+    {
+      "label": "one-piece-1",
+      "status": 200,
+      "ms": 1451,
+      "count": 1,
+      "garments": [
+        {
+          "category": "DRESS",
+          "color": "PRINT",
+          "style": "SWEET",
+          "season": "SUMMER",
+          "name": "碎花荷叶边连衣裙",
+          "bbox": [
+            0.02,
+            0.02,
+            0.96,
+            0.96
+          ],
+          "confidence": 0.9
+        }
+      ],
+      "error": null
+    },
+    {
+      "label": "one-piece-2",
+      "status": 200,
+      "ms": 1039,
+      "count": 1,
+      "garments": [
+        {
+          "category": "DRESS",
+          "color": "PRINT",
+          "style": "SWEET",
+          "season": "SUMMER",
+          "name": "碎花荷叶边连衣裙",
+          "bbox": [
+            0.02,
+            0.02,
+            0.96,
+            0.96
+          ],
+          "confidence": 0.92
+        }
+      ],
+      "error": null
+    },
+    {
+      "label": "one-piece-3",
+      "status": 200,
+      "ms": 1304,
+      "count": 1,
+      "garments": [
+        {
+          "category": "DRESS",
+          "color": "PRINT",
+          "style": "SWEET",
+          "season": "SUMMER",
+          "name": "碎花荷叶边连衣裙",
+          "bbox": [
+            0.02,
+            0.02,
+            0.96,
+            0.96
+          ],
+          "confidence": 0.92
+        }
+      ],
+      "error": null
+    },
+    {
+      "label": "one-piece-4",
+      "status": 200,
+      "ms": 1048,
+      "count": 1,
+      "garments": [
+        {
+          "category": "DRESS",
+          "color": "PRINT",
+          "style": "SWEET",
+          "season": "SUMMER",
+          "name": "碎花荷叶边连衣裙",
+          "bbox": [
+            0.02,
+            0.02,
+            0.96,
+            0.96
+          ],
+          "confidence": 0.92
+        }
+      ],
+      "error": null
+    },
+    {
+      "label": "one-piece-5",
+      "status": 200,
+      "ms": 900,
+      "count": 1,
+      "garments": [
+        {
+          "category": "DRESS",
+          "color": "PRINT",
+          "style": "SWEET",
+          "season": "SUMMER",
+          "name": "碎花荷叶边连衣裙",
+          "bbox": [
+            0.02,
+            0.02,
+            0.76,
+            0.96
+          ],
+          "confidence": 0.92
+        }
+      ],
+      "error": null
+    },
+    {
+      "label": "mannequin-a",
+      "status": 200,
+      "ms": 681,
+      "count": 0,
+      "garments": [],
+      "error": null
+    },
+    {
+      "label": "multi-HOT.png",
+      "status": 200,
+      "ms": 977,
+      "count": 3,
+      "garments": [
+        {
+          "category": "TOP",
+          "color": "WHITE",
+          "style": "CASUAL",
+          "season": "SUMMER",
+          "name": "白色短袖T恤",
+          "bbox": [
+            0.38,
+            0.18,
+            0.24,
+            0.22
+          ],
+          "confidence": 0.95
+        },
+        {
+          "category": "BOTTOM",
+          "color": "BLUE",
+          "style": "CASUAL",
+          "season": "SUMMER",
+          "name": "蓝色牛仔短裤",
+          "bbox": [
+            0.39,
+            0.38,
+            0.22,
+            0.15
+          ],
+          "confidence": 0.95
+        },
+        {
+          "category": "SHOES",
+          "color": "WHITE",
+          "style": "CASUAL",
+          "season": "SUMMER",
+          "name": "白色凉鞋",
+          "bbox": [
+            0.42,
+            0.78,
+            0.16,
+            0.18
+          ],
+          "confidence": 0.85
+        }
+      ],
+      "error": null
+    },
+    {
+      "label": "multi-COMMUTE-WARM.png",
+      "status": 200,
+      "ms": 1763,
+      "count": 4,
+      "garments": [
+        {
+          "category": "TOP",
+          "color": "WHITE",
+          "style": "CASUAL",
+          "season": "SPRING",
+          "name": "白色长袖衬衫",
+          "bbox": [
+            0.36,
+            0.22,
+            0.28,
+            0.36
+          ],
+          "confidence": 0.95
+        },
+        {
+          "category": "BOTTOM",
+          "color": "BLUE",
+          "style": "CASUAL",
+          "season": "SPRING",
+          "name": "浅蓝阔腿牛仔裤",
+          "bbox": [
+            0.34,
+            0.44,
+            0.32,
+            0.48
+          ],
+          "confidence": 0.95
+        },
+        {
+          "category": "SHOES",
+          "color": "BROWN",
+          "style": "VINTAGE",
+          "season": "AUTUMN",
+          "name": "棕色乐福鞋",
+          "bbox": [
+            0.31,
+            0.89,
+            0.38,
+            0.08
+          ],
+          "confidence": 0.9
+        },
+        {
+          "category": "ACCESSORY",
+          "color": "WHITE",
+          "style": "CASUAL",
+          "season": "ALL",
+          "name": "白色链条包",
+          "bbox": [
+            0.56,
+            0.56,
+            0.12,
+            0.16
+          ],
+          "confidence": 0.85
+        }
+      ],
+      "error": null
+    },
+    {
+      "label": "multi-FREEZING.png",
+      "status": 200,
+      "ms": 1947,
+      "count": 6,
+      "garments": [
+        {
+          "category": "OUTER",
+          "color": "BLACK",
+          "style": "CASUAL",
+          "season": "WINTER",
+          "name": "黑色长款羽绒服",
+          "bbox": [
+            0.33,
+            0.25,
+            0.34,
+            0.52
+          ],
+          "confidence": 0.95
+        },
+        {
+          "category": "TOP",
+          "color": "WHITE",
+          "style": "CASUAL",
+          "season": "WINTER",
+          "name": "白色高领毛衣",
+          "bbox": [
+            0.42,
+            0.27,
+            0.17,
+            0.28
+          ],
+          "confidence": 0.9
+        },
+        {
+          "category": "BOTTOM",
+          "color": "BLUE",
+          "style": "CASUAL",
+          "season": "AUTUMN",
+          "name": "蓝色直筒牛仔裤",
+          "bbox": [
+            0.42,
+            0.53,
+            0.16,
+            0.3
+          ],
+          "confidence": 0.9
+        },
+        {
+          "category": "ACCESSORY",
+          "color": "WHITE",
+          "style": "CASUAL",
+          "season": "WINTER",
+          "name": "白色针织毛线帽",
+          "bbox": [
+            0.44,
+            0.03,
+            0.12,
+            0.11
+          ],
+          "confidence": 0.9
+        },
+        {
+          "category": "ACCESSORY",
+          "color": "WHITE",
+          "style": "CASUAL",
+          "season": "WINTER",
+          "name": "白色流苏围巾",
+          "bbox": [
+            0.44,
+            0.16,
+            0.14,
+            0.16
+          ],
+          "confidence": 0.85
+        },
+        {
+          "category": "SHOES",
+          "color": "BEIGE",
+          "style": "CASUAL",
+          "season": "WINTER",
+          "name": "米色毛边雪地靴",
+          "bbox": [
+            0.4,
+            0.82,
+            0.2,
+            0.14
+          ],
+          "confidence": 0.85
+        }
+      ],
+      "error": null
+    },
+    {
+      "label": "non-garment-1",
+      "status": 200,
+      "ms": 1079,
+      "count": 0,
+      "garments": [],
+      "error": null
+    },
+    {
+      "label": "non-garment-2",
+      "status": 200,
+      "ms": 965,
+      "count": 0,
+      "garments": [],
+      "error": null
+    },
+    {
+      "label": "non-garment-3",
+      "status": 200,
+      "ms": 814,
+      "count": 0,
+      "garments": [],
+      "error": null
+    },
+    {
+      "label": "non-garment-4",
+      "status": 200,
+      "ms": 805,
+      "count": 0,
+      "garments": [],
+      "error": null
+    }
+  ]
+}

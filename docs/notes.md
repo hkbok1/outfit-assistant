@@ -989,3 +989,6 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **429 模拟**：`scripts/verify-vision-retry.mjs` 用 app 实际使用的 `fetchVisionWith429Retry` 跑 429→Retry-After 60s→429→40s→200；连续 429 三次返回 rateLimited；已接入 `npm run build`，CI 执行。
 - **P2-29 收口**：单件/批量共用 `interpretVisionOutcome`，错误/多件/低置信解释不再各写一份；verify-vision-batch 增加源码断言。
 - **UI 验受**：真实 Edge 30 张批量上传 → IndexedDB count=30、列表“共 30 件衣物”、控制台 error=0；`/weather` 阻断后 openmeteo 成功、无错误条。证据 docs/ui-acceptance.md、docs/evidence/ui-30-result.json、wardrobe-30-*.png、weather-fallback-ui.png。
+- **A/B 口径修订（批准人：用户/我）**：废止“30 张不同资产严格 30 条”，理由：30 进 30 与“同框多件拆分”产品逻辑冲突；改为 B 组①一体衣 5→5、②多件 3→真实件数 3/4/6、③非衣物 5→0。A 连衣裙 3 次各 1、mannequin 空数组。证据 docs/evidence/vision-groups.json。
+- **C 保存同步**：BatchUploadForm setSummary 后立即 onSaved 仅刷新父页，表单保持打开；summary 阻止重复保存；UI 实测顶部“共30件”、saveButtonAfter 空、count 30、error 0。证据 wardrobe-30-saved-sync.png。
+- **D**：删 functions/aliyun-fc/index.mjs:178 unused catch；lint 0 errors/4 warnings（4 条均 set-state；第6条与旧 unused 均已消除）。

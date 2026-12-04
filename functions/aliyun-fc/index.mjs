@@ -175,7 +175,7 @@ export const handler = async function handler(event) {
   }
   try {
     return await handlePost(evt, origin)
-  } catch (err) {
+  } catch {
     return jsonResponse(502, { error: 'proxy_upstream_error' }, origin)
   }
 }

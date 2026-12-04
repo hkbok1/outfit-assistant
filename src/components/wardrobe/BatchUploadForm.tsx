@@ -238,6 +238,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
   }
 
   async function handleSaveAll() {
+    if (saving || summary) return
     setSaving(true)
     const profile = await getProfile().catch(() => null)
     let success = 0
@@ -275,6 +276,8 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
 
     setSummary({ success, fail, dup })
     setSaving(false)
+    // 只刷新父页 records；batch 表单保持打开，汇总照显。summary 已阻止二次保存。
+    onSaved()
   }
 
   const validCount = rows.filter((row) => !row.broken).length
@@ -341,7 +344,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={summary ? onSaved : onCancel}
+              onClick={onCancel}
               className="rounded-lg px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-50"
             >
               {summary ? '完成' : '取消'}

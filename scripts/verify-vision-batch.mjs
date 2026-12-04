@@ -34,10 +34,12 @@ check(/imageQualityIssue/.test(batch), '批量未做低质图前置')
 check(/fallbackTitle/.test(batch), '批量失败标题未清洗文件编号')
 check(/interpretVisionOutcome/.test(vision), '缺少共用结果解释器')
 check(/interpretVisionOutcome/.test(batch) && /interpretVisionOutcome/.test(cloth), '单件/批量未共用结果解释器')
+check(vision.includes('一体衣计 1 件'), 'prompt 缺少一体衣 1 件规则')
+check(vision.includes('人台素体'), 'prompt 缺少素体图空数组规则')
 
 if (failures.length) {
   for (const failure of failures) console.error(`[FAIL] ${failure}`)
   process.exit(1)
 }
-console.log(`[PASS] 批量节流窗口：30 张 × ${batchInterval}ms，任意 60s <=10 次`)
-console.log('[PASS] 429 退避/rate-limit 文案/逐行重试/低质图前置均已接入')
+console.log(`[PASS] 批量节流窗口：示例 30 张 × ${batchInterval}ms，任意 60s <=10 次（仅节流，不是 30 进 30 计数断言）`)
+console.log('[PASS] 429 退避/rate-limit 文案/逐行重试/低质图前置/一体衣+素体 prompt 规则均已接入')

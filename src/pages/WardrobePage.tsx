@@ -105,8 +105,7 @@ export default function WardrobePage() {
       {showBatch && (
         <BatchUploadForm
           onSaved={() => {
-            setShowBatch(false)
-            refresh()
+            void refresh()
           }}
           onCancel={() => setShowBatch(false)}
         />
