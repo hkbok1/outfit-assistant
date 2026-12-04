@@ -166,7 +166,7 @@ export const handler = async function handler(event) {
   if (method === 'GET' && path === '/weather') {
     try {
       return await handleWeather(evt, origin)
-    } catch (err) {
+    } catch {
       return jsonResponse(502, { error: 'weather_upstream_error' }, origin)
     }
   }
