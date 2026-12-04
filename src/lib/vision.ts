@@ -5,6 +5,8 @@ import {
   COLOR_OPTIONS,
   STYLE_OPTIONS,
   SEASON_OPTIONS,
+  categoryLabel,
+  colorLabel,
 } from './tagging'
 import { parseSizeLabel } from './size'
 import { proxyBaseUrl, hasProxy } from './proxy-config'
@@ -86,8 +88,8 @@ const SEASON_VALUES = SEASON_OPTIONS.map((o) => o.value)
 
 /** 代理识衣端点；Key 由代理服务侧持有，前端不带 Authorization */
 const VISION_MODEL = 'deepseek-flash'
-/** 识别请求超时：15 秒（多件分析更慢） */
-const VISION_TIMEOUT_MS = 15000
+/** 识别请求超时：30 秒（多件/多套场景更慢） */
+const VISION_TIMEOUT_MS = 30000
 /** 压缩后图片长边上限（px） */
 const MAX_EDGE = 1024
 const JPEG_QUALITY = 0.85
@@ -104,21 +106,49 @@ export interface VisionTagResult {
   name: string
   /** 归一化包围盒；缺失 / 非法为 null，保存时回退整图 */
   bbox: Bbox | null
+  /** 0~1 置信度；模型未给时用启发式值，日志会注明来源 */
+  confidence?: number
+  confidenceSource?: 'model' | 'heuristic'
 }
 
 export type VisionStatus = 'ok' | 'error' | 'no-key'
+
+export type VisionFailureReason =
+  | 'no-key'
+  | 'decode'
+  | 'timeout'
+  | 'network'
+  | 'http'
+  | 'empty-content'
+  | 'parse'
+  | 'no-garment'
+  | 'unmapped'
+  | 'unknown'
+
+export type VisionShotType = 'single' | 'multi' | 'scene'
 
 export interface VisionRecognizeOutcome {
   status: VisionStatus
   /** ok 时识别出的衣物列表（单件长度为 1，多件每件一项） */
   result?: VisionTagResult[]
+  /** 可归因失败原因；ok 时为空 */
+  reason?: VisionFailureReason
+  latencyMs?: number
+  httpStatus?: number
+  rawCount?: number
+  shotType?: VisionShotType
+  lowConfidence?: boolean
+  traceId?: string
+  detail?: string
 }
 
 /** 系统提示词：枚举取值来自现有表单选项，要求模型原样返回 value */
 export const VISION_SYSTEM_PROMPT = [
   '你是衣物标签识别助手。根据用户提供的衣物照片，识别其中的衣物，给出每件的品类、主色、风格、适合季节与中文名称。',
-  '只能从下列枚举中选择取值，并原样返回枚举英文 value，不要自创类别；颜色、风格判断不准填 OTHER；季节不要轻易填 ALL，按下面的季节先例判断。',
-  '画面含多件可区分的衣物（上衣与裤子同框、多套并排等）时，每件输出一个对象，按视觉显著性从高到低排列；单件时数组长度为 1；衣物重叠严重实在无法区分时，只输出最显眼的一件；整图无衣物返回 {"garments":[]}。',
+  '只能从下列枚举中选择取值；可返回枚举英文 value 或对应中文 label（如 TOP 或 上装、WHITE 或 白），不要自创类别；颜色、风格判断不准填 OTHER；季节不要轻易填 ALL，按下面的季节先例判断。',
+  'shotType：SINGLE=单件商品/平铺；MULTI_ITEMS=多件单品同框；OUTFIT_SCENE=店铺陈列/人台/真人穿着整套或多套穿搭的场景照。',
+  '忽略图片角落/边缘的水印、平台标识、文字与抠图羽化残留，不把水印当衣物或主体；白 T 与白 Polo 以领型、门襟、纽扣、袖型区分，Polo 名称写“白色短袖 Polo 衫”，不要一律叫 T 恤。',
+  '画面含多件可区分的衣物（上衣与裤子同框、多套并排等）时，每件输出一个对象，按视觉显著性从高到低排列；单件时数组长度为 1；衣物重叠严重实在无法区分时，只输出最显眼的一件；整图无衣物返回 {"garments":[],"shotType":"SINGLE"}。',
   '分层穿搭也算多件：外套敞开、露出内搭（衬衫/T 恤/针织/马甲等）时，内搭与外层外套分别作为独立一件输出，不要只认外层；下装（裤子/裙子）同样独立成一件。',
   '成对穿戴物品（鞋、袜子、手套等）按「双」计数，按外观判同、与摆放位置无关：颜色与款式相同的两只即为同一双，无论左右、上下、斜对角还是交错摆放；同款 4 只 = 2 双，按颜色/款式两两合并输出 2 个对象，bbox 框住同色两只的并集区域；颜色或款式不同则分别成双；只有确实是单只（如样鞋单独拍摄）才输出一件。上衣、裤子、外套等单件衣物不适用本规则，仍逐件拆分。',
   '单张图最多输出 8 件；超过 8 件时按视觉显著性从低到高截断，只保留最显眼的 8 件。',
@@ -129,8 +159,9 @@ export const VISION_SYSTEM_PROMPT = [
   `风格 style：${STYLE_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `季节 season：${SEASON_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   '名称 name：用中文给出，含品类 + 颜色特征，10 字以内，例如「藏青西装外套」「白色短袖 Polo 衫」；判断不出可留空字符串。',
+  'confidence：每件给 0~1 的自我评估置信度；看不清、遮挡、颜色/品类不确定就给低值，不要一律 0.99。',
   '只输出一个 JSON 对象，不要多余文字、不要 markdown、不要代码块：',
-  '{"garments":[{"category":"...","color":"...","style":"...","season":"...","name":"...","bbox":[0,0,0,0]}]}',
+  '{"shotType":"SINGLE|MULTI_ITEMS|OUTFIT_SCENE","garments":[{"category":"...","color":"...","style":"...","season":"...","name":"...","bbox":[0,0,0,0],"confidence":0.0}]}',
 ].join('\n')
 
 /** 代理是否可用；未配置代理时识衣按无服务静默降级 */
@@ -149,8 +180,8 @@ export async function decodeImageFile(file: File): Promise<boolean> {
   }
 }
 
-/** 同一张图识别结果缓存（衣物数组），避免重复调用 */
-const visionCache = new Map<string, VisionTagResult[]>()
+/** 同一张图识别结果缓存（衣物数组 + 拍摄类型），避免重复调用 */
+const visionCache = new Map<string, { items: VisionTagResult[]; shotType: VisionShotType }>()
 
 function cacheKey(file: File): string {
   return `${file.name}:${file.size}:${file.lastModified}`
@@ -213,8 +244,129 @@ export async function cropBlob(file: Blob, bbox: Bbox | null): Promise<Blob> {
   }
 }
 
-function pickEnum<T extends string>(allowed: readonly T[], raw: unknown, fallback: T): T {
-  return typeof raw === 'string' && (allowed as readonly string[]).includes(raw) ? (raw as T) : fallback
+function rawString(raw: unknown): string {
+  return typeof raw === 'string' ? raw.trim() : ''
+}
+
+const CATEGORY_ALIASES: Array<[ClothCategory, string[]]> = [
+  ['OUTER', ['外套', '大衣', '风衣', '夹克', '棉服', '羽绒', '皮衣']],
+  ['SHOES', ['鞋', '靴', '凉鞋', '拖鞋']],
+  ['ACCESSORY', ['包', '帽', '围巾', '项链', '腰带', '手套', '墨镜', '眼镜', '袜', '配饰']],
+  ['DRESS', ['连衣裙']],
+  ['BOTTOM', ['裤', '裙', '短裤', '长裤', '牛仔']],
+  ['TOP', ['上衣', 't恤', 'tee', 'polo', '衬衫', '衬衣', '卫衣', '毛衣', '针织', '背心', '吊带', '开衫', '短袖', '长袖']],
+]
+
+const COLOR_ALIASES: Array<[string, string[]]> = [
+  ['BLACK', ['黑']],
+  ['GRAY', ['灰']],
+  ['BEIGE', ['米', '杏']],
+  ['WHITE', ['白']],
+  ['BROWN', ['棕', '咖']],
+  ['RED', ['红']],
+  ['PINK', ['粉']],
+  ['ORANGE', ['橙']],
+  ['YELLOW', ['黄']],
+  ['GREEN', ['绿']],
+  ['BLUE', ['蓝', '藏青']],
+  ['PURPLE', ['紫']],
+  ['KHAKI', ['卡其']],
+  ['PRINT', ['印花', '碎花', '格子', '条纹', '杂色']],
+]
+
+const STYLE_ALIASES: Array<[string, string[]]> = [
+  ['FORMAL', ['正式', '商务', '正装']],
+  ['SPORT', ['运动', '健身', '跑步', '速干', '瑜伽']],
+  ['VINTAGE', ['复古', '古着']],
+  ['STREET', ['街头', '嘻哈', '滑板', '工装']],
+  ['SWEET', ['甜美', '蕾丝', '蝴蝶结']],
+  ['MINIMAL', ['简约', '极简', '基础']],
+  ['TECH', ['机能', '冲锋衣', '户外', '徒步']],
+  ['CASUAL', ['休闲', '日常']],
+]
+
+function mapCategory(raw: unknown): ClothCategory {
+  const text = rawString(raw)
+  if (!text) return 'OTHER'
+  const upper = text.toUpperCase()
+  if ((CATEGORY_VALUES as readonly string[]).includes(upper)) return upper as ClothCategory
+  const byLabel = CATEGORY_OPTIONS.find((o) => o.label === text)
+  if (byLabel) return byLabel.value
+  for (const [value, keywords] of CATEGORY_ALIASES) {
+    if (keywords.some((k) => text.toLowerCase().includes(k))) return value
+  }
+  console.warn('[vision] unmapped category', text)
+  return 'OTHER'
+}
+
+function mapColor(raw: unknown): string {
+  const text = rawString(raw)
+  if (!text) return 'OTHER'
+  const upper = text.toUpperCase()
+  if ((COLOR_VALUES as readonly string[]).includes(upper)) return upper
+  const byLabel = COLOR_OPTIONS.find((o) => o.label === text)
+  if (byLabel) return byLabel.value
+  for (const [value, keywords] of COLOR_ALIASES) {
+    if (keywords.some((k) => text.includes(k))) return value
+  }
+  console.warn('[vision] unmapped color', text)
+  return 'OTHER'
+}
+
+function mapStyle(raw: unknown): string {
+  const text = rawString(raw)
+  if (!text) return 'OTHER'
+  const upper = text.toUpperCase()
+  if ((STYLE_VALUES as readonly string[]).includes(upper)) return upper
+  const byLabel = STYLE_OPTIONS.find((o) => o.label === text)
+  if (byLabel) return byLabel.value
+  for (const [value, keywords] of STYLE_ALIASES) {
+    if (keywords.some((k) => text.includes(k))) return value
+  }
+  return 'OTHER'
+}
+
+function mapSeason(raw: unknown): Season {
+  const text = rawString(raw)
+  if (!text) return 'ALL'
+  const upper = text.toUpperCase()
+  if ((SEASON_VALUES as readonly string[]).includes(upper)) return upper as Season
+  const byLabel = SEASON_OPTIONS.find((o) => o.label === text)
+  if (byLabel) return byLabel.value
+  if (/通用|四季|全年/.test(text)) return 'ALL'
+  if (/夏/.test(text)) return 'SUMMER'
+  if (/冬/.test(text)) return 'WINTER'
+  if (/春/.test(text)) return 'SPRING'
+  if (/秋/.test(text)) return 'AUTUMN'
+  return 'ALL'
+}
+
+function mapShotType(raw: unknown, count: number): VisionShotType {
+  const text = rawString(raw).toUpperCase()
+  if (text.includes('SCENE') || text.includes('OUTFIT') || rawString(raw).includes('场景') || rawString(raw).includes('多套')) return 'scene'
+  if (text.includes('MULTI') || text.includes('多件')) return 'multi'
+  if (text.includes('SINGLE') || text.includes('单件')) return 'single'
+  return count >= 2 ? 'multi' : 'single'
+}
+
+function clampConfidence(raw: unknown): number | undefined {
+  const value = typeof raw === 'number' ? raw : Number(raw)
+  if (!Number.isFinite(value)) return undefined
+  return Math.min(1, Math.max(0, value))
+}
+
+function heuristicConfidence(
+  category: ClothCategory,
+  color: string,
+  name: string,
+  bbox: Bbox | null,
+): number {
+  let score = 0.45
+  if (category !== 'OTHER') score += 0.2
+  if (color !== 'OTHER') score += 0.1
+  if (name) score += 0.1
+  if (bbox) score += 0.1
+  return Math.min(0.95, score)
 }
 
 /** 校验归一化包围盒：4 个有限数、0~1、宽高不小于 0.05 */
@@ -228,19 +380,31 @@ export function isValidBbox(value: unknown): value is Bbox {
   )
 }
 
-/** 校验单条衣物字段；非法值回退到枚举默认项；条目本身非对象返回 null（丢弃） */
+/** 校验单条衣物字段；中文 label/同义词也映射到枚举；条目本身非对象返回 null（丢弃） */
 function normalizeItem(raw: unknown): VisionTagResult | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
   const rawName = typeof r.name === 'string' ? r.name.trim() : ''
   const bbox = isValidBbox(r.bbox) ? r.bbox : null
+  const category = mapCategory(r.category)
+  const color = mapColor(r.color)
+  const style = mapStyle(r.style)
+  const season = mapSeason(r.season)
+  const name =
+    rawName.slice(0, 20) ||
+    (category !== 'OTHER' && color !== 'OTHER'
+      ? `${colorLabel(color)}${categoryLabel(category)}`.slice(0, 20)
+      : '')
+  const modelConfidence = clampConfidence(r.confidence)
   return {
-    category: pickEnum(CATEGORY_VALUES, r.category, 'OTHER'),
-    color: pickEnum(COLOR_VALUES, r.color, 'OTHER'),
-    style: pickEnum(STYLE_VALUES, r.style, 'OTHER'),
-    season: pickEnum(SEASON_VALUES, r.season, 'ALL'),
-    name: rawName.slice(0, 20),
+    category,
+    color,
+    style,
+    season,
+    name,
     bbox,
+    confidence: modelConfidence ?? heuristicConfidence(category, color, name, bbox),
+    confidenceSource: modelConfidence === undefined ? 'heuristic' : 'model',
   }
 }
 
@@ -287,13 +451,23 @@ function mergeDuplicates(items: VisionTagResult[]): VisionTagResult[] {
   return out
 }
 
-/** 校验并归一化模型返回的 garments 数组；非法条目丢弃；结构不符返回 null（按 error 处理） */
-function normalizeResults(raw: unknown): VisionTagResult[] | null {
+/** 校验并归一化模型返回；非法条目丢弃；结构不符返回 null（按 parse error 处理） */
+function normalizeResults(
+  raw: unknown,
+): { items: VisionTagResult[]; shotType: VisionShotType; rawCount: number } | null {
   if (!raw || typeof raw !== 'object') return null
-  const list = (raw as Record<string, unknown>).garments
+  const obj = raw as Record<string, unknown>
+  const list = obj.garments
   if (!Array.isArray(list)) return null
-  const normalized = list.map(normalizeItem).filter((g): g is VisionTagResult => g !== null)
-  return mergeDuplicates(normalized).slice(0, 8)
+  const normalized = list
+    .map(normalizeItem)
+    .filter((g): g is VisionTagResult => g !== null)
+    .slice(0, 8)
+  return {
+    items: mergeDuplicates(normalized),
+    shotType: mapShotType(obj.shotType ?? obj.scene, normalized.length),
+    rawCount: list.length,
+  }
 }
 
 function extractJsonObject(text: string): unknown {
@@ -314,28 +488,116 @@ interface VisionMessage {
     | Array<{ type: 'text' | 'image_url'; text?: string; image_url?: { url: string } }>
 }
 
+/** 失败分级文案：可引导的（多件/未识别）与真故障（超时/服务）分开 */
+export function visionFailureMessage(outcome: VisionRecognizeOutcome): string {
+  switch (outcome.reason) {
+    case 'timeout':
+      return 'AI 识别超时，可重试或手动选择'
+    case 'network':
+      return 'AI 服务暂不可用，可重试或手动选择'
+    case 'http':
+      return `AI 服务暂不可用${outcome.httpStatus ? `（HTTP ${outcome.httpStatus}）` : ''}，可重试或手动选择`
+    case 'empty-content':
+      return 'AI 返回为空，可重试或手动选择'
+    case 'parse':
+      return 'AI 返回无法解析，可重试或手动选择'
+    case 'no-garment':
+      return '未识别到衣物，请单件拍摄或手动选择要收录的单品'
+    case 'decode':
+      return '图片无法读取，请换一张'
+    case 'unmapped':
+      return 'AI 标签未能映射，请手动选择品类/颜色'
+    default:
+      return 'AI 识别失败，可重试或手动选择'
+  }
+}
+
+/** 多件/多套场景的可引导文案，不混同“识别失败” */
+export function visionMultiMessage(shotType: VisionShotType, count: number): string {
+  if (shotType === 'scene') {
+    return `检测到多套穿搭/陈列照（${count} 件）：请单件拍摄，或逐件拆分/手动选择要收录的单品`
+  }
+  return `检测到多件衣物（${count} 件）：请逐件核对，或单件拍摄/手动选择要收录的单品`
+}
+
 /**
  * 调用 AI 识别衣物标签。
- * - 无 Key：返回 no-key；超时 / 网络 / 解析异常：返回 error；本函数不抛错。
- * - 失败由调用方静默回退手动填表，不阻塞上传流程。
+ * - 无 Key：返回 no-key；超时 / 网络 / 解析异常：返回 error 并带可归因 reason；本函数不抛错。
+ * - 每次请求带 traceId，前端 console 与 FC 代理日志可按 traceId 对账。
  */
 export async function requestVisionRecognize(file: File): Promise<VisionRecognizeOutcome> {
-  if (!hasVisionApiKey()) return { status: 'no-key' }
+  const started = Date.now()
+  const traceId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`
+  let httpStatus = 0
+  let rawCount = 0
+
+  function finish(outcome: VisionRecognizeOutcome): VisionRecognizeOutcome {
+    const items = outcome.result ?? []
+    const latencyMs = Date.now() - started
+    const confidences = items.map((item) => item.confidence ?? 0)
+    const log = {
+      tag: 'vision',
+      traceId,
+      file: file.name,
+      size: file.size,
+      status: outcome.status,
+      reason: outcome.reason,
+      latencyMs,
+      httpStatus: outcome.httpStatus ?? httpStatus,
+      rawCount: outcome.rawCount ?? rawCount,
+      normalizedCount: items.length,
+      shotType: outcome.shotType,
+      lowConfidence: outcome.lowConfidence,
+      categories: items.map((item) => item.category),
+      colors: items.map((item) => item.color),
+      seasons: items.map((item) => item.season),
+      confidenceMin: confidences.length ? Math.min(...confidences) : undefined,
+      confidenceAvg: confidences.length
+        ? confidences.reduce((a, b) => a + b, 0) / confidences.length
+        : undefined,
+      bboxMissing: items.filter((item) => !item.bbox).length,
+    }
+    console.info('[vision]', JSON.stringify(log))
+    return { ...outcome, traceId, latencyMs }
+  }
+
+  if (!hasVisionApiKey()) return finish({ status: 'no-key', reason: 'no-key' })
 
   const key = cacheKey(file)
   const cached = visionCache.get(key)
-  if (cached) return { status: 'ok', result: cached }
+  if (cached) {
+    const lowConfidence = cached.items.some(
+      (item) =>
+        item.category === 'OTHER' ||
+        item.color === 'OTHER' ||
+        (item.confidence !== undefined && item.confidence < 0.55),
+    )
+    return finish({
+      status: 'ok',
+      result: cached.items,
+      shotType: cached.shotType,
+      lowConfidence,
+      rawCount: cached.items.length,
+    })
+  }
 
   const dataUrl = await compressToDataUrl(file)
-  if (!dataUrl) return { status: 'error' }
+  if (!dataUrl) return finish({ status: 'error', reason: 'decode' })
 
   const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), VISION_TIMEOUT_MS)
+  let timedOut = false
+  const timer = window.setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, VISION_TIMEOUT_MS)
 
   try {
     const response = await fetch(`${proxyBaseUrl()}/vision`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-vision-trace': traceId },
       signal: controller.signal,
       body: JSON.stringify({
         model: VISION_MODEL,
@@ -350,24 +612,59 @@ export async function requestVisionRecognize(file: File): Promise<VisionRecogniz
           },
         ] satisfies VisionMessage[],
         temperature: 0.2,
-        max_tokens: 800,
+        max_tokens: 1200,
         // 识衣是枚举分类任务，关闭思考模式：避免 reasoning 链吃光额度、最终 content 为空被判 error
         thinking: { type: 'disabled' },
       }),
     })
 
-    if (!response.ok) return { status: 'error' }
-    const data: unknown = await response.json()
-    const content = (data as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content?.trim()
-    if (!content) return { status: 'error' }
+    httpStatus = response.status
+    if (!response.ok) return finish({ status: 'error', reason: 'http', httpStatus })
+
+    let data: unknown
+    try {
+      data = await response.json()
+    } catch {
+      return finish({ status: 'error', reason: 'parse', httpStatus })
+    }
+    const content = (data as { choices?: Array<{ message?: { content?: string } }> })
+      ?.choices?.[0]?.message?.content?.trim()
+    if (!content) return finish({ status: 'error', reason: 'empty-content', httpStatus })
 
     const parsed = normalizeResults(extractJsonObject(content))
-    if (parsed === null) return { status: 'error' }
+    if (parsed === null) return finish({ status: 'error', reason: 'parse', httpStatus })
+    rawCount = parsed.rawCount
+    if (parsed.items.length === 0) {
+      return finish({
+        status: 'error',
+        reason: 'no-garment',
+        httpStatus,
+        rawCount,
+        shotType: parsed.shotType,
+      })
+    }
 
-    visionCache.set(key, parsed)
-    return { status: 'ok', result: parsed }
-  } catch {
-    return { status: 'error' }
+    const lowConfidence = parsed.items.some(
+      (item) =>
+        item.category === 'OTHER' ||
+        item.color === 'OTHER' ||
+        (item.confidence !== undefined && item.confidence < 0.55),
+    )
+    visionCache.set(key, { items: parsed.items, shotType: parsed.shotType })
+    return finish({
+      status: 'ok',
+      result: parsed.items,
+      shotType: parsed.shotType,
+      lowConfidence,
+      rawCount,
+      httpStatus,
+    })
+  } catch (error) {
+    const reason: VisionFailureReason =
+      timedOut || (error instanceof DOMException && error.name === 'AbortError')
+        ? 'timeout'
+        : 'network'
+    return finish({ status: 'error', reason, httpStatus })
   } finally {
     window.clearTimeout(timer)
   }

@@ -1,0 +1,146 @@
+[
+  {
+    "name": "10752",
+    "trace": "9755fbc55d619856",
+    "status": 200,
+    "ms": 2050,
+    "error": "",
+    "bytes": 1450,
+    "usage": {
+      "prompt_tokens": 1040,
+      "completion_tokens": 328,
+      "total_tokens": 1368,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 1040
+    },
+    "shotType": "OUTFIT_SCENE",
+    "rawCount": 6,
+    "garments": [
+      {
+        "category": "OUTER",
+        "color": "BLUE",
+        "style": "CASUAL",
+        "season": "AUTUMN",
+        "name": "深蓝牛仔衬衫外套",
+        "bbox": [
+          0.09,
+          0.16,
+          0.4,
+          0.33
+        ],
+        "confidence": 0.92
+      },
+      {
+        "category": "TOP",
+        "color": "WHITE",
+        "style": "MINIMAL",
+        "season": "ALL",
+        "name": "白色翻领衬衫",
+        "bbox": [
+          0.26,
+          0.15,
+          0.18,
+          0.3
+        ],
+        "confidence": 0.88
+      },
+      {
+        "category": "BOTTOM",
+        "color": "BLUE",
+        "style": "CASUAL",
+        "season": "ALL",
+        "name": "深蓝阔腿牛仔裤",
+        "bbox": [
+          0.19,
+          0.37,
+          0.24,
+          0.44
+        ],
+        "confidence": 0.93
+      },
+      {
+        "category": "OUTER",
+        "color": "BROWN",
+        "style": "CASUAL",
+        "season": "AUTUMN",
+        "name": "棕色连帽夹克",
+        "bbox": [
+          0.49,
+          0.13,
+          0.41,
+          0.34
+        ],
+        "confidence": 0.94
+      },
+      {
+        "category": "TOP",
+        "color": "GRAY",
+        "style": "CASUAL",
+        "season": "ALL",
+        "name": "灰色长袖衬衫",
+        "bbox": [
+          0.62,
+          0.14,
+          0.17,
+          0.29
+        ],
+        "confidence": 0.86
+      },
+      {
+        "category": "BOTTOM",
+        "color": "BROWN",
+        "style": "CASUAL",
+        "season": "AUTUMN",
+        "name": "深棕直筒长裤",
+        "bbox": [
+          0.57,
+          0.36,
+          0.24,
+          0.45
+        ],
+        "confidence": 0.92
+      }
+    ],
+    "content": "{\"shotType\":\"OUTFIT_SCENE\",\"garments\":[{\"category\":\"OUTER\",\"color\":\"BLUE\",\"style\":\"CASUAL\",\"season\":\"AUTUMN\",\"name\":\"深蓝牛仔衬衫外套\",\"bbox\":[0.09,0.16,0.40,0.33],\"confidence\":0.92},{\"category\":\"TOP\",\"color\":\"WHITE\",\"style\":\"MINIMAL\",\"season\":\"ALL\",\"name\":\"白色翻领衬衫\",\"bbox\":[0.26,0.15,0.18,0.30],\"confidence\":0.88},{\"category\":\"BOTTOM\",\"color\":\"BLUE\",\"style\":\"CASUAL\",\"season\":\"ALL\",\"name\":\"深蓝阔腿牛仔裤\",\"bbox\":[0.19,0.37,0.24,0.44],\"confidence\":0.93},{\"category\":\"OUTER\",\"color\":\"BROWN\",\"style\":\"CASUAL\",\"season\":\"AUTUMN\",\"name\":\"棕色连帽夹克\",\"bbox\":[0.49,0.13,0.41,0.34],\"confidence\":0.94},{\"category\":\"TOP\",\"color\":\"GRAY\",\"style\":\"CASUAL\",\"season\":\"ALL\",\"name\":\"灰色长袖衬衫\",\"bbox\":[0.62,0.14,0.17,0.29],\"confidence\":0.86},{\"category\":\"BOTTOM\",\"color\":\"BROWN\",\"style\":\"CASUAL\",\"season\":\"AUTUMN\",\"name\":\"深棕直筒长裤\",\"bbox\":[0.57,0.36,0.24,0.45],\"confidence\":0.92}]}"
+  },
+  {
+    "name": "10746",
+    "trace": "0d5f0885af6d7fe2",
+    "status": 200,
+    "ms": 502,
+    "error": "",
+    "bytes": 660,
+    "usage": {
+      "prompt_tokens": 780,
+      "completion_tokens": 66,
+      "total_tokens": 846,
+      "prompt_tokens_details": {
+        "cached_tokens": 384
+      },
+      "prompt_cache_hit_tokens": 384,
+      "prompt_cache_miss_tokens": 396
+    },
+    "shotType": "SINGLE",
+    "rawCount": 1,
+    "garments": [
+      {
+        "category": "TOP",
+        "color": "WHITE",
+        "style": "CASUAL",
+        "season": "SUMMER",
+        "name": "白色短袖Polo衫",
+        "bbox": [
+          0.08,
+          0.08,
+          0.84,
+          0.84
+        ],
+        "confidence": 0.98
+      }
+    ],
+    "content": "{\"shotType\":\"SINGLE\",\"garments\":[{\"category\":\"TOP\",\"color\":\"WHITE\",\"style\":\"CASUAL\",\"season\":\"SUMMER\",\"name\":\"白色短袖Polo衫\",\"bbox\":[0.08,0.08,0.84,0.84],\"confidence\":0.98}]}"
+  }
+]

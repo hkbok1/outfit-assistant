@@ -19,7 +19,7 @@ function corsHeaders(origin) {
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, x-vision-trace',
     'Vary': 'Origin',
   }
 }
@@ -91,6 +91,14 @@ async function handlePost(event, origin) {
     return jsonResponse(500, { error: 'proxy_not_configured' }, origin)
   }
 
+  let model = ''
+  try {
+    model = JSON.parse(bodyText)?.model || ''
+  } catch {
+    // body 解析失败交给上游返回；日志保留 trace 方便对账
+  }
+  const trace = getHeader(event.headers, 'x-vision-trace') || '-'
+  const started = Date.now()
   const upstream = await fetch(DEEPSEEK_URL, {
     method: 'POST',
     headers: {
@@ -100,6 +108,16 @@ async function handlePost(event, origin) {
     body: bodyText,
   })
   const payload = await upstream.text()
+  console.info(
+    JSON.stringify({
+      tag: 'vision-upstream',
+      trace,
+      model,
+      status: upstream.status,
+      ms: Date.now() - started,
+      bytes: payload.length,
+    }),
+  )
   return {
     statusCode: upstream.status,
     headers: { 'Content-Type': 'application/json', ...corsHeaders(origin) },

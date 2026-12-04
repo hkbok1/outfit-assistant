@@ -7,6 +7,8 @@ import {
   hasVisionApiKey,
   decodeImageFile,
   cropBlob,
+  visionFailureMessage,
+  visionMultiMessage,
 } from '../../lib/vision'
 import type { VisionTagResult } from '../../lib/vision'
 import GarmentConfirmList, { type EditableGarmentRow } from './GarmentConfirmList'
@@ -32,6 +34,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
   /** 进度按照片张数计；保存汇总按记录条数计 */
   const [photoCount, setPhotoCount] = useState(0)
   const [summary, setSummary] = useState<{ success: number; fail: number; dup: number } | null>(null)
+  const [batchNotice, setBatchNotice] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const previewUrls = useRef<string[]>([])
 
@@ -47,6 +50,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
     if (!picked.length) return
     setSummary(null)
     setRows([])
+    setBatchNotice('')
     setDone(0)
     setPhotoCount(picked.length)
     setPhase('processing')
@@ -76,12 +80,21 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
 
         let garments: VisionTagResult[] = []
         let aiError = false
+        let aiErrorReason = ''
         if (hasVisionApiKey()) {
           const outcome = await requestVisionRecognize(file)
           if (outcome.status === 'error') {
             aiError = true
+            aiErrorReason = visionFailureMessage(outcome)
           } else {
             garments = outcome.result ?? []
+            if (garments.length >= 2) {
+              setBatchNotice(visionMultiMessage(outcome.shotType ?? 'multi', garments.length))
+            }
+            if (outcome.lowConfidence) {
+              aiError = true
+              aiErrorReason = '部分标签置信度较低，请逐件核对或手动选择'
+            }
           }
         }
 
@@ -98,6 +111,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             season: rule.season,
             broken: false,
             aiError,
+            aiErrorReason,
           })
         } else {
           // 一件照片拆出多条记录；按 bbox 裁出各自专属图，bbox 缺失 / 裁剪失败回退原图
@@ -222,6 +236,11 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
 
       {phase === 'review' && (
         <>
+          {batchNotice && (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
+              {batchNotice}
+            </p>
+          )}
           <GarmentConfirmList rows={rows} onUpdate={updateRow} onRemove={removeRow} />
 
           {summary && (

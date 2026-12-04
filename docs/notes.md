@@ -961,3 +961,15 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 
 
 
+
+
+### 54. 衣橱识别 10752/10746 原图归因与修复（2026-12-04）
+
+- **原图实测**：10752（1024×1366，两人台陈列）走同一代理：HTTP 200 / 2050ms / shotType=OUTFIT_SCENE / 6 件；置信度 0.86–0.94；深蓝衬衫外套、白翻领衬衫、深蓝阔腿牛仔、棕色连帽夹克、灰长袖衬衫、深棕直筒长裤，bbox 齐全；无超时、无检测/分割失败。
+- **10746 原图实测**：600×600 白 Polo：HTTP 200 / 502ms / SINGLE / 1 件；TOP / WHITE / CASUAL / SUMMER / 白色短袖Polo衫 / confidence 0.98；右下角水印与羽化未干扰，bbox 0.08,0.08,0.84,0.84；无低分辨率分类失败。
+- **旧链路失败环节**：分类归一化。模型可能返回中文 label（白T探针实测“上衣/短裤/鞋子/白色/蓝色/夏季”），旧 pickEnum 只认英文 value，category/color/style/season 全落 OTHER/ALL，标题回落文件编号；不是检测/分割/超时。新 prompt 同时允许 value/label，并加中文 label/同义词映射、confidence、shotType、名称反写。
+- **10752 多件方案结论**：选 B（逐件支持）。一次视觉调用返回 6 件 + bbox，前端逐件拆分入库；成本 1368 tokens（prompt 1040 / completion 328）、2.05s；不增加请求次数。A 方案“入口拒绝多件”只省 token、丢掉陈列照，不选。UI：检测到多套穿搭/陈列照（6 件）→ 单件拍摄或逐件拆分/手动选择，不再落 color 色块或默认标签。
+- **10746 处置**：prompt 明确忽略水印/平台标识/羽化残留，白 T vs 白 Polo 按领型/门襟/纽扣区分；名称缺失用“颜色+品类”反写，不落文件编号；置信度 0.98，无低置信告警。
+- **日志/分级**：前端 [vision] 带 traceId、reason、latencyMs、httpStatus、rawCount、normalizedCount、shotType、confidenceMin/Avg、bboxMissing；FC 代理 vision-upstream 带 trace/status/ms/bytes。失败分 timeout/network/http/parse/no-garment/decode；文案分“可重试”与“多件/未识别→单件拍摄或手动选择”。
+- **证据**：docs/evidence/vision-10752-10746.json（两次 response/usage/confidence，不含原图）；原图未入库。
+- **验证**：lint 0 errors/5 既有 warnings；build 通过；proxy node --check 通过；提交/CI 见交付报告。

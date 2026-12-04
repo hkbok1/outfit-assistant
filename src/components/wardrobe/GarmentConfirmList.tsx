@@ -22,6 +22,8 @@ export interface EditableGarmentRow {
   broken: boolean
   /** AI 识别失败标记（不阻断，标签保持规则预填 / 默认） */
   aiError?: boolean
+  /** 分级失败原因文案（超时/多件/未识别等），优先于通用提示 */
+  aiErrorReason?: string
   /** 与衣橱已有记录为同款（保存前提醒，不阻断保存） */
   duplicate?: boolean
 }
@@ -66,7 +68,9 @@ export default function GarmentConfirmList({ rows, onUpdate, onRemove }: Garment
                 />
               )}
               {!row.broken && row.aiError && (
-                <p className="text-xs text-orange-500">AI 识别失败，标签为默认值，可手动选择</p>
+                <p className="text-xs text-orange-500">
+                  {row.aiErrorReason ?? 'AI 识别失败，标签为默认值，可手动选择'}
+                </p>
               )}
               {!row.broken && row.duplicate && (
                 <p className="text-xs text-amber-600">衣橱已有同款，仍可保存</p>

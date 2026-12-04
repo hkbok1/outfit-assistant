@@ -14,6 +14,8 @@ import {
   hasVisionApiKey,
   decodeImageFile,
   cropBlob,
+  visionFailureMessage,
+  visionMultiMessage,
 } from '../../lib/vision'
 import type { VisionTagResult } from '../../lib/vision'
 import GarmentConfirmList, { type EditableGarmentRow } from './GarmentConfirmList'
@@ -49,6 +51,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   const [ruleHint, setRuleHint] = useState('')
   /** AI 识别失败 / 超时的橙色提示；成功回填后清除 */
   const [aiError, setAiError] = useState('')
+  const [multiHint, setMultiHint] = useState('')
   /** 选图时规则预填的名称；用户未改过则允许 AI 名称覆盖 */
   const [prefilledName, setPrefilledName] = useState('')
   /** 检测到多件时的横幅数据；点拆分进入确认视图，点 × 取第一件回填表单 */
@@ -87,18 +90,20 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     try {
       const outcome = await requestVisionRecognize(target)
       if (outcome.status === 'error') {
-        setAiError('AI 识别失败或超时，可点「AI 自动识别」重试，或手动选择')
+        setAiError(visionFailureMessage(outcome))
         return
       }
       const list = outcome.result ?? []
       if (list.length === 0) {
-        setAiError('AI 识别失败或超时，可点「AI 自动识别」重试，或手动选择')
+        setAiError('未识别到衣物，请单件拍摄或手动选择要收录的单品')
         return
       }
-      setAiError('')
+      setAiError(outcome.lowConfidence ? '部分单品置信度较低，请核对或手动选择' : '')
       if (list.length >= 2) {
+        setMultiHint(visionMultiMessage(outcome.shotType ?? 'multi', list.length))
         setBanner(list)
       } else {
+        setMultiHint('')
         applySingle(list[0], ruleName)
       }
     } finally {
@@ -112,6 +117,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     setError('')
     setRuleHint('')
     setAiError('')
+    setMultiHint('')
     setBanner(null)
     setSplitRows(null)
     setSplitSuccess(null)
@@ -370,6 +376,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
               <span>
                 检测到 {banner.length} 件：{banner.map((g) => g.name || '未命名衣物').join('、')}
               </span>
+              {multiHint && <span className="w-full text-amber-600">{multiHint}</span>}
               <button
                 type="button"
                 onClick={openSplit}
