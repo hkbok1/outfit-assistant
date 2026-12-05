@@ -24,12 +24,13 @@ interface MixedOutfitCardProps {
   gender?: 'MALE' | 'FEMALE' | 'UNSPECIFIED'
   profile?: import('../../types/models').BodyProfile | null
   comment?: ReactNode
+  slotsOverride?: import('../../lib/recommend').FitSlot[]
 }
 
 /** B1 半衣橱：已有件实拍裁剪占槽，缺口槽预生成插画占位 +「缺」角标；mock 只挂缺口补充位 */
-export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, profile, comment }: MixedOutfitCardProps) {
+export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, profile, comment, slotsOverride }: MixedOutfitCardProps) {
   const band = bandOf(weather.temperature)
-  const slots = useMemo(() => fitSlots(weather, clothes, profile), [weather, clothes, profile])
+  const slots = useMemo(() => slotsOverride ?? fitSlots(weather, clothes, profile), [slotsOverride, weather, clothes, profile])
   const formula = useMemo(() => buildFormulaOutfit(weather, sceneKey ?? undefined), [weather, sceneKey])
   const themeKey = SCENES.find((s) => s.key === sceneKey)?.theme ?? 'CASUAL'
   const pieceFor = (slot: (typeof slots)[number]['slot']) =>

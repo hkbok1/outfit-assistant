@@ -24,7 +24,7 @@ export const STYLIST_SYSTEM_PROMPT = [
 ].join('\n')
 
 /** 日报专用 system：必须三段，覆盖默认的 100~150 字单段约束 */
-export const DAILY_SYSTEM_PROMPT = `${STYLIST_SYSTEM_PROMPT}\n【日报格式】当【任务】要求分段时，以任务为准：必须恰好输出【方案】【原则】【小变化】三段，每段1~2句，不要合并成一段。`
+export const DAILY_SYSTEM_PROMPT = `${STYLIST_SYSTEM_PROMPT}\n【日报格式】当【任务】要求分段时，以任务为准：必须先输出【选中】N（N 只写阿拉伯数字 1~3，不要写单品名）和【理由】一句，再恰好输出【方案】【原则】【小变化】三段，每段1~2句，不要合并成一段。`
 
 /** 反馈画像专用 system：只总结偏好，不推荐整套 */
 export const FEEDBACK_SYSTEM_PROMPT =

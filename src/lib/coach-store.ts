@@ -34,6 +34,8 @@ export interface DailyEntry {
   outfitKey: string
   sceneKey?: string | null
   band: string
+  /** AI 选中的候选序号 0~2；无 AI 为 0 */
+  selectedIndex?: number
   createdAt: number
 }
 

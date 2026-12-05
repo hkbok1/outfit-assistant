@@ -203,3 +203,5 @@
 - **批六待真机**：日报/反馈/色板观感、无 Key/断网/429、跨日去重、score skip、lookbook/backup 往返；审计 max 420/360/160/120/120 + thinking disabled。
 
 - **批九 1+2**：颜色族/联合评分/81 组合/廓形；证据 batch9-rules.json。
+
+- **批九 3**：AI 选款 2 号卡片真显示；坏返回回落 1；证据 batch9-selection-inject.*。
