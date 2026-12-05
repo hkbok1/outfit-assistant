@@ -14,5 +14,6 @@
       "observed": "点击后「选中第 1 套」，四段【选中】【理由】【原则】【小变化】+【方案】真实输出；缓存 entry.key 对齐新指纹 `2026-12-05|WARM|none|3:<latest>`，刷新后不再 stale"
     }
   },
-  "verification": "lint 0 error / 3 既有 set-state warning；npm run build 通过。"
+  "verification": "lint 0 error / 3 既有 set-state warning；npm run build 通过。",
+  "ci": { "workflow": "deploy-surge", "run": 115, "commit": "3bbe744", "conclusion": "success" }
 }
