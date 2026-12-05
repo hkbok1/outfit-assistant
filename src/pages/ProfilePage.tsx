@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { Download, Upload } from 'lucide-react'
 import BodyProfileForm from '../components/profile/BodyProfileForm'
 import {
@@ -91,6 +92,13 @@ export default function ProfilePage() {
         <h1 className="text-lg font-semibold text-gray-800">我的</h1>
       </div>
       <BodyProfileForm />
+
+      <Link
+        to="/coach"
+        className="mx-4 rounded-2xl border border-violet-100 bg-violet-50/60 px-4 py-3 text-sm text-violet-700"
+      >
+        AI 教练 · 色彩 / 购物 / 换季与 lookbook
+      </Link>
 
       <section className="mx-4 space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
         <div>

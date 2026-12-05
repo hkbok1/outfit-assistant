@@ -9,9 +9,11 @@ import {
   type WardrobeDraft,
 } from './wardrobe-store'
 import { getProfile, saveProfile } from './profile-store'
+import { listLookbook, importLookbookEntry, type LookbookEntry } from './lookbook-store'
+import { getFeedbackProfile, saveFeedbackProfile } from './coach-store'
 import { CATEGORY_OPTIONS, SEASON_OPTIONS, COLOR_OPTIONS, STYLE_OPTIONS } from './tagging'
 
-export const BACKUP_SCHEMA_VERSION = 2
+export const BACKUP_SCHEMA_VERSION = 3
 /** 单文件导入大小前置提示阈值：100MB */
 export const BACKUP_SIZE_WARN_BYTES = 100 * 1024 * 1024
 
@@ -44,6 +46,8 @@ export interface BackupFile {
   exportedAt: number
   profile: BodyProfile | null
   clothes: BackupCloth[]
+  lookbook?: LookbookEntry[]
+  feedbackProfile?: string
 }
 
 export interface ImportSummary {
@@ -74,7 +78,8 @@ async function dataURLToBlob(dataUrl: string): Promise<Blob> {
 
 /** 读取全部衣橱记录与身体档案，打包为可序列化备份对象（图片已转 dataURL） */
 export async function buildBackup(): Promise<BackupFile> {
-  const [clothes, profile] = await Promise.all([listClothes(), getProfile()])
+  const [clothes, profile, lookbook] = await Promise.all([listClothes(), getProfile(), listLookbook()])
+  const feedbackProfile = getFeedbackProfile()?.text ?? ''
   const items: BackupCloth[] = []
   for (const c of clothes) {
     const image = await blobToDataURL(c.imageBlob)
@@ -96,7 +101,7 @@ export async function buildBackup(): Promise<BackupFile> {
       label,
     })
   }
-  return { schemaVersion: BACKUP_SCHEMA_VERSION, exportedAt: Date.now(), profile, clothes: items }
+  return { schemaVersion: BACKUP_SCHEMA_VERSION, exportedAt: Date.now(), profile, clothes: items, lookbook, feedbackProfile }
 }
 
 /** 生成下载文件名：outfit-backup-YYYYMMDD-HHmm.json */
@@ -126,7 +131,7 @@ export function parseBackup(text: string): BackupFile {
   }
   if (!isObject(raw)) throw new Error('备份文件结构不正确，未导入任何数据')
   const version = raw.schemaVersion
-  if (version !== 1 && version !== 2) {
+  if (version !== 1 && version !== 2 && version !== 3) {
     throw new Error(`备份版本不支持（当前 ${BACKUP_SCHEMA_VERSION}，文件 ${String(version)}），未导入任何数据`)
   }
   if (!Array.isArray(raw.clothes)) throw new Error('备份文件缺少衣物清单，未导入任何数据')
@@ -156,7 +161,13 @@ export function parseBackup(text: string): BackupFile {
   })
 
   const profile = isObject(raw.profile) ? (raw.profile as unknown as BodyProfile) : null
-  return { schemaVersion: BACKUP_SCHEMA_VERSION, exportedAt: Date.now(), profile, clothes }
+  const lookbook = Array.isArray(raw.lookbook)
+    ? (raw.lookbook as LookbookEntry[]).filter(
+        (e): e is LookbookEntry => isObject(e) && typeof e.id === 'string' && typeof e.outfitKey === 'string',
+      )
+    : []
+  const feedbackProfile = typeof raw.feedbackProfile === 'string' ? raw.feedbackProfile : ''
+  return { schemaVersion: BACKUP_SCHEMA_VERSION, exportedAt: Date.now(), profile, clothes, lookbook, feedbackProfile }
 }
 
 // ---------- 导入（只新增） ----------
@@ -202,6 +213,15 @@ export async function importBackup(backup: BackupFile): Promise<ImportSummary> {
       failed += 1
     }
   }
+
+  for (const entry of backup.lookbook ?? []) {
+    try {
+      await importLookbookEntry(entry)
+    } catch {
+      // 单条失败不阻断衣物导入
+    }
+  }
+  if (backup.feedbackProfile && !getFeedbackProfile()) saveFeedbackProfile(backup.feedbackProfile)
 
   // 身体档案：不覆盖现有档案
   const currentProfile = await getProfile()

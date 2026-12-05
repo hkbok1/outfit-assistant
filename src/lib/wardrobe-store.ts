@@ -18,6 +18,8 @@ export interface WardrobeRecord {
   labelBlob: Blob | null
   fit: FitResult | null
   wornCount: number
+  /** 被「没穿」反馈累计的次数；用于 scoreCloth 组合降权 */
+  skippedCount?: number
   createdAt: number
 }
 
@@ -124,6 +126,7 @@ export async function saveClothes(draft: WardrobeDraft): Promise<WardrobeRecord>
     fit: draft.fit ?? null,
     id: crypto.randomUUID(),
     wornCount: 0,
+    skippedCount: 0,
     createdAt: Date.now(),
   }
   const db = await openDb()
@@ -143,6 +146,44 @@ export async function updateClothes(record: WardrobeRecord): Promise<WardrobeRec
     const request = getStore(db, 'readwrite').put(record)
     request.onsuccess = () => resolve(record)
     request.onerror = () => reject(request.error)
+  })
+}
+
+/** 穿了：wornCount +1；按 id 批量更新 */
+export async function incrementWornCounts(ids: string[]): Promise<void> {
+  if (ids.length === 0) return
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(CLOTHES_STORE, 'readwrite')
+    const store = tx.objectStore(CLOTHES_STORE)
+    for (const id of ids) {
+      const get = store.get(id)
+      get.onsuccess = () => {
+        const row = get.result as WardrobeRecord | undefined
+        if (row) store.put({ ...row, wornCount: (row.wornCount ?? 0) + 1 })
+      }
+    }
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+  })
+}
+
+/** 没穿：skippedCount +1，供 scoreCloth 组合降权 */
+export async function incrementSkippedCounts(ids: string[]): Promise<void> {
+  if (ids.length === 0) return
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(CLOTHES_STORE, 'readwrite')
+    const store = tx.objectStore(CLOTHES_STORE)
+    for (const id of ids) {
+      const get = store.get(id)
+      get.onsuccess = () => {
+        const row = get.result as WardrobeRecord | undefined
+        if (row) store.put({ ...row, skippedCount: (row.skippedCount ?? 0) + 1 })
+      }
+    }
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
   })
 }
 

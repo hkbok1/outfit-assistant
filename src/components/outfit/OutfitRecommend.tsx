@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
+  bandOf,
   buildFormulaOutfit,
   classifyWardrobe,
   fitSlots,
@@ -10,7 +11,8 @@ import {
 import { colorLabel } from '../../lib/tagging'
 import { SLOT_LABEL } from '../../lib/slots'
 import type { StylistPlanPiece } from '../../lib/stylist'
-import StylistCard from './StylistCard'
+import DailyReportCard from './DailyReportCard'
+import FeedbackBar from './FeedbackBar'
 import FormulaOutfitCard from './FormulaOutfitCard'
 import FlatOutfitCard from './FlatOutfitCard'
 import MixedOutfitCard from './MixedOutfitCard'
@@ -70,6 +72,28 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
     })
   }, [state, kind, weather, scene, clothes, profile])
 
+  const todayItems = useMemo(() => {
+    if (state !== 'FULL' && kind !== 'B1') return []
+    return fitSlots(weather, clothes, profile)
+      .map((item) => item.cloth)
+      .filter((item): item is WardrobeRecord => Boolean(item))
+  }, [state, kind, weather, clothes, profile])
+
+  const itemIds = todayItems.map((item) => item.id)
+  const outfitKey = todayPlan.map((p) => `${p.slot}:${p.label}`).join('|')
+  const band = bandOf(weather.temperature)
+  const daily = state === 'FULL' || kind === 'B1' ? (
+    <DailyReportCard
+      key={`${band}-${scene ?? 'none'}-${clothes.length}-${clothes.reduce((m, c) => Math.max(m, c.createdAt), 0)}`}
+      weather={weather}
+      clothes={clothes}
+      profile={profile}
+      sceneKey={state === 'FULL' ? null : scene}
+      plan={todayPlan}
+      outfitKey={outfitKey}
+    />
+  ) : null
+
   return (
     <section className="space-y-3">
       <SceneSelector value={state === 'FULL' ? null : scene} onChange={setScene} disabled={state === 'FULL'} />
@@ -83,6 +107,7 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
           sceneKey={scene}
           gender={profile?.gender}
           profile={profile}
+          comment={daily}
         />
       )}
 
@@ -90,14 +115,17 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
         <FormulaOutfitCard weather={weather} sceneKey={scene} owned={clothes} profile={profile} />
       )}
 
-      {state === 'FULL' && <FlatOutfitCard weather={weather} clothes={clothes} profile={profile} />}
+      {state === 'FULL' && (
+        <FlatOutfitCard weather={weather} clothes={clothes} profile={profile} comment={daily} />
+      )}
 
-      <StylistCard
+      <FeedbackBar
         weather={weather}
-        clothes={clothes}
-        profile={profile}
         sceneKey={state === 'FULL' ? null : scene}
-        todayPlan={todayPlan}
+        plan={todayPlan}
+        itemIds={itemIds}
+        outfitKey={outfitKey}
+        weatherBand={band}
       />
     </section>
   )

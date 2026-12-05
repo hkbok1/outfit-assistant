@@ -193,6 +193,7 @@ function scoreCloth(
   if (cloth.style === theme.style) score += 2
   if (seasonFits(cloth.season, band)) score += 1
   score -= Math.min(cloth.wornCount, 5) * 0.1
+  score -= Math.min(cloth.skippedCount ?? 0, 5) * 0.2
   if (profile) {
     const fit = judgeFit({
       category: cloth.category,

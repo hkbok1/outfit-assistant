@@ -1,0 +1,14 @@
+{
+  "before": 4,
+  "click": true,
+  "profile": "{\"text\":\"偏好画像：常穿卡其色直筒长裤、白色运动鞋与上装测试类单品，整体偏基础单层组合；回避标注“偏好测试1/3”类单品，配饰极少使用，倾向简洁无配饰搭配。\",\"updatedAt\":1796432852054}",
+  "dailyHasFeedback": true,
+  "lookbookCount": 5,
+  "lookbookRoute": true,
+  "backup": {
+    "schema": 3,
+    "lookbook": 5,
+    "feedback": true
+  },
+  "errors": []
+}

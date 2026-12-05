@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import type { ReactNode } from 'react'
 import {
   SCENES,
   bandOf,
@@ -22,10 +23,11 @@ interface MixedOutfitCardProps {
   sceneKey?: SceneKey | null
   gender?: 'MALE' | 'FEMALE' | 'UNSPECIFIED'
   profile?: import('../../types/models').BodyProfile | null
+  comment?: ReactNode
 }
 
 /** B1 半衣橱：已有件实拍裁剪占槽，缺口槽预生成插画占位 +「缺」角标；mock 只挂缺口补充位 */
-export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, profile }: MixedOutfitCardProps) {
+export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, profile, comment }: MixedOutfitCardProps) {
   const band = bandOf(weather.temperature)
   const slots = useMemo(() => fitSlots(weather, clothes, profile), [weather, clothes, profile])
   const formula = useMemo(() => buildFormulaOutfit(weather, sceneKey ?? undefined), [weather, sceneKey])
@@ -98,6 +100,7 @@ export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, pr
           )
         })}
       </div>
+      {comment}
     </section>
   )
 }

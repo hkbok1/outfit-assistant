@@ -214,8 +214,15 @@ export default function HomePage() {
       <StorageNotice />
 
       {/* 首屏文字公式：默认城市立即出现；天气 ready 后用真实数据替换 */}
-      <div className="min-h-[360px]">
+      <div className="min-h-[360px] space-y-2">
         <OutfitRecommend weather={weather ?? PREVIEW_WEATHER} clothes={clothes} profile={profile} />
+        <button
+          type="button"
+          onClick={() => navigate('/coach')}
+          className="w-full rounded-xl border border-violet-100 bg-violet-50/60 px-3 py-2 text-xs text-violet-600 hover:bg-violet-100"
+        >
+          AI 教练 · 色彩诊断 / 购物顾问 / 换季复盘
+        </button>
       </div>
 
       {status === 'loading' && (

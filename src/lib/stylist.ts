@@ -23,6 +23,13 @@ export const STYLIST_SYSTEM_PROMPT = [
   '7. 语气简洁亲切，像朋友给穿搭建议，不要说教。',
 ].join('\n')
 
+/** 日报专用 system：必须三段，覆盖默认的 100~150 字单段约束 */
+export const DAILY_SYSTEM_PROMPT = `${STYLIST_SYSTEM_PROMPT}\n【日报格式】当【任务】要求分段时，以任务为准：必须恰好输出【方案】【原则】【小变化】三段，每段1~2句，不要合并成一段。`
+
+/** 反馈画像专用 system：只总结偏好，不推荐整套 */
+export const FEEDBACK_SYSTEM_PROMPT =
+  '你是衣橱偏好分析师。只根据用户最近 5 条“穿了/没穿”反馈，写一段 80 字以内的偏好画像：常穿/回避的颜色、品类或组合趋势。不要推荐穿搭、不要编造、不要提品牌价格。'
+
 // ---------- 调用配置 ----------
 
 const MODEL = 'deepseek-flash'
@@ -49,6 +56,10 @@ export interface StylistInput {
   sceneKey?: SceneKey | null
   /** 当前展示的今日方案；组一第2条要求点评点名其中至少一件 */
   todayPlan?: StylistPlanPiece[]
+  /** 反馈画像摘要；反馈 5 条后生成 */
+  feedbackSummary?: string
+  /** 本次任务段（日报/换季/色彩/购物） */
+  task?: string
 }
 
 /** 四个可复用 prompt 段；批六可填写 wardrobe/feedback，批七只填今日方案/档案 */
@@ -57,6 +68,7 @@ export interface StylistPromptSections {
   wardrobeSummary?: string
   profileSummary?: string
   feedbackSummary?: string
+  task?: string
 }
 
 export type StylistStatus = 'ok' | 'error' | 'no-key' | 'limit'
@@ -81,15 +93,19 @@ export function remainingCalls(): number {
 
 function describeClothes(clothes: WardrobeRecord[]): string {
   if (clothes.length === 0) return '衣橱为空，暂无可参考的已有衣物。'
-  const lines = clothes.slice(0, MAX_CLOTHES_LISTED).map((c, i) => {
-    const parts = [
-      categoryLabel(c.category),
-      colorLabel(c.color),
-      styleLabel(c.style),
-      seasonLabel(c.season),
-    ].filter(Boolean)
-    return `${i + 1}. ${c.name}（${parts.join('·')}）`
-  })
+  // 选取序：wornCount 降序、并列按录入时间新优先；不按存储顺序 slice
+  const lines = [...clothes]
+    .sort((a, b) => (b.wornCount ?? 0) - (a.wornCount ?? 0) || b.createdAt - a.createdAt)
+    .slice(0, MAX_CLOTHES_LISTED)
+    .map((c, i) => {
+      const parts = [
+        categoryLabel(c.category),
+        colorLabel(c.color),
+        styleLabel(c.style),
+        seasonLabel(c.season),
+      ].filter(Boolean)
+      return `${i + 1}. ${c.name}（${parts.join('·')}；穿过${c.wornCount ?? 0}次）`
+    })
   return lines.join('\n')
 }
 
@@ -120,7 +136,7 @@ function formatTodayPlan(plan?: StylistPlanPiece[]): string {
  * 批七只显式填 todayPlan 与 profileSummary；wardrobe/feedback 保留 no-op 扩展点。
  */
 export function buildStylistPrompt(
-  { weather, clothes, profile, sceneKey, todayPlan }: StylistInput,
+  { weather, clothes, profile, sceneKey, todayPlan, feedbackSummary }: StylistInput,
   sections: StylistPromptSections = {},
 ): string {
   const band = bandInfo(bandOf(weather.temperature))
@@ -141,8 +157,9 @@ export function buildStylistPrompt(
     todaySection,
     wardrobeSection,
     profileSection,
-    sections.feedbackSummary ?? '',
-    '请结合以上信息，先讲一条搭配规则，再给一个可直接照抄的整套方案。',
+    sections.feedbackSummary ?? feedbackSummary ?? '',
+    sections.task ?? '',
+    '请结合以上信息，按任务要求输出；没有任务时先讲一条搭配规则，再给一个可直接照抄的整套方案。',
   ].filter(Boolean).join('\n')
 }
 
@@ -158,7 +175,16 @@ interface DeepSeekMessage {
  * - 无 Key：返回 no-key；超出限次：返回 limit；超时 / 网络 / 接口异常：返回 error。
  * - 本函数不抛错，调用方按状态渲染对应卡片。
  */
-export async function requestStylistAdvice(input: StylistInput): Promise<StylistResult> {
+export interface StylistRequestOptions {
+  maxTokens?: number
+  sections?: StylistPromptSections
+  systemPrompt?: string
+}
+
+export async function requestStylistAdvice(
+  input: StylistInput,
+  options: StylistRequestOptions = {},
+): Promise<StylistResult> {
   const started = Date.now()
   const traceId =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -189,11 +215,11 @@ export async function requestStylistAdvice(input: StylistInput): Promise<Stylist
       body: JSON.stringify({
         model: MODEL,
         messages: [
-          { role: 'system', content: STYLIST_SYSTEM_PROMPT },
-          { role: 'user', content: buildStylistPrompt(input) },
+          { role: 'system', content: options.systemPrompt ?? STYLIST_SYSTEM_PROMPT },
+          { role: 'user', content: buildStylistPrompt(input, options.sections) },
         ] satisfies DeepSeekMessage[],
         temperature: 0.8,
-        max_tokens: 320,
+        max_tokens: options.maxTokens ?? 320,
         // 点评是短文案生成，关闭思考模式：避免 reasoning 链吃光 320 token 或拖到 8 秒超时，导致 content 为空判 error
         thinking: { type: 'disabled' },
       }),
