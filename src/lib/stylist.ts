@@ -30,6 +30,16 @@ export const DAILY_SYSTEM_PROMPT = `${STYLIST_SYSTEM_PROMPT}\n【日报格式】
 export const FEEDBACK_SYSTEM_PROMPT =
   '你是衣橱偏好分析师。只根据用户最近 5 条“穿了/没穿”反馈，写一段 80 字以内的偏好画像：常穿/回避的颜色、品类或组合趋势。不要推荐穿搭、不要编造、不要提品牌价格。'
 
+/** 换季复盘专用 system：三段固定标签 */
+export const COLOR_SYSTEM_PROMPT =
+  '你是衣橱色彩诊断师。只输出一句色板诊断（40字内）+一句激活建议（20字内），不要推荐具体单品、不要整套穿搭、不要提价格品牌。'
+
+export const SHOPPING_SYSTEM_PROMPT =
+  '你是购物顾问。只输出一句购买理由（40字内），说明补这件缺口单品为什么能增加搭配数；不要推荐整套、不要提价格品牌店铺。'
+
+export const SEASONAL_SYSTEM_PROMPT =
+  '你是换季衣橱复盘师。只能输出三段，分别以【高光组合】【沉睡处置】【当季缺口】开头，每段1~2句；只基于给出的统计，不编造，不提价格品牌。'
+
 // ---------- 调用配置 ----------
 
 const MODEL = 'deepseek-flash'

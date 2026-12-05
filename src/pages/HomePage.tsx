@@ -34,6 +34,7 @@ import { getProfile } from '../lib/profile-store'
 import { listClothes, type WardrobeRecord } from '../lib/wardrobe-store'
 import OutfitRecommend from '../components/outfit/OutfitRecommend'
 import StorageNotice from '../components/StorageNotice'
+import { isSeasonChangeWeek } from '../lib/season'
 import type { BodyProfile } from '../types/models'
 
 type Icon = ComponentType<{ size?: number | string; className?: string }>
@@ -223,6 +224,15 @@ export default function HomePage() {
         >
           AI 教练 · 色彩诊断 / 购物顾问 / 换季复盘
         </button>
+        {isSeasonChangeWeek() && (
+          <button
+            type="button"
+            onClick={() => navigate('/coach')}
+            className="w-full rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-xs text-sky-700"
+          >
+            换季首周 · 去复盘这一季的衣橱
+          </button>
+        )}
       </div>
 
       {status === 'loading' && (

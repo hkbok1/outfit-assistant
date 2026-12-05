@@ -1,7 +1,36 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, BookOpen, Palette, ShoppingBag, Snowflake } from 'lucide-react'
+import { ArrowLeft, BookOpen } from 'lucide-react'
+import ColorDiagnosisCard from '../components/coach/ColorDiagnosisCard'
+import ShoppingAdvisorCard from '../components/coach/ShoppingAdvisorCard'
+import SeasonalReviewCard from '../components/coach/SeasonalReviewCard'
+import { listClothes, type WardrobeRecord } from '../lib/wardrobe-store'
+import { getProfile } from '../lib/profile-store'
+import type { BodyProfile } from '../types/models'
+import type { WeatherInfo } from '../lib/weather'
+
+const LOCAL_WEATHER: WeatherInfo = {
+  city: '泉州', latitude: 24.93, longitude: 118.61, temperature: 23, weatherCode: 2,
+  condition: 'CLOUDY', conditionLabel: '多云', windSpeed: 0, humidity: 0, precipitation: 0,
+  observedAt: new Date().toISOString(),
+}
 
 export default function CoachPage() {
+  const [clothes, setClothes] = useState<WardrobeRecord[]>([])
+  const [profile, setProfile] = useState<BodyProfile | null>(null)
+
+  useEffect(() => {
+    let active = true
+    void Promise.all([listClothes().catch(() => []), getProfile().catch(() => null)]).then(([rows, p]) => {
+      if (!active) return
+      setClothes(rows)
+      setProfile(p)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
   return (
     <div className="space-y-3 px-4 pb-20 pt-4">
       <header className="flex items-center gap-2">
@@ -25,24 +54,9 @@ export default function CoachPage() {
         </div>
       </Link>
 
-      <section className="space-y-2 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-        <h2 className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
-          <Palette size={16} className="text-rose-500" /> 色彩诊断
-        </h2>
-        <p className="text-xs text-gray-400">色板本地渲染，AI 诊断稍后接入</p>
-      </section>
-      <section className="space-y-2 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-        <h2 className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
-          <ShoppingBag size={16} className="text-amber-500" /> 购物顾问
-        </h2>
-        <p className="text-xs text-gray-400">缺口收益先算，AI 理由稍后接入</p>
-      </section>
-      <section className="space-y-2 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-        <h2 className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
-          <Snowflake size={16} className="text-sky-500" /> 换季复盘
-        </h2>
-        <p className="text-xs text-gray-400">换季首周入口，稍后接入</p>
-      </section>
+      <ColorDiagnosisCard clothes={clothes} weather={LOCAL_WEATHER} profile={profile} />
+      <ShoppingAdvisorCard clothes={clothes} weather={LOCAL_WEATHER} profile={profile} />
+      <SeasonalReviewCard clothes={clothes} weather={LOCAL_WEATHER} profile={profile} />
     </div>
   )
 }

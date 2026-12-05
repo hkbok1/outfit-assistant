@@ -197,3 +197,5 @@
 - **批八组三**：批六第1条日报去重 spec 登记，零代码。
 
 - **批六 A**：日报缓存/三段、反馈 5 条画像、lookbook、schema3；证据 batch6-daily-network.json、batch6-daily-feedback.*、batch6-feedback5.*。
+
+- **批六 B**：色彩本地色板+120、购物本地数学+120、换季统计+360；证据 batch6-coach.*。
