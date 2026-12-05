@@ -1023,5 +1023,5 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **Bug3 三分支实测**：ok（localhost 白名单内，三段真实点评，控制台 0 error）、no-key（代理置空，不发请求出未配置提示）、error（127.0.0.1 Origin 不在白名单触发 CORS，橙色错误条 + 重试，重试后再次进错误分支）。证据 `docs/evidence/bug3-stylist-call.json`、`bug3-stylist-ok.png`、`bug3-stylist-error.png`、`bug3-stylist-no-key.png`。
 - **改动文件**：`scripts/outfit-selection.mjs`、`scripts/outfit-selection.d.mts`、`src/lib/aesthetic.ts`、`src/lib/recommend.ts`、`src/components/coach/ai-call.tsx`（新增）、`src/components/coach/ColorDiagnosisCard.tsx`、`src/components/coach/ShoppingAdvisorCard.tsx`、`src/components/coach/SeasonalReviewCard.tsx`、`scripts/verify-bug2-scene-shoes.mjs`（新增）。
 - **验证**：lint 0 errors / 3 既有 set-state warnings（未新增）；`npm run build` 通过（含资产/今日卡/识衣批量/429 重试断言 + tsc + vite）；未提交 `.env`/明文 Key，前端不携带密钥。
-- **CI**：GitHub Actions run 号待推送后回填；改动文件清单见上。
+- **CI**：GitHub Actions run #113（deploy-surge，commit `08bed73`）completed / success；job `deploy` 全步骤 success（Checkout / Setup Node / Install deps / Build production bundle / Publish to Surge）。改动文件清单见上。
 

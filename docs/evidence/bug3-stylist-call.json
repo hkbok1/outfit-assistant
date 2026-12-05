@@ -30,5 +30,6 @@
     "src/components/coach/ShoppingAdvisorCard.tsx",
     "src/components/coach/SeasonalReviewCard.tsx"
   ],
-  "note": "本地 127.0.0.1:5199 Origin 不在代理白名单，用于复现 error 分支；localhost:5199 在白名单，用于复现 ok 分支。"
+  "note": "本地 127.0.0.1:5199 Origin 不在代理白名单，用于复现 error 分支；localhost:5199 在白名单，用于复现 ok 分支。",
+  "ci": { "workflow": "deploy-surge", "run": 113, "commit": "08bed73", "conclusion": "success" }
 }
