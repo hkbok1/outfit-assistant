@@ -20,6 +20,7 @@
 
 ### 验收
 - 本地 `npm run build` 全绿，lint 0 error（仅既有 3 条 set-state-in-effect warning）；硬编码密钥扫描 0 匹配。
+- CI Actions run #124（commit `b314520`，同次推送含 `efcb67c` / `a51cb9d`）completed / success；线上 `https://hkb-outfit.surge.sh/` 返回 200。
 
 ## 2026-12-05 · 批九：男性整套视觉素材平行落地并按性别接入选路
 

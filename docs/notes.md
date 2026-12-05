@@ -1086,4 +1086,4 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **背景**：满衣橱（FULL）态原先把通勤/约会/面试/运动选择器置灰禁用，平铺卡与日报卡不传 `sceneKey`，只能按实拍平铺搭配；用户要求满衣橱也能按场合筛一套。
 - **改动**：`OutfitRecommend` 去掉 `SceneSelector` 的 FULL 禁用；`FlatOutfitCard` 新增 `sceneKey` 并透传给 `fitSlots` / `buildFormulaOutfit`；`DailyReportCard` 在 FULL 态也传 `sceneKey`。候选本就按 scene 过滤，并保留「场景无适配件回落日常方案」兜底。
 - **边界**：`FeedbackBar` 仍不绑场景（满衣橱日常反馈不误记成面试偏好）；`SceneSelector` 的 `disabled` prop 保留兼容、默认 false。
-- **验收**：本地 `npm run build` 全绿，lint 0 error（仅既有 3 条 set-state-in-effect warning）；硬编码密钥扫描 0 匹配。
+- **验收**：本地 `npm run build` 全绿，lint 0 error（仅既有 3 条 set-state-in-effect warning）；硬编码密钥扫描 0 匹配。CI Actions run #124（commit `b314520`，同次推送含 `efcb67c` / `a51cb9d`）completed / success；线上 `https://hkb-outfit.surge.sh/` 返回 200。
