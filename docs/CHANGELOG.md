@@ -4,6 +4,23 @@
 > 在本地技术栈（TS + React 19 + IndexedDB + localStorage）适配；不引入 Python / LangGraph / Supabase。
 > 规则口径、阈值、踩坑在此留痕；规则口径变更必须补一条。
 
+## 2026-12-05 · 批十：满衣橱放开场景筛选
+
+### 背景
+- 满衣橱（FULL）态原先把通勤 / 约会 / 面试 / 运动选择器置灰禁用，平铺卡与日报卡不传 `sceneKey`，只能按实拍平铺搭配；本轮放开，满衣橱也能按场合筛一套。
+
+### 改动
+- `OutfitRecommend`：去掉 `SceneSelector` 的 FULL 禁用；`DailyReportCard` 在 FULL 态也传 `sceneKey`；`FlatOutfitCard` 调用处补传 `sceneKey`。
+- `FlatOutfitCard`：新增 `sceneKey` prop，透传给 `fitSlots` 与 `buildFormulaOutfit`。
+- 候选生成本就按 `scene` 过滤（`outfitCandidates` 第 4 参），并保留「场景无适配件回落日常方案」兜底，无需改选款引擎。
+
+### 边界与已知限制
+- `FeedbackBar` 仍不绑场景：满衣橱日常反馈不误记成面试 / 运动偏好。
+- `SceneSelector` 的 `disabled` prop 保留兼容、默认 false；现有调用方均不传。
+
+### 验收
+- 本地 `npm run build` 全绿，lint 0 error（仅既有 3 条 set-state-in-effect warning）；硬编码密钥扫描 0 匹配。
+
 ## 2026-12-05 · 批九：男性整套视觉素材平行落地并按性别接入选路
 
 ### 背景

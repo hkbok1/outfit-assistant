@@ -1080,3 +1080,10 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **代码选路**：`illustrations.ts` 路径助手接 `gender`，MALE 走 `outfits-male/`；`resolveCardOutfit` 整套图路径按性别目录；`MannequinView` / `FormulaOutfitCard` / `ColorMannequin` / `FlatOutfitCard` / `share-card` 透传 gender。
 - **边界**：男装单品透明图层暂缓——当前分层叠图链路无组件消费女版图层 PNG（同为预留资产），待叠图链路重启时按男素体重校槽位锚点；已有实拍件仍不按性别剔除。
 - **验收**：新增 `scripts/verify-male-outfits.mjs` 接入 build 链（30 张存在 / 512 / ≤300KB / 哈希一致）；`verify-today-card.mjs` 补性别目录口径断言 30/30；本地 build 全绿，lint 0 error（仅既有 3 条 set-state-in-effect warning）。证据 `docs/evidence/male-assets.json`。完整口径见 `docs/CHANGELOG.md` 批九节。
+
+### 63. 批十：满衣橱放开场景筛选（2026-12-05）
+
+- **背景**：满衣橱（FULL）态原先把通勤/约会/面试/运动选择器置灰禁用，平铺卡与日报卡不传 `sceneKey`，只能按实拍平铺搭配；用户要求满衣橱也能按场合筛一套。
+- **改动**：`OutfitRecommend` 去掉 `SceneSelector` 的 FULL 禁用；`FlatOutfitCard` 新增 `sceneKey` 并透传给 `fitSlots` / `buildFormulaOutfit`；`DailyReportCard` 在 FULL 态也传 `sceneKey`。候选本就按 scene 过滤，并保留「场景无适配件回落日常方案」兜底。
+- **边界**：`FeedbackBar` 仍不绑场景（满衣橱日常反馈不误记成面试偏好）；`SceneSelector` 的 `disabled` prop 保留兼容、默认 false。
+- **验收**：本地 `npm run build` 全绿，lint 0 error（仅既有 3 条 set-state-in-effect warning）；硬编码密钥扫描 0 匹配。

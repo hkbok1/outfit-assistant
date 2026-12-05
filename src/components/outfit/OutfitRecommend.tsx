@@ -184,7 +184,7 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
         weather={weather}
         clothes={clothes}
         profile={profile}
-        sceneKey={state === 'FULL' ? null : scene}
+        sceneKey={scene}
         candidates={displayCandidates}
         onSelect={setSelected}
         outfitKey={outfitKey}
@@ -193,7 +193,7 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
 
   return (
     <section className="space-y-3">
-      <SceneSelector value={state === 'FULL' ? null : scene} onChange={handleScene} disabled={state === 'FULL'} />
+      <SceneSelector value={scene} onChange={handleScene} />
 
       {state === 'EMPTY' && <FormulaOutfitCard weather={weather} sceneKey={scene} profile={profile} />}
 
@@ -220,6 +220,7 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
           weather={weather}
           clothes={clothes}
           profile={profile}
+          sceneKey={scene}
           comment={daily}
           slotsOverride={selectedCandidate?.slots}
         />

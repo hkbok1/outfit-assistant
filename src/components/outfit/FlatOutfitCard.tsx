@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
-import { buildFormulaOutfit, fitSlots, type FitSlot } from '../../lib/recommend'
+import { buildFormulaOutfit, fitSlots, type FitSlot, type SceneKey } from '../../lib/recommend'
 import { WardrobeImage } from './outfit-common'
 import { SLOT_LABEL } from '../../lib/slots'
 import ColorMannequin from './ColorMannequin'
@@ -13,12 +13,13 @@ interface FlatOutfitCardProps {
   profile?: import('../../types/models').BodyProfile | null
   comment?: ReactNode
   slotsOverride?: FitSlot[]
+  sceneKey?: SceneKey | null
 }
 
 /** C1 满衣橱：真实单品平铺拼图卡（原图裁剪缩略图按槽位排版）；C2 可切素体真色示意，不做人偶合成 */
-export default function FlatOutfitCard({ weather, clothes, profile, comment, slotsOverride }: FlatOutfitCardProps) {
-  const slots = useMemo(() => slotsOverride ?? fitSlots(weather, clothes, profile), [slotsOverride, weather, clothes, profile])
-  const formula = useMemo(() => buildFormulaOutfit(weather, undefined, profile?.gender), [weather, profile?.gender])
+export default function FlatOutfitCard({ weather, clothes, profile, comment, slotsOverride, sceneKey }: FlatOutfitCardProps) {
+  const slots = useMemo(() => slotsOverride ?? fitSlots(weather, clothes, profile, sceneKey ?? undefined), [slotsOverride, weather, clothes, profile, sceneKey])
+  const formula = useMemo(() => buildFormulaOutfit(weather, sceneKey ?? undefined, profile?.gender), [weather, sceneKey, profile?.gender])
   const [view, setView] = useState<'flat' | 'color'>('flat')
 
   return (
