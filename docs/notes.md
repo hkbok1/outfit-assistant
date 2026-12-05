@@ -1026,3 +1026,19 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **CI**：GitHub Actions run #113（deploy-surge，commit `08bed73`）completed / success；job `deploy` 全步骤 success（Checkout / Setup Node / Install deps / Build production bundle / Publish to Surge）。改动文件清单见上。
 - **日报过期当天可手动重试（同批追加）**：`stale` 态（今日已出过日报、衣橱/场景/档位变化致指纹不匹配）原仅提示「衣橱已更新，明天日报会考虑新衣」，当天不重调；现提示旁加「重新生成」按钮，点击进 loading 强制重发 `/stylist`（不复用当日旧 Promise），成功写回新 cacheKey 缓存并出点评，失败走本地回退；成功后过期提示与按钮不残留。改动 `src/components/outfit/DailyReportCard.tsx`；证据 `bug3-daily-retry.json`、`bug3-daily-retry-stale.png`、`bug3-daily-retry-ok.png`；CI run #115（commit `3bbe744`）completed / success，Build 与 Publish to Surge 全步骤通过。
 
+### 57. 功能优先级路线清单（2026-12-05）
+
+- 遗留项统一排入 `docs/roadmap.md`：Step 1 P0 真机验收回归（批六 8 条 + 批九 5 条 + #63，S）；Step 2 P1 Bug1 落地（2.1 pattern 五档分级 → 2.2 花纹禁配 → 2.3 配色校验 + 8 组白名单，M；2.4 无场景拖鞋底线 S）；Step 3 P2 上身增强（#111 素体槽位微调 M、#107 端侧抠图 v1 L）；Step 4 P3 穿搭知识素材转内容 L。
+- Bug1 口径：pattern 五档 SOLID/DECAL/ALLOVER/STRIPE/CHECK；ALLOVER/STRIPE/CHECK 任意两件（配饰不计）禁配；白名单 8 组＝黑白/黑灰/白灰/牛仔蓝+中性(黑白灰米深棕)/卡其+米白/军绿+黑；旧数据兜底 SOLID，旧 PRINT 不批量重标。
+
+### 58. 推荐纠偏三件套：换一套 + 风格微调 + 逐件理由（2026-12-05）
+
+- **换一套 + 微调**：每套推荐下挂操作条 `RerollBar`——「不喜欢，换一套」同场景同槽位重排；三个快捷微调「更年轻 / 更休闲 / 更正式」作为本次重排加权。连续换套达 3 次提示「你的偏好我记下了」并把倾向写入本地偏好数据。
+- **偏好落库**：新增 `src/lib/style-prefs.ts`，localStorage 存倾向计数（YOUNG/CASUAL/FORMAL）、偏好摘要与分场景换套计数；`scoreCloth` 按偏好加权（CASUAL/FORMAL 命中 +2.5，YOUNG 命中休闲/街头/甜美/运动 +2、命中正装 -1.5）；已存偏好作为基础倾向，本次微调覆盖。
+- **多候选轮换**：`outfitCandidates` 增 `excludeKeys / seed / preference` 可选参数，排除昨日与本次已推组合，seed 同分小幅扰动轮换，候选上限由 3 放宽到 6；配合「换一套」轮播避免同日重复。
+- **逐件理由 + 校验兜底**：新增 `reasonForCandidate` 本地规则逐件点名单品及其作用；日报校验 `aiMentionsPieces` 要求每个实拍件都被点评提到，首次不通过重生成一次，第二次仍不通过降级为逐件规则文案；`aiPlanMatches` 仍校验【方案】不引用清单外名称。
+- **改动文件**：`src/lib/style-prefs.ts`（新增）、`src/components/outfit/RerollBar.tsx`（新增）、`src/lib/recommend.ts`、`src/components/outfit/OutfitRecommend.tsx`、`src/components/outfit/DailyReportCard.tsx`、`scripts/verify-reroll-reason.mjs`（新增）。
+- **验收脚本**：6 条断言全过——多候选、排除已推换新组合、微调翻转选品倾向（正式偏好衬衫名次 0 / 休闲偏好 2）、逐件理由点名实拍件、偏好落库可查、记偏好后计数重置；证据 `docs/evidence/reroll-reason.json`。
+- **浏览器实测**：注入 5 件测试衣物后，点「更正式」上装由白T翻转为正装衬衫；点「换一套」组合轮换；偏好与换套计数写入 localStorage 可查；连换 3 次出现偏好提示；控制台 0 error。证据 `docs/evidence/reroll-bar.png`。测试注入衣物与本地偏好/日报缓存已清理。
+
+

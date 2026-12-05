@@ -1,0 +1,29 @@
+{
+  "checks": {
+    "multiCandidates": true,
+    "rerollNewCombo": true,
+    "adjustmentShiftsTendency": true,
+    "reasonMentionsEveryPiece": true,
+    "preferencePersisted": true,
+    "rememberResetsReroll": true
+  },
+  "candidateCount": 3,
+  "formalShirtRank": 0,
+  "casualShirtRank": 2,
+  "ownedNames": [
+    "基础T恤",
+    "直筒裤",
+    "休闲板鞋",
+    "皮质腰带"
+  ],
+  "reason": "今天 22℃ 多云，单层穿搭即可。基础T恤 打底，贴身这一层；直筒裤 压住下半身，比例更稳；休闲板鞋 跟上这个场合；皮质腰带 做小面积颜色呼应。",
+  "savedPrefs": {
+    "adjustments": {
+      "YOUNG": 0,
+      "CASUAL": 0,
+      "FORMAL": 1
+    },
+    "note": "偏好更正式的搭配",
+    "updatedAt": 1796449413431
+  }
+}

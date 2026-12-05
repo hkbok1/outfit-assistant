@@ -7,6 +7,7 @@ import { judgeFit } from './fit'
 import { coordination, silhouetteScore, sceneAllows } from './aesthetic'
 import { colorLabel } from './tagging'
 import { resolveCardOutfit } from '../../scripts/outfit-selection.mjs'
+import type { StyleAdjustment } from './style-prefs'
 
 // ---------- 气温区间（六档，边界与 outfit-advisor 保持一致） ----------
 
@@ -184,18 +185,25 @@ function seasonFits(season: Season, band: TempBand): boolean {
   return season === 'AUTUMN' || season === 'SPRING'
 }
 
-/** 给衣橱候选打分：风格命中优先，季节适配次之，少穿的优先；有档案时合身度参与降权 */
+/** 给衣橱候选打分：风格命中优先，季节适配次之，少穿的优先；有档案时合身度参与降权；微调倾向叠加加权 */
 function scoreCloth(
   cloth: WardrobeRecord,
   theme: Theme,
   band: TempBand,
   profile?: BodyProfile | null,
+  preference?: StyleAdjustment | null,
 ): number {
   let score = 0
   if (cloth.style === theme.style) score += 2
   if (seasonFits(cloth.season, band)) score += 1
   score -= Math.min(cloth.wornCount, 5) * 0.1
   score -= Math.min(cloth.skippedCount ?? 0, 5) * 0.2
+  if (preference === 'CASUAL' && cloth.style === 'CASUAL') score += 2.5
+  if (preference === 'FORMAL' && cloth.style === 'FORMAL') score += 2.5
+  if (preference === 'YOUNG') {
+    if (['CASUAL', 'STREET', 'SWEET', 'SPORT'].includes(cloth.style)) score += 2
+    if (cloth.style === 'FORMAL') score -= 1.5
+  }
   if (profile) {
     const fit = judgeFit({
       category: cloth.category,
@@ -436,6 +444,7 @@ function topForSlot(
   profile?: BodyProfile | null,
   limit = 3,
   sceneKey?: SceneKey,
+  preference?: StyleAdjustment | null,
 ): WardrobeRecord[] {
   const neutral: Theme = { key: 'CASUAL', label: '日常休闲', style: 'CASUAL' }
   return clothes
@@ -444,33 +453,43 @@ function topForSlot(
         SLOT_CATEGORY[slot].includes(c.category) &&
         sceneAllows(c.name, c.category, sceneKey, c.homeWear, c.color),
     )
-    .map((c) => ({ c, score: scoreCloth(c, neutral, band, profile) }))
+    .map((c) => ({ c, score: scoreCloth(c, neutral, band, profile, preference) }))
     .sort((a, b) => b.score - a.score || b.c.createdAt - a.c.createdAt)
     .slice(0, limit)
     .map((x) => x.c)
 }
 
+/** 候选重排可选条件：排除已推组合、seed 扰动轮换、微调倾向加权 */
+export interface CandidateOptions {
+  excludeKeys?: string[]
+  seed?: number
+  preference?: StyleAdjustment | null
+}
+
 /**
  * 联合选款：每主槽 top-3，组合 ≤81；Σ槽位分 + 配色 bonus + 廓形分；
- * 非中性族>1 的组合直接判死；确定性排序。
+ * 非中性族>1 的组合直接判死；确定性排序，seed 仅在同分间做小幅扰动轮换。
  */
 export function outfitCandidates(
   weather: WeatherInfo,
   clothes: WardrobeRecord[],
   profile?: BodyProfile | null,
   sceneKey?: SceneKey,
+  opts?: CandidateOptions,
 ): OutfitCandidate[] {
   const band = bandOf(weather.temperature)
   const allSlots = SLOTS_BY_BAND[band]
   if (clothes.length === 0) return []
   const mainSlots = allSlots.slice(0, 4)
   const accessorySlot = allSlots[4]
-  const choices = mainSlots.map((slot) => topForSlot(slot, clothes, band, profile, 3, sceneKey))
+  const exclude = new Set(opts?.excludeKeys ?? [])
+  const preference = opts?.preference ?? null
+  const choices = mainSlots.map((slot) => topForSlot(slot, clothes, band, profile, 3, sceneKey, preference))
   if (choices.some((list) => list.length === 0)) {
     // 有主槽无候选时，仍返回已能凑出的部分，交给上层判 B1/B2
     for (let i = 0; i < choices.length; i += 1) if (choices[i].length === 0) choices[i] = [null as never]
   }
-  const accessoryChoices = accessorySlot ? topForSlot(accessorySlot, clothes, band, profile, 1, sceneKey) : []
+  const accessoryChoices = accessorySlot ? topForSlot(accessorySlot, clothes, band, profile, 1, sceneKey, preference) : []
   const formula = buildFormulaOutfit(weather, sceneKey)
   const results: OutfitCandidate[] = []
   const walk = (index: number, picked: (WardrobeRecord | null)[]) => {
@@ -491,7 +510,7 @@ export function outfitCandidates(
         outer: names.get('OUTER'),
       })
       const itemScore = withAcc.reduce(
-        (sum, c) => sum + (c ? scoreCloth(c, { key: 'CASUAL', label: '日常休闲', style: 'CASUAL' }, band, profile) : 0),
+        (sum, c) => sum + (c ? scoreCloth(c, { key: 'CASUAL', label: '日常休闲', style: 'CASUAL' }, band, profile, preference) : 0),
         0,
       )
       const slots: FitSlot[] = allSlots.map((slot, i) => ({ slot, cloth: withAcc[i] ?? null }))
@@ -504,12 +523,14 @@ export function outfitCandidates(
           color: cloth ? colorLabel(cloth.color) : undefined,
         }
       })
+      const outfitKey = plan.map((p) => `${p.slot}:${p.label}`).join('|')
+      if (exclude.has(outfitKey)) return
       results.push({
         slots,
         plan,
         itemIds: withAcc.filter((c): c is WardrobeRecord => Boolean(c)).map((c) => c.id),
         score: itemScore + coord.bonus + sil,
-        outfitKey: plan.map((p) => `${p.slot}:${p.label}`).join('|'),
+        outfitKey,
       })
       return
     }
@@ -517,14 +538,48 @@ export function outfitCandidates(
   }
   walk(0, [])
   const seen = new Set<string>()
+  const rand = mulberry32((opts?.seed ?? 0) + 7)
   return results
+    .map((c) => ({ ...c, score: c.score + (rand() - 0.5) * 0.3 }))
     .sort((a, b) => b.score - a.score || a.outfitKey.localeCompare(b.outfitKey))
     .filter((c) => {
       if (seen.has(c.outfitKey)) return false
       seen.add(c.outfitKey)
       return true
     })
-    .slice(0, 3)
+    .slice(0, 6)
+}
+
+/** 按槽位给实拍件写一句作用；只点实拍件，缺口件不参与逐件理由 */
+function pieceRole(slot: Slot, name: string): string {
+  const longOuter = /长款|大衣|风衣|长外套|maxi|long/i.test(name)
+  switch (slot) {
+    case 'TOP':
+      return `${name} 打底，贴身这一层`
+    case 'BOTTOM':
+      return `${name} 压住下半身，比例更稳`
+    case 'OUTER':
+      return longOuter ? `${name} 留出内搭层次` : `${name} 分层挡风保暖`
+    case 'SHOES':
+      return `${name} 跟上这个场合`
+    case 'ACCESSORY':
+      return `${name} 做小面积颜色呼应`
+    default:
+      return name
+  }
+}
+
+/**
+ * 本地规则逐件理由：总起一句 + 逐件点名单品及其在这套里的作用。
+ * 作为 AI 不可用 / 校验不通过时的降级文案；禁止无主语模板话。
+ */
+export function reasonForCandidate(candidate: OutfitCandidate, weather: WeatherInfo): string {
+  const band = bandInfo(bandOf(weather.temperature))
+  const pieces = candidate.slots
+    .filter((s) => s.cloth)
+    .map((s) => pieceRole(s.slot, s.cloth!.name))
+  const lead = `今天 ${weather.temperature}℃ ${weather.conditionLabel}，${band.desc}。`
+  return pieces.length > 0 ? `${lead}${pieces.join('；')}。` : lead
 }
 
 /** 当前档位每个槽位的实拍命中明细；优先联合选款的 combo[0] */

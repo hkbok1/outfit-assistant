@@ -12,11 +12,23 @@ import {
 import { colorLabel } from '../../lib/tagging'
 import { SLOT_LABEL } from '../../lib/slots'
 import type { StylistPlanPiece } from '../../lib/stylist'
+import { recentOutfitKeys } from '../../lib/coach-store'
+import {
+  bumpRerollCount,
+  dominantAdjustment,
+  getStylePrefs,
+  REROLL_THRESHOLD,
+  recordAdjustment,
+  rememberPreference,
+  resetRerollCount,
+  type StyleAdjustment,
+} from '../../lib/style-prefs'
 import DailyReportCard from './DailyReportCard'
 import FeedbackBar from './FeedbackBar'
 import FormulaOutfitCard from './FormulaOutfitCard'
 import FlatOutfitCard from './FlatOutfitCard'
 import MixedOutfitCard from './MixedOutfitCard'
+import RerollBar from './RerollBar'
 import SceneSelector from './SceneSelector'
 import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
@@ -31,17 +43,29 @@ interface OutfitRecommendProps {
 export default function OutfitRecommend({ weather, clothes, profile }: OutfitRecommendProps) {
   const [scene, setScene] = useState<SceneKey | null>(null)
   const [selected, setSelected] = useState(0)
+  const [adjustment, setAdjustment] = useState<StyleAdjustment | null>(null)
+  const [seed, setSeed] = useState(0)
+  const [seenKeys, setSeenKeys] = useState<Set<string>>(new Set())
+  const [remembered, setRemembered] = useState(false)
+
   const state = useMemo(
     () => classifyWardrobe(weather, clothes, profile),
     [weather, clothes, profile],
   )
   const kind = state === 'PARTIAL' ? partialKind(weather, clothes, profile) : null
+  const basePreference = dominantAdjustment(getStylePrefs())
+  const preference = adjustment ?? basePreference
+
   const candidates = useMemo(
     () =>
       state === 'EMPTY' || kind === 'B2'
         ? []
-        : outfitCandidates(weather, clothes, profile, scene ?? undefined),
-    [state, kind, weather, clothes, profile, scene],
+        : outfitCandidates(weather, clothes, profile, scene ?? undefined, {
+            excludeKeys: [...seenKeys, ...recentOutfitKeys()],
+            seed,
+            preference,
+          }),
+    [state, kind, weather, clothes, profile, scene, seenKeys, seed, preference],
   )
   const baselineCandidates = useMemo(
     () => (state === 'EMPTY' || kind === 'B2' ? [] : outfitCandidates(weather, clothes, profile, undefined)),
@@ -97,6 +121,41 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
   const itemIds = todayItems.map((item) => item.id)
   const outfitKey = selectedCandidate?.outfitKey ?? todayPlan.map((p) => `${p.slot}:${p.label}`).join('|')
   const band = bandOf(weather.temperature)
+  const canReroll = displayCandidates.length > 1 || seed > 0
+
+  function handleScene(next: SceneKey | null) {
+    resetRerollCount(scene)
+    setScene(next)
+    setSelected(0)
+    setSeenKeys(new Set())
+    setRemembered(false)
+    setSeed(0)
+  }
+
+  function handleReroll() {
+    const current = displayCandidates[selected]
+    if (current) setSeenKeys((prev) => new Set(prev).add(current.outfitKey))
+    const count = bumpRerollCount(scene)
+    if (count >= REROLL_THRESHOLD) {
+      rememberPreference(scene, adjustment)
+      setRemembered(true)
+    }
+    if (selected < displayCandidates.length - 1) {
+      setSelected(selected + 1)
+    } else {
+      setSeed((s) => s + 1)
+      setSelected(0)
+    }
+  }
+
+  function handleAdjust(adj: StyleAdjustment | null) {
+    setAdjustment(adj)
+    if (adj) recordAdjustment(adj)
+    setSeed((s) => s + 1)
+    setSelected(0)
+    setRemembered(false)
+  }
+
   const daily =
     state === 'FULL' || kind === 'B1' ? (
       <DailyReportCard
@@ -113,7 +172,7 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
 
   return (
     <section className="space-y-3">
-      <SceneSelector value={state === 'FULL' ? null : scene} onChange={setScene} disabled={state === 'FULL'} />
+      <SceneSelector value={state === 'FULL' ? null : scene} onChange={handleScene} disabled={state === 'FULL'} />
 
       {state === 'EMPTY' && <FormulaOutfitCard weather={weather} sceneKey={scene} />}
 
@@ -144,6 +203,15 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
           slotsOverride={selectedCandidate?.slots}
         />
       )}
+
+      <RerollBar
+        hidden={state === 'EMPTY' || kind === 'B2'}
+        hasNext={canReroll}
+        activeAdjustment={adjustment}
+        remembered={remembered}
+        onReroll={handleReroll}
+        onAdjust={handleAdjust}
+      />
 
       <FeedbackBar
         weather={weather}

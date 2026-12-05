@@ -10,7 +10,7 @@ import {
   saveDailyEntry,
   wardrobeFingerprint,
 } from '../../lib/coach-store'
-import { bandOf, type OutfitCandidate } from '../../lib/recommend'
+import { bandOf, reasonForCandidate, type OutfitCandidate } from '../../lib/recommend'
 import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 import type { SceneKey } from '../../lib/recommend'
@@ -28,9 +28,10 @@ interface DailyReportCardProps {
   outfitKey: string
 }
 
-function localFallback(candidate?: OutfitCandidate): string {
+function localFallback(candidate: OutfitCandidate | undefined, weather: WeatherInfo): string {
   const labels = candidate?.plan.map((p) => `${p.slot} ${p.label}`).join('；') ?? ''
-  return `【选中】1\n【理由】优先选择同一色族的组合，颜色更稳。\n【方案】${labels || '先按上方今日这套穿'}\n【原则】全身不超过三色，优先用衣橱里已有的单品。\n【小变化】换一双鞋或加一件配饰，让同套衣服看起来不一样。`
+  const reason = candidate ? reasonForCandidate(candidate, weather) : '优先选择同一色族的组合，颜色更稳。'
+  return `【选中】1\n【理由】${reason}\n【方案】${labels || '先按上方今日这套穿'}\n【原则】全身不超过三色，优先用衣橱里已有的单品。\n【小变化】换一双鞋或加一件配饰，让同套衣服看起来不一样。`
 }
 
 function planText(candidate: OutfitCandidate): string {
@@ -44,6 +45,13 @@ function aiPlanMatches(text: string, candidate: OutfitCandidate): boolean {
   const segments = section.split(/[；;\n]/).map((s) => s.trim()).filter(Boolean)
   if (segments.length === 0) return true
   return segments.every((segment) => candidate.plan.some((p) => segment.includes(p.label)))
+}
+
+/** 逐件点名校验：每个实拍件的名称都要在点评里被提到；缺口件不参与校验 */
+function aiMentionsPieces(text: string, candidate: OutfitCandidate): boolean {
+  const owned = candidate.slots.filter((s) => s.cloth)
+  if (owned.length === 0) return true
+  return owned.every((piece) => text.includes(piece.cloth!.name))
 }
 
 function sectionsOf(text: string) {
@@ -84,10 +92,10 @@ export default function DailyReportCard({
       }
     }
     if (!hasStylistApiKey()) {
-      return { text: localFallback(candidates[0]), state: 'local' as const, note: '', shouldCall: false, selectedIndex: 0 }
+      return { text: localFallback(candidates[0], weather), state: 'local' as const, note: '', shouldCall: false, selectedIndex: 0 }
     }
     return { text: '', state: 'loading' as const, note: '', shouldCall: true, selectedIndex: 0 }
-  }, [cacheKey, date, candidates])
+  }, [cacheKey, date, candidates, weather])
   const [text, setText] = useState(initial.text)
   const [state, setState] = useState<'loading' | 'ok' | 'local' | 'stale'>(initial.state)
   const [selectedIndex, setSelectedIndex] = useState(initial.selectedIndex)
@@ -130,12 +138,18 @@ export default function DailyReportCard({
           const match = raw.match(/【选中】\s*([1-3])/)
           const index = match ? Math.max(0, Math.min(candidates.length - 1, Number(match[1]) - 1)) : 0
           const selected = candidates[index] ?? candidates[0]
-          const ok = Boolean(raw) && Boolean(selected) && aiPlanMatches(raw, selected)
+          const planOk = aiPlanMatches(raw, selected)
+          const mentionOk = aiMentionsPieces(raw, selected)
+          const ok = Boolean(raw) && Boolean(selected) && planOk && mentionOk
+          // 首次校验不通过：重跑一次；第二次仍不通过才降级规则文案
+          if (!ok && retryCount === 0) {
+            return { value: '', ok: false, selectedIndex: 0, retryNeeded: true }
+          }
           const value = ok
             ? `${raw
                 .replace(/【方案】[\s\S]*?(?=【原则】|【小变化】|$)/, '')
                 .trim()}\n${planText(selected)}`
-            : localFallback(candidates[0])
+            : localFallback(selected, weather)
           const finalIndex = ok ? index : 0
           saveDailyEntry({
             date,
@@ -150,9 +164,13 @@ export default function DailyReportCard({
           })
           return { value, ok, selectedIndex: finalIndex }
         })
-        .catch(() => ({ value: localFallback(candidates[0]), ok: false, selectedIndex: 0 }))
+        .catch(() => ({ value: localFallback(candidates[0], weather), ok: false, selectedIndex: 0 }))
     if (!existing) dailyJobs.set(cacheKey, job)
     void job.then((result) => {
+      if ('retryNeeded' in result && result.retryNeeded) {
+        setRetryCount((n) => n + 1)
+        return
+      }
       setText(result.value)
       setState(result.ok ? 'ok' : 'local')
       setSelectedIndex(result.selectedIndex)
