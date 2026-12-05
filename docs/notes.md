@@ -1040,5 +1040,6 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **改动文件**：`src/lib/style-prefs.ts`（新增）、`src/components/outfit/RerollBar.tsx`（新增）、`src/lib/recommend.ts`、`src/components/outfit/OutfitRecommend.tsx`、`src/components/outfit/DailyReportCard.tsx`、`scripts/verify-reroll-reason.mjs`（新增）。
 - **验收脚本**：6 条断言全过——多候选、排除已推换新组合、微调翻转选品倾向（正式偏好衬衫名次 0 / 休闲偏好 2）、逐件理由点名实拍件、偏好落库可查、记偏好后计数重置；证据 `docs/evidence/reroll-reason.json`。
 - **浏览器实测**：注入 5 件测试衣物后，点「更正式」上装由白T翻转为正装衬衫；点「换一套」组合轮换；偏好与换套计数写入 localStorage 可查；连换 3 次出现偏好提示；控制台 0 error。证据 `docs/evidence/reroll-bar.png`。测试注入衣物与本地偏好/日报缓存已清理。
+- **CI**：GitHub Actions run #117（deploy-surge，commit `9207cf3`）completed / success；job `deploy` 全步骤 success（Checkout / Setup Node / Install dependencies / Build production bundle / Publish to Surge）。
 
 
