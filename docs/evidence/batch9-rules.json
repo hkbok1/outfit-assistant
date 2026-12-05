@@ -1,0 +1,54 @@
+{
+  "clashCount": 3,
+  "clashFamilies": [
+    [
+      "RED",
+      "BLACK",
+      "YELLOW"
+    ],
+    [
+      "WHITE",
+      "BLACK",
+      "YELLOW"
+    ],
+    [
+      "WHITE",
+      "GREEN",
+      "WHITE"
+    ]
+  ],
+  "clashNoDouble": true,
+  "monoWinner": {
+    "key": "TOP:蓝色上衣|BOTTOM:蓝色长裤|SHOES:蓝色鞋|ACCESSORY:无",
+    "score": 11
+  },
+  "silhouette": [
+    {
+      "top": "宽松衬衫",
+      "bottom": "阔腿裤",
+      "expect": -1,
+      "actual": -1
+    },
+    {
+      "top": "修身衬衫",
+      "bottom": "宽松裤",
+      "expect": 1,
+      "actual": 1
+    },
+    {
+      "top": "白衬衫",
+      "bottom": "长裤",
+      "expect": 0,
+      "actual": 0
+    },
+    {
+      "top": "白T",
+      "bottom": "长裙",
+      "outer": "长款风衣",
+      "expect": -1,
+      "actual": -1
+    }
+  ],
+  "avg81Ms": 0.119,
+  "candidateCount": 60
+}

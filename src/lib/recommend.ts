@@ -4,6 +4,8 @@ import type { BodyProfile, ClothCategory, Season } from '../types/models'
 import type { WeatherInfo } from './weather'
 import type { WardrobeRecord } from './wardrobe-store'
 import { judgeFit } from './fit'
+import { coordination, silhouetteScore } from './aesthetic'
+import { colorLabel } from './tagging'
 import { resolveCardOutfit } from '../../scripts/outfit-selection.mjs'
 
 // ---------- 气温区间（六档，边界与 outfit-advisor 保持一致） ----------
@@ -419,13 +421,114 @@ function bestForSlot(
     .sort((a, b) => b.score - a.score)[0]?.c ?? null
 }
 
-/** 当前档位每个槽位的实拍命中明细（判定与混合卡平铺共用） */
+export interface OutfitCandidate {
+  slots: FitSlot[]
+  plan: { slot: Slot; label: string; color?: string }[]
+  itemIds: string[]
+  score: number
+  outfitKey: string
+}
+
+function topForSlot(
+  slot: Slot,
+  clothes: WardrobeRecord[],
+  band: TempBand,
+  profile?: BodyProfile | null,
+  limit = 3,
+): WardrobeRecord[] {
+  const neutral: Theme = { key: 'CASUAL', label: '日常休闲', style: 'CASUAL' }
+  return clothes
+    .filter((c) => SLOT_CATEGORY[slot].includes(c.category))
+    .map((c) => ({ c, score: scoreCloth(c, neutral, band, profile) }))
+    .sort((a, b) => b.score - a.score || b.c.createdAt - a.c.createdAt)
+    .slice(0, limit)
+    .map((x) => x.c)
+}
+
+/**
+ * 联合选款：每主槽 top-3，组合 ≤81；Σ槽位分 + 配色 bonus + 廓形分；
+ * 非中性族>1 的组合直接判死；确定性排序。
+ */
+export function outfitCandidates(
+  weather: WeatherInfo,
+  clothes: WardrobeRecord[],
+  profile?: BodyProfile | null,
+  sceneKey?: SceneKey,
+): OutfitCandidate[] {
+  const band = bandOf(weather.temperature)
+  const allSlots = SLOTS_BY_BAND[band]
+  if (clothes.length === 0) return []
+  const mainSlots = allSlots.slice(0, 4)
+  const accessorySlot = allSlots[4]
+  const choices = mainSlots.map((slot) => topForSlot(slot, clothes, band, profile, 3))
+  if (choices.some((list) => list.length === 0)) {
+    // 有主槽无候选时，仍返回已能凑出的部分，交给上层判 B1/B2
+    for (let i = 0; i < choices.length; i += 1) if (choices[i].length === 0) choices[i] = [null as never]
+  }
+  const accessoryChoices = accessorySlot ? topForSlot(accessorySlot, clothes, band, profile, 1) : []
+  const formula = buildFormulaOutfit(weather, sceneKey)
+  const results: OutfitCandidate[] = []
+  const walk = (index: number, picked: (WardrobeRecord | null)[]) => {
+    if (index === choices.length) {
+      const withAcc = [...picked, accessoryChoices[0] ?? null]
+      const colors = withAcc.filter((c): c is WardrobeRecord => Boolean(c)).map((c) => c.color)
+      const coord = coordination(colors)
+      if (!coord.valid) return
+      const names = new Map<Slot, string>()
+      withAcc.forEach((c, i) => {
+        if (c) names.set(allSlots[i], c.name)
+      })
+      const sil = silhouetteScore({
+        top: names.get('TOP'),
+        bottom: names.get('BOTTOM'),
+        outer: names.get('OUTER'),
+      })
+      const itemScore = withAcc.reduce(
+        (sum, c) => sum + (c ? scoreCloth(c, { key: 'CASUAL', label: '日常休闲', style: 'CASUAL' }, band, profile) : 0),
+        0,
+      )
+      const slots: FitSlot[] = allSlots.map((slot, i) => ({ slot, cloth: withAcc[i] ?? null }))
+      const plan = allSlots.map((slot) => {
+        const cloth = withAcc[allSlots.indexOf(slot)]
+        const formulaPiece = formula.pieces.find((p) => p.slot === slot)
+        return {
+          slot,
+          label: cloth?.name ?? formulaPiece?.label ?? '待补充',
+          color: cloth ? colorLabel(cloth.color) : undefined,
+        }
+      })
+      results.push({
+        slots,
+        plan,
+        itemIds: withAcc.filter((c): c is WardrobeRecord => Boolean(c)).map((c) => c.id),
+        score: itemScore + coord.bonus + sil,
+        outfitKey: plan.map((p) => `${p.slot}:${p.label}`).join('|'),
+      })
+      return
+    }
+    for (const item of choices[index]) walk(index + 1, [...picked, item])
+  }
+  walk(0, [])
+  const seen = new Set<string>()
+  return results
+    .sort((a, b) => b.score - a.score || a.outfitKey.localeCompare(b.outfitKey))
+    .filter((c) => {
+      if (seen.has(c.outfitKey)) return false
+      seen.add(c.outfitKey)
+      return true
+    })
+    .slice(0, 3)
+}
+
+/** 当前档位每个槽位的实拍命中明细；优先联合选款的 combo[0] */
 export function fitSlots(
   weather: WeatherInfo,
   clothes: WardrobeRecord[],
   profile?: BodyProfile | null,
 ): FitSlot[] {
   const band = bandOf(weather.temperature)
+  const candidates = outfitCandidates(weather, clothes, profile)
+  if (candidates[0]) return candidates[0].slots
   return SLOTS_BY_BAND[band].map((slot) => ({
     slot,
     cloth: bestForSlot(slot, clothes, band, profile),

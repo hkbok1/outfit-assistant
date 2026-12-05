@@ -201,3 +201,5 @@
 - **批六 B**：色彩本地色板+120、购物本地数学+120、换季统计+360；证据 batch6-coach.*。
 
 - **批六待真机**：日报/反馈/色板观感、无 Key/断网/429、跨日去重、score skip、lookbook/backup 往返；审计 max 420/360/160/120/120 + thinking disabled。
+
+- **批九 1+2**：颜色族/联合评分/81 组合/廓形；证据 batch9-rules.json。
