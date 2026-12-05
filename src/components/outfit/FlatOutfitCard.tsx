@@ -60,7 +60,7 @@ export default function FlatOutfitCard({ weather, clothes, profile, comment, slo
           ))}
         </div>
       ) : (
-        <ColorMannequin slots={slots} />
+        <ColorMannequin slots={slots} gender={profile?.gender} />
       )}
 
       <p className="text-xs leading-relaxed text-gray-600">{formula.rule}</p>

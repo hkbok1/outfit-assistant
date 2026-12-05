@@ -1,0 +1,34 @@
+{
+  "checks": {
+    "maleOutfitsPresent": true,
+    "maleOutfitsSpec512": true,
+    "maleOutfitsUnder300KB": true,
+    "maleOutfitsHashMatch": true,
+    "maleMannequinPresent": true,
+    "genderRouteMaleDir": true,
+    "genderRouteFemaleDir": true
+  },
+  "sets": {
+    "defaultBands": ["HOT", "WARM", "MILD", "COOL", "CHILLY", "FREEZING"],
+    "scenes": ["COMMUTE", "DATE", "INTERVIEW", "SPORT"],
+    "outfitCount": 30,
+    "mannequin": "mannequin-base-male.png"
+  },
+  "spec": {
+    "width": 512,
+    "height": 512,
+    "format": "png",
+    "lossless": true,
+    "maxBytes": 307200,
+    "background": "#FFFFFF"
+  },
+  "route": {
+    "maleDir": "outfits-male",
+    "femaleDir": "outfits",
+    "components": ["MannequinView", "FormulaOutfitCard", "ColorMannequin", "FlatOutfitCard", "share-card"]
+  },
+  "deferred": [
+    "男装单品透明图层：当前分层叠图链路无组件消费女版图层 PNG，男装图层暂缓；待叠图链路重启时按男素体重校槽位锚点。"
+  ],
+  "note": "男性整套立绘 30 张（6 默认 + 24 场景）与男素体底图平行落地；选路按档案 gender 切男性目录，女性 / 未指定口径保持原 outfits 目录不变。"
+}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { bandImageSrc, outfitImageSrc } from '../../lib/illustrations'
-import type { SceneKey, TempBand } from '../../lib/recommend'
+import type { SceneKey, TempBand, Gender } from '../../lib/recommend'
 
 /**
  * 上身大图：只渲染整套静态图。
@@ -12,12 +12,13 @@ import type { SceneKey, TempBand } from '../../lib/recommend'
 interface MannequinViewProps {
   band: TempBand
   sceneKey?: SceneKey | null
+  gender?: Gender
 }
 
-export default function MannequinView({ band, sceneKey }: MannequinViewProps) {
+export default function MannequinView({ band, sceneKey, gender }: MannequinViewProps) {
   const [failed, setFailed] = useState(false)
-  const sceneSrc = outfitImageSrc(band, sceneKey)
-  const bandSrc = bandImageSrc(band)
+  const sceneSrc = outfitImageSrc(band, sceneKey, gender)
+  const bandSrc = bandImageSrc(band, gender)
   const currentSrc = sceneKey ? sceneSrc : bandSrc
 
   return (

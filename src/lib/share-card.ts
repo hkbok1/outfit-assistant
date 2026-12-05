@@ -1,7 +1,7 @@
 // 分享穿搭卡片：把冷启动公式方案绘制成一张竖屏图片。
 // 只画公式文案与规则，不出现 mock 商品、价格、购物链接；中文走系统字体栈，不引外部字体文件。
 import { outfitImageSrc } from './illustrations'
-import type { FormulaOutfit } from './recommend'
+import type { FormulaOutfit, Gender } from './recommend'
 import { SLOT_LABEL } from './slots'
 
 const CARD_WIDTH = 1080
@@ -29,13 +29,14 @@ async function drawMannequin(
   outfit: FormulaOutfit,
   originX: number,
   originY: number,
+  gender?: Gender,
 ) {
   ctx.save()
   ctx.translate(originX, originY)
   ctx.scale(FIGURE_SIZE / 512, FIGURE_SIZE / 512)
 
   try {
-    const assembled = await loadLocalImage(outfitImageSrc(outfit.band, outfit.sceneKey))
+    const assembled = await loadLocalImage(outfitImageSrc(outfit.band, outfit.sceneKey, gender))
     ctx.drawImage(assembled, 0, 0, 512, 512)
   } finally {
     ctx.restore()
@@ -76,7 +77,7 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
   return lines
 }
 
-async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit) {
+async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit, gender?: Gender) {
   // 背景：与首页天气卡一致的靛蓝 → 天蓝渐变
   const grad = ctx.createLinearGradient(0, 0, 0, CARD_HEIGHT)
   grad.addColorStop(0, '#6366f1')
@@ -147,7 +148,7 @@ async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit) {
   })
 
   // 右侧人偶叠穿（文字公式条目保留在左列）
-  await drawMannequin(ctx, outfit, panelX + panelW - FIGURE_SIZE - 20, panelY + 120)
+  await drawMannequin(ctx, outfit, panelX + panelW - FIGURE_SIZE - 20, panelY + 120, gender)
 
   // 底部规则条（面板内）
   const ruleY = panelY + panelH - 96
@@ -168,13 +169,13 @@ async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit) {
 }
 
 /** 渲染公式卡片为 PNG Blob；画布不可用或编码失败时抛错 */
-export async function renderShareCard(outfit: FormulaOutfit): Promise<Blob> {
+export async function renderShareCard(outfit: FormulaOutfit, gender?: Gender): Promise<Blob> {
   const canvas = document.createElement('canvas')
   canvas.width = CARD_WIDTH
   canvas.height = CARD_HEIGHT
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('canvas unavailable')
-  await drawCard(ctx, outfit)
+  await drawCard(ctx, outfit, gender)
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw new Error('render failed')
   return blob

@@ -1,0 +1,319 @@
+{
+  "schemaVersion": 1,
+  "set": 30,
+  "anchor": {
+    "id": "anchor-male-v1",
+    "promptSha256": null,
+    "source": "docs/notes.md"
+  },
+  "spec": {
+    "width": 512,
+    "height": 512,
+    "format": "png",
+    "lossless": true,
+    "maxBytes": 307200,
+    "background": "#FFFFFF"
+  },
+  "outfits": [
+    {
+      "file": "HOT.png",
+      "band": "HOT",
+      "scene": null,
+      "bytes": 171388,
+      "sha256": "964167ea78b465d75ab327219bc15775c4110187e72a1b885ce495fa11dd0eaa",
+      "watermark": "removed",
+      "roiNonWhite": 345129,
+      "source": "HOT.jpg"
+    },
+    {
+      "file": "WARM.png",
+      "band": "WARM",
+      "scene": null,
+      "bytes": 150171,
+      "sha256": "ca6455ee725f5b3ca0e91b78837599a521564ddbd0e89269f58fd5f9ccdf29eb",
+      "watermark": "removed",
+      "roiNonWhite": 384980,
+      "source": "WARM.jpg"
+    },
+    {
+      "file": "MILD.png",
+      "band": "MILD",
+      "scene": null,
+      "bytes": 162715,
+      "sha256": "1e9c4433220d9136d4c9fe7122e89132b12e6546bbfd7cc64a2b38acf5b3673c",
+      "watermark": "removed",
+      "roiNonWhite": 361343,
+      "source": "MILD.jpg"
+    },
+    {
+      "file": "COOL.png",
+      "band": "COOL",
+      "scene": null,
+      "bytes": 170908,
+      "sha256": "e0bc9b9fb14987383852b0a149cc81d121751449a834d7444da2390bd9c95ed6",
+      "watermark": "removed",
+      "roiNonWhite": 405775,
+      "source": "COOL.jpg"
+    },
+    {
+      "file": "CHILLY.png",
+      "band": "CHILLY",
+      "scene": null,
+      "bytes": 160928,
+      "sha256": "c0eaa0bdeefb9d832560d05ceaf7e40ae112491896abfcfbb4cf59d185431d25",
+      "watermark": "removed",
+      "roiNonWhite": 397409,
+      "source": "CHILLY.jpg"
+    },
+    {
+      "file": "FREEZING.png",
+      "band": "FREEZING",
+      "scene": null,
+      "bytes": 150221,
+      "sha256": "d708f7af540a13e3479deef62b051cf06b944a24dc499c0154d43639209cb73b",
+      "watermark": "removed",
+      "roiNonWhite": 459194,
+      "source": "FREEZING.jpg"
+    },
+    {
+      "file": "COMMUTE-HOT.png",
+      "band": "HOT",
+      "scene": "COMMUTE",
+      "bytes": 156786,
+      "sha256": "4f7287689348a9d6cd611e5d4dc6da9e3885d6a72032098953ab48856f9b874b",
+      "watermark": "removed",
+      "roiNonWhite": 351018,
+      "source": "COMMUTE-HOT.jpg"
+    },
+    {
+      "file": "COMMUTE-WARM.png",
+      "band": "WARM",
+      "scene": "COMMUTE",
+      "bytes": 151182,
+      "sha256": "4bcc814bc6a7d74f7a02e7d31e04550701dd6eca50d959a78b2b99677b85d4b1",
+      "watermark": "removed",
+      "roiNonWhite": 370836,
+      "source": "COMMUTE-WARM.jpg"
+    },
+    {
+      "file": "COMMUTE-MILD.png",
+      "band": "MILD",
+      "scene": "COMMUTE",
+      "bytes": 160509,
+      "sha256": "059a29abdd6a2e46efd7fec134fd0e473b18fa22df21d341fccfbc7beb8263b0",
+      "watermark": "removed",
+      "roiNonWhite": 367686,
+      "source": "COMMUTE-MILD.jpg"
+    },
+    {
+      "file": "COMMUTE-COOL.png",
+      "band": "COOL",
+      "scene": "COMMUTE",
+      "bytes": 162372,
+      "sha256": "8ff2c4b0f256d1f4a75a58f54c89849fca16af4c77e9eb229d6e8c973655c1b4",
+      "watermark": "removed",
+      "roiNonWhite": 359033,
+      "source": "COMMUTE-COOL.jpg"
+    },
+    {
+      "file": "COMMUTE-CHILLY.png",
+      "band": "CHILLY",
+      "scene": "COMMUTE",
+      "bytes": 151504,
+      "sha256": "eddde0fca9de56e9b8356c6fcabcbe1f0b75d35285d36335eb2d832d223ee14d",
+      "watermark": "removed",
+      "roiNonWhite": 435098,
+      "source": "COMMUTE-CHILLY.jpg"
+    },
+    {
+      "file": "COMMUTE-FREEZING.png",
+      "band": "FREEZING",
+      "scene": "COMMUTE",
+      "bytes": 166715,
+      "sha256": "39d0f378fb718bebbbe21fa9859545b64c6162c1a8d98eba104b846a2f972d80",
+      "watermark": "removed",
+      "roiNonWhite": 471135,
+      "source": "COMMUTE-FREEZING.jpg"
+    },
+    {
+      "file": "DATE-HOT.png",
+      "band": "HOT",
+      "scene": "DATE",
+      "bytes": 183235,
+      "sha256": "b80f7f9eaf8ebf42c2ecc197e32fa15a0d039d1d2e2720243fc1a3b6f90cbbb3",
+      "watermark": "removed",
+      "roiNonWhite": 1281591,
+      "source": "DATE-HOT.jpg"
+    },
+    {
+      "file": "DATE-WARM.png",
+      "band": "WARM",
+      "scene": "DATE",
+      "bytes": 152976,
+      "sha256": "3e9abb33936ba4cdddcbd29b8f0ab9f92cc433b0c0eb48f3ee05a3ff1f5bb882",
+      "watermark": "removed",
+      "roiNonWhite": 328814,
+      "source": "DATE-WARM.jpg"
+    },
+    {
+      "file": "DATE-MILD.png",
+      "band": "MILD",
+      "scene": "DATE",
+      "bytes": 153377,
+      "sha256": "e646a049986e3719057f909463d877cee082919808502bdacb0749cb13b65a92",
+      "watermark": "removed",
+      "roiNonWhite": 368726,
+      "source": "DATE-MILD.jpg"
+    },
+    {
+      "file": "DATE-COOL.png",
+      "band": "COOL",
+      "scene": "DATE",
+      "bytes": 163733,
+      "sha256": "20bfcef5c50acee8160e3d55e265b1b80c5757455786c3750086766bda9f47e2",
+      "watermark": "removed",
+      "roiNonWhite": 391325,
+      "source": "DATE-COOL.jpg"
+    },
+    {
+      "file": "DATE-CHILLY.png",
+      "band": "CHILLY",
+      "scene": "DATE",
+      "bytes": 152273,
+      "sha256": "26aa43ca61ea80092174491408eef9fd9df6371d5e69d3e97b9aeb5e92dceb37",
+      "watermark": "removed",
+      "roiNonWhite": 416710,
+      "source": "DATE-CHILLY.jpg"
+    },
+    {
+      "file": "DATE-FREEZING.png",
+      "band": "FREEZING",
+      "scene": "DATE",
+      "bytes": 162715,
+      "sha256": "667a773e92b01f3a859f4c292f4be7d03f867a2b596f2c6be7d08521c4660e45",
+      "watermark": "removed",
+      "roiNonWhite": 495190,
+      "source": "DATE-FREEZING.jpg"
+    },
+    {
+      "file": "INTERVIEW-HOT.png",
+      "band": "HOT",
+      "scene": "INTERVIEW",
+      "bytes": 193193,
+      "sha256": "8d2aebf9e9adac8cf8d6957130cf4b8617c160f67668b38359b16561c44450ce",
+      "watermark": "removed",
+      "roiNonWhite": 1750244,
+      "source": "INTERVIEW-HOT.jpg"
+    },
+    {
+      "file": "INTERVIEW-WARM.png",
+      "band": "WARM",
+      "scene": "INTERVIEW",
+      "bytes": 152573,
+      "sha256": "a75d5b4486be43495fc88ad75670d3f05888eaf9b6ab65dc92529e51c32b6696",
+      "watermark": "removed",
+      "roiNonWhite": 331629,
+      "source": "INTERVIEW-WARM.jpg"
+    },
+    {
+      "file": "INTERVIEW-MILD.png",
+      "band": "MILD",
+      "scene": "INTERVIEW",
+      "bytes": 149500,
+      "sha256": "6319a373e7145cc6757706742f9971be1bf70142fcf9aba610a65371548d7ec5",
+      "watermark": "removed",
+      "roiNonWhite": 375867,
+      "source": "INTERVIEW-MILD.jpg"
+    },
+    {
+      "file": "INTERVIEW-COOL.png",
+      "band": "COOL",
+      "scene": "INTERVIEW",
+      "bytes": 163480,
+      "sha256": "d06f5349362e1fbd73db7c6e839e7ed51dfbfa7ebbf400c92eb1c96aa861d9c5",
+      "watermark": "removed",
+      "roiNonWhite": 398010,
+      "source": "INTERVIEW-COOL.jpg"
+    },
+    {
+      "file": "INTERVIEW-CHILLY.png",
+      "band": "CHILLY",
+      "scene": "INTERVIEW",
+      "bytes": 155282,
+      "sha256": "0bd311c8c8db7c619e28209b38939ad8695f5e55a96bc2081fb91c94f4ea01fc",
+      "watermark": "removed",
+      "roiNonWhite": 347057,
+      "source": "INTERVIEW-CHILLY.jpg"
+    },
+    {
+      "file": "INTERVIEW-FREEZING.png",
+      "band": "FREEZING",
+      "scene": "INTERVIEW",
+      "bytes": 171201,
+      "sha256": "e0b5ede3ed9c25e444cf9c6ee9a2beacd5e56cabead2dbd59c490acee1e1270a",
+      "watermark": "removed",
+      "roiNonWhite": 431951,
+      "source": "INTERVIEW-FREEZING.jpg"
+    },
+    {
+      "file": "SPORT-HOT.png",
+      "band": "HOT",
+      "scene": "SPORT",
+      "bytes": 145380,
+      "sha256": "3513eecd4eb227b86be0ad804a9beab5a78c358b51c6881c1fcd46336c89995e",
+      "watermark": "removed",
+      "roiNonWhite": 235868,
+      "source": "SPORT-HOT.jpg"
+    },
+    {
+      "file": "SPORT-WARM.png",
+      "band": "WARM",
+      "scene": "SPORT",
+      "bytes": 161193,
+      "sha256": "50e5dfce82386632e9fc586a3365054d434569f1a4d7fef7992bb151561b9c7b",
+      "watermark": "removed",
+      "roiNonWhite": 283607,
+      "source": "SPORT-WARM.jpg"
+    },
+    {
+      "file": "SPORT-MILD.png",
+      "band": "MILD",
+      "scene": "SPORT",
+      "bytes": 171135,
+      "sha256": "73b682429eb1fbe5c0a79d93399ccca1417670e00bcb04dbef7519d671fa6dea",
+      "watermark": "removed",
+      "roiNonWhite": 332815,
+      "source": "SPORT-MILD.jpg"
+    },
+    {
+      "file": "SPORT-COOL.png",
+      "band": "COOL",
+      "scene": "SPORT",
+      "bytes": 157047,
+      "sha256": "441cf47d4c49d2af3cb3086a27c92e635a32d0f943faf2b7c4813413864c5ce2",
+      "watermark": "removed",
+      "roiNonWhite": 415951,
+      "source": "SPORT-COOL.jpg"
+    },
+    {
+      "file": "SPORT-CHILLY.png",
+      "band": "CHILLY",
+      "scene": "SPORT",
+      "bytes": 162002,
+      "sha256": "d638986a3b25b863b4ef137883ec472df76a98ca2c4f43c0033b6ffa1ead79dc",
+      "watermark": "removed",
+      "roiNonWhite": 385715,
+      "source": "SPORT-CHILLY.jpg"
+    },
+    {
+      "file": "SPORT-FREEZING.png",
+      "band": "FREEZING",
+      "scene": "SPORT",
+      "bytes": 169531,
+      "sha256": "816d35388555f8bd3b33f30cb5d0c010d5edc4b8b5e36960c9cbe10277d32cfe",
+      "watermark": "removed",
+      "roiNonWhite": 471302,
+      "source": "SPORT-FREEZING.jpg"
+    }
+  ]
+}

@@ -1,21 +1,27 @@
 // 插画资产映射：按温度档 + 公式槽位选一件代表单品图层。
 // 资产为本地自有 PNG（public/illustrations/，构建期去底压缩），运行时不联网、不调 AI。
-import type { SceneKey, Slot, TempBand } from './recommend'
+import type { SceneKey, Slot, TempBand, Gender } from './recommend'
 
 export const ILLUS_BASE = '/illustrations'
+
+/** 按性别选整套图目录：男性走 outfits-male，女性 / 未指定走 outfits */
+function outfitDir(gender?: Gender): string {
+  return gender === 'MALE' ? 'outfits-male' : 'outfits'
+}
 
 /**
  * 整套图路径：优先场景图 `<SCENE>-<BAND>.png`，无场景 / 场景图缺失回落默认 `<BAND>.png`。
  * 两级回落由视图 onError 链式处理；本函数只给首选路径。
  */
-export function outfitImageSrc(band: TempBand, sceneKey?: SceneKey | null): string {
-  if (sceneKey) return `${ILLUS_BASE}/outfits/${sceneKey}-${band}.png`
-  return `${ILLUS_BASE}/outfits/${band}.png`
+export function outfitImageSrc(band: TempBand, sceneKey?: SceneKey | null, gender?: Gender): string {
+  const dir = outfitDir(gender)
+  if (sceneKey) return `${ILLUS_BASE}/${dir}/${sceneKey}-${band}.png`
+  return `${ILLUS_BASE}/${dir}/${band}.png`
 }
 
 /** 默认档整套图路径（场景图回落兜底） */
-export function bandImageSrc(band: TempBand): string {
-  return `${ILLUS_BASE}/outfits/${band}.png`
+export function bandImageSrc(band: TempBand, gender?: Gender): string {
+  return `${ILLUS_BASE}/${outfitDir(gender)}/${band}.png`
 }
 
 /** 各温度档每个槽位对应的资产名（不含扩展名）；缺槽位留空，视图回退占位色块 */

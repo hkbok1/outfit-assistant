@@ -61,7 +61,7 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned, profile }:
     if (phase === 'saving') return
     setPhase('saving')
     try {
-      const blob = await renderShareCard(displayOutfit)
+      const blob = await renderShareCard(displayOutfit, profile?.gender)
       await saveShareCard(blob, `outfit-${Date.now()}.png`)
       setPhase('saved')
       window.setTimeout(() => setPhase('idle'), 1500)
@@ -157,6 +157,7 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned, profile }:
           key={`${outfit.band}-${outfit.sceneKey ?? 'default'}`}
           band={outfit.band}
           sceneKey={outfit.sceneKey}
+          gender={profile?.gender}
         />
       )}
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ILLUS_BASE } from '../../lib/illustrations'
-import type { FitSlot, Slot } from '../../lib/recommend'
+import type { FitSlot, Slot, Gender } from '../../lib/recommend'
 import { dominantColor } from '../../lib/dominant-color'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 
@@ -61,8 +61,9 @@ function ColorSlot({ slot, cloth }: { slot: Slot; cloth: WardrobeRecord | null }
 }
 
 /** C2 素体真色示意：素体底图 + 各槽位填实拍件主色（本地取色，非生成非 AI）；抠图前唯一有上身感的方案 */
-export default function ColorMannequin({ slots }: { slots: FitSlot[] }) {
+export default function ColorMannequin({ slots, gender }: { slots: FitSlot[]; gender?: Gender }) {
   const bySlot = new Map(slots.map((s) => [s.slot, s.cloth]))
+  const baseSrc = gender === 'MALE' ? `${ILLUS_BASE}/mannequin-base-male.png` : `${ILLUS_BASE}/mannequin-base-female.png`
   return (
     <div
       className="relative mx-auto aspect-square w-64 max-w-full"
@@ -70,7 +71,7 @@ export default function ColorMannequin({ slots }: { slots: FitSlot[] }) {
       aria-label="素体真色示意"
     >
       <img
-        src={`${ILLUS_BASE}/mannequin-base-female.png`}
+        src={baseSrc}
         alt=""
         loading="lazy"
         className="absolute inset-0 h-full w-full object-contain"

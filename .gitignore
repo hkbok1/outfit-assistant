@@ -37,6 +37,7 @@ dist-ssr
 
 # 插画中间原图（构建中间产物；最终透明 PNG 进 public/illustrations，锚点 prompt 存 docs/notes.md）
 scripts/illustrations/raw/
+scripts/illustrations/raw-male/
 # 待核验临时目录（清理入库后移除，不随包提交）
 .assets-review/
 

@@ -4,6 +4,39 @@
 > 在本地技术栈（TS + React 19 + IndexedDB + localStorage）适配；不引入 Python / LangGraph / Supabase。
 > 规则口径、阈值、踩坑在此留痕；规则口径变更必须补一条。
 
+## 2026-12-05 · 批九：男性整套视觉素材平行落地并按性别接入选路
+
+### 背景
+
+- 批八规则层（选款 / 补缺 / 公式卡回退 / 文案）已按男性口径走通，但右侧整套插画与素体底图仍是女向素材；本轮按女版现有标准平行产出一套男性素材，并把选路按档案性别切到男性目录。
+
+### 一、男性整套立绘（`public/illustrations/outfits-male/`）
+
+- 共 30 张：6 张默认档（HOT / WARM / MILD / COOL / CHILLY / FREEZING）+ 24 张场景图（COMMUTE / DATE / INTERVIEW / SPORT × 6 档），命名与女版一致 `<SCENE>-<BAND>.png`。
+- 规格对齐女版整套图：512×512、PNG 无损、单张 ≤300KB、纯白背景 + 脚下浅灰投影；独立 `manifest.json`（`anchor-male-v1`），逐条记录字节数 / SHA-256 / 非白像素数。
+- 画风沿用现有淡彩水彩 + 干净黑色线稿：年轻亚洲男性、黑色短碎发、偏瘦窄肩、自然站立；低饱和、无文字 / 水印 / logo。
+- 场景差异化沿用女版红线：面试正装向（衬衫 / 西裤 / 正装鞋，禁运动鞋 / 凉鞋 / 短裤），运动必须运动鞋，通勤可休闲，约会得体休闲。
+
+### 二、男素体底图
+
+- 新增 `public/illustrations/mannequin-base-male.png`：与女素体同一画法，男性体型、黑发、无五官、贴身短袖短裤打底、赤脚；米白纸底不抠透明，仅描边加深。
+
+### 三、代码按性别接入选路
+
+- `illustrations.ts`：`outfitImageSrc` / `bandImageSrc` 新增可选 `gender`，`MALE` 走 `outfits-male/`，其余走 `outfits/`。
+- `outfit-selection.mjs`：`resolveCardOutfit` 的整套图路径按性别目录切换。
+- 组件透传：`MannequinView` 接收 `gender`；`FormulaOutfitCard` 把 `profile?.gender` 传给大图与分享卡；`ColorMannequin` 按性别切男 / 女素体；`FlatOutfitCard` 透传性别；`share-card.ts` 渲染分享图时按性别取整套图。
+
+### 四、边界与已知限制
+
+- **男装单品透明图层暂缓**：当前分层叠图链路无组件消费女版图层 PNG（同为预留资产），男装图层未单独产出；待分层叠图链路重启时，再按男素体体型重校肩 / 腰 / 下摆槽位锚点。
+- 已有衣橱实拍件仍不按性别剔除（同批八口径）。
+
+### 验收与 CI
+
+- 新增 `scripts/verify-male-outfits.mjs` 并接入 `npm run build` 链：30 张男性整套图存在、512×512、≤300KB、SHA-256 / bytes 与 manifest 一致；`verify-today-card.mjs` 补性别目录口径断言（男性 30/30 走 `outfits-male`，女性走 `outfits`）。
+- 本地 `npm run build` 全绿：lint 0 error（仅既有 3 条 `set-state-in-effect` warning，未新增）、tsc 过、vite 打包成功；证据 `docs/evidence/male-assets.json`。
+
 ## 2026-12-05 · 批八：性别口径接入推荐选款与补缺
 
 ### 背景

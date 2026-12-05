@@ -216,9 +216,10 @@ export function resolveOutfitPieces(band, sceneKey, gender) {
 
 /** 场景态/公式态共用：一次性给出选品列表与对应整套图，禁止文图各取一条流水线 */
 export function resolveCardOutfit(band, sceneKey, gender) {
+  const dir = gender === 'MALE' ? 'outfits-male' : 'outfits'
   const imageSrc = sceneKey
-    ? `/illustrations/outfits/${sceneKey}-${band}.png`
-    : `/illustrations/outfits/${band}.png`
+    ? `/illustrations/${dir}/${sceneKey}-${band}.png`
+    : `/illustrations/${dir}/${band}.png`
   return { pieces: resolveOutfitPieces(band, sceneKey, gender), imageSrc }
 }
 

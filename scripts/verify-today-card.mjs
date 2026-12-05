@@ -34,7 +34,7 @@ const requiredSource = [
   'const imageSrc = cardOutfit.imageSrc',
   'src={imageSrc}',
   'displayPieces.map',
-  'renderShareCard(displayOutfit)',
+  'renderShareCard(displayOutfit, profile?.gender)',
 ]
 for (const needle of requiredSource) {
   if (!src.includes(needle)) fail(`卡片源码缺少同源标记：${needle}`)
@@ -144,6 +144,24 @@ if (!mixedSrc.includes('asset={piece?.asset}')) fail('B1 缺口插画未使用�
 if (mixedSrc.includes('IllustrationThumb band=')) fail('B1 缺口插画仍走旧 band/slot MAP')
 if (mixedSrc.includes('illustrationFor')) fail('B1 仍引用 illustrationFor 旧单件源')
 if (!failures.length) pass('B1 缺口同源：label/asset 均来自 buildFormulaOutfit → resolveCardOutfit')
+
+// 性别目录口径：MALE 整套图走 outfits-male，其余走 outfits
+let maleChecked = 0
+for (const band of BANDS) {
+  const male = resolveCardOutfit(band, null, 'MALE')
+  if (!male.imageSrc.startsWith('/illustrations/outfits-male/')) fail(`男性 ${band} 整套图未走 outfits-male：${male.imageSrc}`)
+  const female = resolveCardOutfit(band, null, 'FEMALE')
+  if (!female.imageSrc.startsWith('/illustrations/outfits/')) fail(`女性 ${band} 整套图未走 outfits：${female.imageSrc}`)
+  maleChecked += 1
+}
+for (const scene of SCENES) {
+  for (const band of BANDS) {
+    const male = resolveCardOutfit(band, scene, 'MALE')
+    if (!male.imageSrc.startsWith('/illustrations/outfits-male/')) fail(`男性 ${scene}-${band} 整套图未走 outfits-male：${male.imageSrc}`)
+    maleChecked += 1
+  }
+}
+if (!failures.length) pass(`性别目录口径 ${maleChecked}/30：男性 outfits-male，女性 outfits`)
 
 if (!failures.length) {
   pass(`图文逐槽位对账 ${checked + defaultChecked}/30（24 场景 + 6 公式，含鞋履/配饰，无“或”）`)

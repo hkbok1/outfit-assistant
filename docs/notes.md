@@ -1071,3 +1071,12 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **边界**：已有衣橱实拍件不过滤性别；男素体 / 男装图层 / 男款整套静态图本轮未重出，右侧插画仍为现有素材，男性视觉素材留后续批次。
 - **验收**：新增 `scripts/verify-gender-pool.mjs` 接入 build 链，5 条断言全过；证据 `docs/evidence/gender-pool.json`。完整口径见 `docs/CHANGELOG.md` 批八节。
 - **CI**：GitHub Actions run #122（deploy-surge，commit `1ae995b`）completed / success；job `deploy` 全步骤 success。
+
+### 62. 批九：男性整套视觉素材平行落地并按性别接入选路（2026-12-05）
+
+- **背景**：批八规则 / 文案已按男性口径走通，但右侧整套插画与素体仍是女向；本轮按女版现有标准平行产出一套男性素材并接入选路。
+- **整套立绘**：`public/illustrations/outfits-male/` 共 30 张——6 默认档 + 24 场景（COMMUTE/DATE/INTERVIEW/SPORT × 6 档）；512×512、PNG 无损、≤300KB、白底浅灰投影；独立 `manifest.json`（`anchor-male-v1`），逐条记字节 / SHA-256 / 非白像素。画风沿用淡彩水彩 + 干净黑线稿。
+- **男素体**：`public/illustrations/mannequin-base-male.png`，与女素体同画法，男性体型、黑发、无五官、赤脚；米白纸底不抠透明。
+- **代码选路**：`illustrations.ts` 路径助手接 `gender`，MALE 走 `outfits-male/`；`resolveCardOutfit` 整套图路径按性别目录；`MannequinView` / `FormulaOutfitCard` / `ColorMannequin` / `FlatOutfitCard` / `share-card` 透传 gender。
+- **边界**：男装单品透明图层暂缓——当前分层叠图链路无组件消费女版图层 PNG（同为预留资产），待叠图链路重启时按男素体重校槽位锚点；已有实拍件仍不按性别剔除。
+- **验收**：新增 `scripts/verify-male-outfits.mjs` 接入 build 链（30 张存在 / 512 / ≤300KB / 哈希一致）；`verify-today-card.mjs` 补性别目录口径断言 30/30；本地 build 全绿，lint 0 error（仅既有 3 条 set-state-in-effect warning）。证据 `docs/evidence/male-assets.json`。完整口径见 `docs/CHANGELOG.md` 批九节。
