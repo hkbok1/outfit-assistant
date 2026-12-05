@@ -1007,3 +1007,5 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **批六 A/B 审计**：`COACH_MAX_TOKENS` = daily 420 / seasonal 360 / feedback 160 / color 120 / shopping 120；五处 requestStylistAdvice 调用均传对应值；`thinking:{type:'disabled'}`；五类均走 FC `/stylist`，无新增代理路由/CORS/限流改动。
 - **批九 1+2（配色协调 + 廓形平衡）**：颜色族映射 NEUTRAL/EARTH/COOL/WARM 写入 `src/lib/aesthetic.ts`；非中性族>1 直接判死，同族 monochrome +3，全中性安全；每主槽 top-3、组合 ≤81（4 主槽；配饰取 top-1），Σ槽位分 + 协调 bonus + 廓形分；廓形关键词 loose/tight、长外套+长裙；规则单测通过：撞色无冷+暖双 accent、monochrome 首位、4 类廓形、81 组合 0.119ms。证据 batch9-rules.json。
 - **批九 3（AI 进选择环）**：规则引擎输出 top-3 组合；日报同一次 420-token 调用先输出【选中】N（只写1~3）+【理由】，再输出【方案】【原则】【小变化】；序号越界/解析失败回落 combo0，理由缺失回落本地模板，断网/429 整链路回落 combo0；卡片用 onSelect 切到选中套（注入 2 号真显示「选中第 2 套」，坏返回显示第 1 套）；同日 Network POST 1→0。证据 batch9-selection.json、batch9-selection-inject.json/png。
+- **批九颜色族映射（代码 src/lib/aesthetic.ts 留档）**：中性 `WHITE/BLACK/GRAY/BEIGE`；大地 `BROWN/KHAKI`；冷 `BLUE/GREEN/PURPLE`；暖 `RED/ORANGE/YELLOW/PINK`；`PRINT/OTHER` 按中性处理。硬规则：非中性族 >1 判死；同族多色 monochrome +3；全中性 0。
+- **批九待真机**：真实 AI 选 2 号需自然模型返回（已用受控注入验卡片 2 号）；断网/429 全链路回退；Monochrome/撞色在真机衣橱的观感；长外套+长裙实际录入字段（v1 关键词）；81 组合在低端设备耗时；同日缓存已有 CDP 1→0。

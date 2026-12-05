@@ -205,3 +205,5 @@
 - **批九 1+2**：颜色族/联合评分/81 组合/廓形；证据 batch9-rules.json。
 
 - **批九 3**：AI 选款 2 号卡片真显示；坏返回回落 1；证据 batch9-selection-inject.*。
+
+- **批九映射**：中性/大地/冷/暖；PRINT/OTHER 中性；撞色判死/monochrome +3；待真机清单见 notes。
