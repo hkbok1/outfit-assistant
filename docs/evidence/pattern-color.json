@@ -1,0 +1,33 @@
+{
+  "checks": {
+    "decalWithAlloverAllowed": true,
+    "alloverPairBlocked": true,
+    "stripeCheckPairBlocked": true,
+    "clashingPairAbsent": true,
+    "fallbackComboExists": true,
+    "reasonMatchesPicked": true,
+    "neutralAllowed": true,
+    "monoAllowed": true,
+    "crossFamilyBlocked": true,
+    "whitelistBlueBlack": true,
+    "whitelistKhakiBeige": true,
+    "whitelistGreenBlack": true,
+    "nonWhitelistRejected": true
+  },
+  "a": [
+    "TOP:字母印花白T|BOTTOM:满印碎花裤|SHOES:白板鞋|ACCESSORY:无"
+  ],
+  "b1": [],
+  "b2": [],
+  "c": [
+    "TOP:藏青T恤|BOTTOM:黑色直筒裤|SHOES:白板鞋|ACCESSORY:无",
+    "TOP:基础白T|BOTTOM:红底花纹裤|SHOES:白板鞋|ACCESSORY:无",
+    "TOP:基础白T|BOTTOM:黑色直筒裤|SHOES:白板鞋|ACCESSORY:无"
+  ],
+  "cReason": "今天 22℃ 多云，单层穿搭即可。藏青T恤 打底，贴身这一层；黑色直筒裤 压住下半身，比例更稳；白板鞋 跟上这个场合。",
+  "cOwned": [
+    "藏青T恤",
+    "黑色直筒裤",
+    "白板鞋"
+  ]
+}

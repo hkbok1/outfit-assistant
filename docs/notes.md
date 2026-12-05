@@ -1052,3 +1052,10 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **识别状态机增强**：`requestVisionRecognize(file, instruction?)` 支持带修改指令重跑；确认列表每行挂指令输入框 + 「重新识别」；空识别给明确提示而非空列表；单条失败不阻塞其他条目入库。
 - **验收**：新增 `scripts/verify-preference-pipeline.mjs` 并接入 build 链；11 条断言全过，证据 `docs/evidence/preference-pipeline.json`。
 - **口径偏差**：新件曝光原按 `createdAt` 7 天窗，因 render 期 `Date.now()` 触发 purity、effect 内 setState 触发 set-state-in-effect 告警，改为“未穿过 / 未跳过过的新件”纯派生加权；引擎仍保留 `recentAdditions` 入参供后续按时间窗接入。
+
+### 60. 批七：花纹五档 + 配色白名单 + 理由一致性（2026-12-05）
+- **范围**：花纹五档（SOLID/DECAL/ALLOVER/STRIPE/CHECK）字段贯穿类型→存储→规则→识别→表单→备份；旧记录缺值按 SOLID 兜底，不批量重标。
+- **花纹禁配**：ALLOVER/STRIPE/CHECK 任意两件同现即组合层剔除（同类叠加 + 条纹×格纹都算）；DECAL/SOLID 不占名额；只算上装/下装/外套三槽，配饰不计。
+- **配色白名单**：`coordination()` 改为全中性 / 同色系 / 白名单三选一才放行，跨族非白名单硬剔除不降分；PRINT 不再当中性放过，花纹件按底色主色进色族；白名单固定黑白灰米 + 牛仔蓝配中性、卡其米白、军绿黑。
+- **理由一致性**：花纹单品禁用“沉稳/素净/纯色”类矛盾套话；逐件点名 + 作用描述，校验不过重跑一次再降级本地规则文案。
+- **验收**：新增 `scripts/verify-pattern-color.mjs` 接入 build 链，13 条断言全过；batch6/batch9 回归通过；证据 `docs/evidence/pattern-color.json`。完整口径见 `docs/CHANGELOG.md` 批七节。

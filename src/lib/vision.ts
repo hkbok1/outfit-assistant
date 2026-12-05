@@ -1,4 +1,4 @@
-import type { ClothCategory, Season, SizeParsed } from '../types/models'
+import type { ClothCategory, Pattern, Season, SizeParsed } from '../types/models'
 import {
   ruleRecognize,
   CATEGORY_OPTIONS,
@@ -8,6 +8,7 @@ import {
   CATEGORY_RULES,
   categoryLabel,
   colorLabel,
+  PATTERN_OPTIONS,
 } from './tagging'
 import { parseSizeLabel } from './size'
 import { proxyBaseUrl, hasProxy } from './proxy-config'
@@ -87,6 +88,7 @@ const CATEGORY_VALUES = CATEGORY_OPTIONS.map((o) => o.value)
 const COLOR_VALUES = COLOR_OPTIONS.map((o) => o.value)
 const STYLE_VALUES = STYLE_OPTIONS.map((o) => o.value)
 const SEASON_VALUES = SEASON_OPTIONS.map((o) => o.value)
+const PATTERN_VALUES = PATTERN_OPTIONS.map((o) => o.value)
 
 /** 代理识衣端点；Key 由代理服务侧持有，前端不带 Authorization */
 const VISION_MODEL = 'deepseek-flash'
@@ -115,6 +117,8 @@ export interface VisionTagResult {
   /** 0~1 置信度；模型未给时用启发式值，日志会注明来源 */
   confidence?: number
   confidenceSource?: 'model' | 'heuristic'
+  /** 花纹五档；缺值由调用方按 SOLID 兜底 */
+  pattern?: Pattern
 }
 
 export type VisionStatus = 'ok' | 'error' | 'no-key'
@@ -163,6 +167,7 @@ export const VISION_SYSTEM_PROMPT = [
   '单张图最多输出 8 件；超过 8 件时按视觉显著性从低到高截断，只保留最显眼的 8 件。',
   '每件给出归一化包围盒 bbox [x, y, w, h]：x/y 为左上角、w/h 为宽高，均为 0~1 相对整张图片的比例；多件并排时各自标注；内搭即使被外套部分遮挡也要尽量给出 bbox。',
   '季节 season 先例：外套/夹克/卫衣/毛衣必须落到具体季节（春 SPRING、夏 SUMMER、秋 AUTUMN、冬 WINTER 选一）；衬衫/牛仔裤/长裤优先春或秋；只有真正四季皆可的基础款（白 T、背心、薄内搭）才允许填 ALL。',
+  '花纹 pattern 五选一：SOLID 纯色 / DECAL 贴布或小面积图案（局部 logo、徽章、贴章）/ ALLOVER 整件覆盖的满印碎花 / STRIPE 条纹 / CHECK 格纹；仅局部小图案按 DECAL，不要把满印也归成 DECAL。T 恤底色按主色报，不要因为带图案就把颜色全报成印花。',
   `品类 category：${CATEGORY_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `颜色 color：${COLOR_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   `风格 style：${STYLE_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
@@ -172,7 +177,7 @@ export const VISION_SYSTEM_PROMPT = [
   '场合 occasion：从 home（睡衣/家居服）、commute（通勤）、sport（运动）、formal（正式）、general（日常）五选一；睡衣/家居服必须选 home。',
   'confidence：每件给 0~1 的自我评估置信度；看不清、遮挡、颜色/品类不确定就给低值，不要一律 0.99。',
   '只输出一个 JSON 对象，不要多余文字、不要 markdown、不要代码块：',
-  '{"shotType":"SINGLE|MULTI_ITEMS|OUTFIT_SCENE","garments":[{"category":"...","color":"...","style":"...","season":"...","name":"...","brand":"...","occasion":"general","bbox":[0,0,0,0],"confidence":0.0}]}',
+  '{"shotType":"SINGLE|MULTI_ITEMS|OUTFIT_SCENE","garments":[{"category":"...","color":"...","style":"...","season":"...","name":"...","brand":"...","occasion":"general","pattern":"SOLID","bbox":[0,0,0,0],"confidence":0.0}]}',
 ].join('\n')
 
 /** 代理是否可用；未配置代理时识衣按无服务静默降级 */
@@ -368,6 +373,28 @@ function mapSeason(raw: unknown): Season {
   return 'ALL'
 }
 
+const PATTERN_ALIASES: Array<[Pattern, string[]]> = [
+  ['SOLID', ['纯色', '素色', 'plain', 'solid']],
+  ['DECAL', ['贴布', '小图案', '徽章', '贴章', 'decal']],
+  ['ALLOVER', ['满印', '碎花', '印花', '花满印', 'allover', 'print']],
+  ['STRIPE', ['条纹', '横条', '竖条', 'stripe']],
+  ['CHECK', ['格纹', '格子', '棋盘', '格纹', 'check', 'plaid']],
+]
+
+/** 花纹五档归一：枚举值/中文 label/同义词映射；无法识别按纯色兜底 */
+function mapPattern(raw: unknown): Pattern {
+  const text = rawString(raw)
+  if (!text) return 'SOLID'
+  const upper = text.toUpperCase()
+  if ((PATTERN_VALUES as readonly string[]).includes(upper)) return upper as Pattern
+  const byLabel = PATTERN_OPTIONS.find((o) => o.label === text)
+  if (byLabel) return byLabel.value
+  for (const [value, keywords] of PATTERN_ALIASES) {
+    if (keywords.some((k) => text.toLowerCase().includes(k))) return value
+  }
+  return 'SOLID'
+}
+
 function mapShotType(raw: unknown, count: number): VisionShotType {
   const text = rawString(raw).toUpperCase()
   if (text.includes('SCENE') || text.includes('OUTFIT') || rawString(raw).includes('场景') || rawString(raw).includes('多套')) return 'scene'
@@ -428,6 +455,7 @@ function normalizeItem(raw: unknown): VisionTagResult | null {
   const occasion = ['home', 'commute', 'sport', 'formal', 'general'].includes(rawOccasion)
     ? (rawOccasion as 'home' | 'commute' | 'sport' | 'formal' | 'general')
     : 'general'
+  const pattern = mapPattern(r.pattern)
   return {
     category,
     color,
@@ -437,6 +465,7 @@ function normalizeItem(raw: unknown): VisionTagResult | null {
     brand,
     occasion,
     bbox,
+    pattern,
     confidence: modelConfidence ?? heuristicConfidence(category, color, name, bbox),
     confidenceSource: modelConfidence === undefined ? 'heuristic' : 'model',
   }

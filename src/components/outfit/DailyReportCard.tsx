@@ -54,6 +54,19 @@ function aiMentionsPieces(text: string, candidate: OutfitCandidate): boolean {
   return owned.every((piece) => text.includes(piece.cloth!.name))
 }
 
+/** 与花纹单品矛盾的套话：带花纹件不得被描述成沉稳/素净/纯色一类 */
+const CLASH_ADJECTIVES = ['沉稳', '低调', '素净', '纯色', '素雅', '干净利落']
+
+/** 花纹一致性：候选含花纹件时，理由段不得出现与选品矛盾的素净类套话 */
+function aiReasonConsistent(text: string, candidate: OutfitCandidate): boolean {
+  const hasPattern = candidate.slots.some(
+    (s) => s.cloth && (s.cloth.pattern ?? 'SOLID') !== 'SOLID',
+  )
+  if (!hasPattern) return true
+  const reason = text.match(/【理由】([\s\S]*?)(?=【方案】|【原则】|【小变化】|$)/)?.[1] ?? text
+  return !CLASH_ADJECTIVES.some((word) => reason.includes(word))
+}
+
 function sectionsOf(text: string) {
   const blocks = text.match(/【选中】[\s\S]*?(?=【理由】|【方案】|【原则】|【小变化】|$)|【理由】[\s\S]*?(?=【方案】|【原则】|【小变化】|$)|【方案】[\s\S]*?(?=【原则】|【小变化】|$)|【原则】[\s\S]*?(?=【小变化】|$)|【小变化】[\s\S]*/g)
   return blocks && blocks.length >= 2 ? blocks.map((b) => b.trim()) : [text.trim()]
@@ -140,7 +153,8 @@ export default function DailyReportCard({
           const selected = candidates[index] ?? candidates[0]
           const planOk = aiPlanMatches(raw, selected)
           const mentionOk = aiMentionsPieces(raw, selected)
-          const ok = Boolean(raw) && Boolean(selected) && planOk && mentionOk
+          const consistentOk = aiReasonConsistent(raw, selected)
+          const ok = Boolean(raw) && Boolean(selected) && planOk && mentionOk && consistentOk
           // 首次校验不通过：重跑一次；第二次仍不通过才降级规则文案
           if (!ok && retryCount === 0) {
             return { value: '', ok: false, selectedIndex: 0, retryNeeded: true }

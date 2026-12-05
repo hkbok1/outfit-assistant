@@ -1,4 +1,4 @@
-import type { ClothCategory, Season } from '../types/models'
+import type { ClothCategory, Pattern, Season } from '../types/models'
 
 // ---------- 选项字典（与 models.ts 联合类型对应） ----------
 
@@ -71,6 +71,19 @@ export const STYLE_OPTIONS: StyleOption[] = [
   { value: 'OTHER', label: '其他' },
 ]
 
+export interface PatternOption {
+  value: Pattern
+  label: string
+}
+
+export const PATTERN_OPTIONS: PatternOption[] = [
+  { value: 'SOLID', label: '纯色' },
+  { value: 'DECAL', label: '贴布/小图案' },
+  { value: 'ALLOVER', label: '满印/碎花' },
+  { value: 'STRIPE', label: '条纹' },
+  { value: 'CHECK', label: '格纹' },
+]
+
 export function categoryLabel(value: ClothCategory): string {
   return CATEGORY_OPTIONS.find((o) => o.value === value)?.label ?? value
 }
@@ -89,6 +102,10 @@ export function colorLabel(value: string): string {
 
 export function colorDot(value: string): string {
   return COLOR_OPTIONS.find((o) => o.value === value)?.dot ?? '#cccccc'
+}
+
+export function patternLabel(value: Pattern): string {
+  return PATTERN_OPTIONS.find((o) => o.value === value)?.label ?? value
 }
 
 // ---------- 识别结果 ----------
@@ -148,11 +165,24 @@ const STYLE_RULES: Array<[string, string[]]> = [
   ['CASUAL', ['休闲', '日常', 't恤', '卫衣', '针织']],
 ]
 
+// 花纹关键词：条纹/格纹优先于满印判定，避免条纹被归成满印
+const PATTERN_RULES: Array<[Pattern, string[]]> = [
+  ['STRIPE', ['条纹', '横条', '竖条', '条杠', 'pinstripe']],
+  ['CHECK', ['格纹', '格子', '棋盘', '格布', 'plaid', 'tartan']],
+  ['ALLOVER', ['满印', '碎花', '印花', '花衬衫', '满身花', 'print']],
+  ['DECAL', ['贴布', '徽章', '小图案', '图案贴', '贴章']],
+]
+
 function matchRule<T extends string>(rules: Array<[T, string[]]>, text: string, fallback: T): T {
   for (const [value, keywords] of rules) {
     if (keywords.some((k) => text.includes(k))) return value
   }
   return fallback
+}
+
+/** 按名称关键词归一花纹五档；识别不到按纯色兜底 */
+export function matchPattern(name: string): Pattern {
+  return matchRule(PATTERN_RULES, name.toLowerCase(), 'SOLID')
 }
 
 function baseName(file: File): string {

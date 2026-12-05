@@ -163,6 +163,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             brand: g.brand ?? '',
             occasion: g.occasion ?? 'general',
             homeWear: g.occasion === 'home' || /睡衣|家居|睡裤|居家|loungewear/i.test(g.name),
+            pattern: g.pattern,
             broken: false,
           })
         }
@@ -217,7 +218,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
     }
   }
 
-  function updateRow(id: string, field: 'name' | 'category' | 'color' | 'style' | 'season' | 'brand', value: string) {
+  function updateRow(id: string, field: 'name' | 'category' | 'color' | 'style' | 'season' | 'brand' | 'pattern', value: string) {
     setRows((prev) => prev.map((row) => (row.id === id ? { ...row, [field]: value } : row)))
   }
 
@@ -305,6 +306,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
           color: row.color,
           style: row.style,
           season: row.season,
+          pattern: row.pattern,
           brand: row.brand ?? '',
           sizeLabel: '',
           sizeParsed: null,

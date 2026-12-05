@@ -7,6 +7,7 @@ import {
   SEASON_OPTIONS,
   COLOR_OPTIONS,
   STYLE_OPTIONS,
+  PATTERN_OPTIONS,
   ruleRecognize,
   fallbackTitle,
 } from '../../lib/tagging'
@@ -25,7 +26,7 @@ import GarmentConfirmList, { type EditableGarmentRow } from './GarmentConfirmLis
 import { parseSizeLabel } from '../../lib/size'
 import { judgeFit } from '../../lib/fit'
 import { getProfile } from '../../lib/profile-store'
-import type { ClothCategory, Season } from '../../types/models'
+import type { ClothCategory, Pattern, Season } from '../../types/models'
 import { saveClothes, listClothes, findExistingSame } from '../../lib/wardrobe-store'
 
 interface ClothFormProps {
@@ -48,6 +49,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   const [color, setColor] = useState('OTHER')
   const [style, setStyle] = useState('OTHER')
   const [season, setSeason] = useState<Season>('ALL')
+  const [pattern, setPattern] = useState<Pattern>('SOLID')
   const [sizeLabel, setSizeLabel] = useState('')
   const [note, setNote] = useState('')
   const [aiRecognizing, setAiRecognizing] = useState(false)
@@ -210,6 +212,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
           brand: g.brand ?? '',
           occasion: g.occasion ?? 'general',
           homeWear: g.occasion === 'home' || /睡衣|家居|睡裤|居家|loungewear/i.test(g.name),
+          pattern: g.pattern,
           broken: false,
         })
       }
@@ -235,7 +238,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     setBanner(null)
   }
 
-  function updateSplitRow(id: string, field: 'name' | 'category' | 'color' | 'style' | 'season' | 'brand', value: string) {
+  function updateSplitRow(id: string, field: 'name' | 'category' | 'color' | 'style' | 'season' | 'brand' | 'pattern', value: string) {
     setSplitRows((prev) =>
       prev?.map((row) => (row.id === id ? { ...row, [field]: value } : row)) ?? prev,
     )
@@ -269,6 +272,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
             color: row.color,
             style: row.style,
             season: row.season,
+            pattern: row.pattern,
             brand: row.brand ?? '',
             sizeLabel: '',
             sizeParsed: null,
@@ -330,6 +334,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
         color,
         style,
         season,
+        pattern,
         brand: brand.trim(),
         occasion,
         homeWear: occasion === 'home' || /睡衣|家居|睡裤|居家|loungewear/i.test(name),
@@ -487,6 +492,16 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
               <span className="text-xs text-gray-400">风格</span>
               <select className={inputClass} value={style} onChange={(e) => setStyle(e.target.value)}>
                 {STYLE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-gray-400">花纹</span>
+              <select className={inputClass} value={pattern} onChange={(e) => setPattern(e.target.value as Pattern)}>
+                {PATTERN_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
                   </option>

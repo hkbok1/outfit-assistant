@@ -1,6 +1,6 @@
 // 衣橱 / 身体档案的导出与导入备份：全部记录（图片转 base64 dataURL）+ 档案打包单个 JSON。
 // 导入只新增，不覆盖、不删除现有数据；默认跳过已存在同款；非法 JSON 在解析阶段即报错，不半写入。
-import type { BodyProfile, ClothCategory, Season, SizeParsed, FitResult } from '../types/models'
+import type { BodyProfile, ClothCategory, Pattern, Season, SizeParsed, FitResult } from '../types/models'
 import {
   listClothes,
   saveClothes,
@@ -11,7 +11,7 @@ import {
 import { getProfile, saveProfile } from './profile-store'
 import { listLookbook, importLookbookEntry, type LookbookEntry } from './lookbook-store'
 import { getFeedbackProfile, saveFeedbackProfile } from './coach-store'
-import { CATEGORY_OPTIONS, SEASON_OPTIONS, COLOR_OPTIONS, STYLE_OPTIONS } from './tagging'
+import { CATEGORY_OPTIONS, SEASON_OPTIONS, COLOR_OPTIONS, STYLE_OPTIONS, PATTERN_OPTIONS } from './tagging'
 
 export const BACKUP_SCHEMA_VERSION = 3
 /** 单文件导入大小前置提示阈值：100MB */
@@ -21,6 +21,7 @@ const CATEGORY_VALUES = new Set(CATEGORY_OPTIONS.map((o) => o.value))
 const SEASON_VALUES = new Set(SEASON_OPTIONS.map((o) => o.value))
 const COLOR_VALUES = new Set(COLOR_OPTIONS.map((o) => o.value))
 const STYLE_VALUES = new Set(STYLE_OPTIONS.map((o) => o.value))
+const PATTERN_VALUES = new Set(PATTERN_OPTIONS.map((o) => o.value))
 
 /** 备份内的单条衣物：Blob 图片转为 dataURL 字符串 */
 interface BackupCloth {
@@ -29,6 +30,8 @@ interface BackupCloth {
   color: string
   style: string
   season: Season
+  /** 花纹五档；旧备份缺值按 SOLID 兜底，不升 schema 版本 */
+  pattern?: Pattern
   /** 品牌参考；v1 旧备份没有该字段 */
   brand?: string
   sizeLabel: string
@@ -90,6 +93,7 @@ export async function buildBackup(): Promise<BackupFile> {
       color: c.color,
       style: c.style,
       season: c.season,
+      pattern: c.pattern,
       brand: c.brand ?? '',
       sizeLabel: c.sizeLabel,
       sizeParsed: c.sizeParsed,
@@ -148,6 +152,7 @@ export function parseBackup(text: string): BackupFile {
       color: pickEnum(COLOR_VALUES, item.color, 'OTHER'),
       style: pickEnum(STYLE_VALUES, item.style, 'OTHER'),
       season: pickEnum(SEASON_VALUES, item.season, 'ALL'),
+      pattern: pickEnum(PATTERN_VALUES, item.pattern, 'SOLID'),
       brand: typeof item.brand === 'string' ? item.brand.trim().slice(0, 20) : '',
       sizeLabel: typeof item.sizeLabel === 'string' ? item.sizeLabel : '',
       sizeParsed: isObject(item.sizeParsed) ? (item.sizeParsed as SizeParsed) : null,
@@ -198,6 +203,7 @@ export async function importBackup(backup: BackupFile): Promise<ImportSummary> {
         color: item.color,
         style: item.style,
         season: item.season,
+        pattern: item.pattern,
         brand: item.brand ?? '',
         sizeLabel: item.sizeLabel,
         sizeParsed: item.sizeParsed,

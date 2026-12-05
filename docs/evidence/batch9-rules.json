@@ -1,5 +1,5 @@
 {
-  "clashCount": 3,
+  "clashCount": 5,
   "clashFamilies": [
     [
       "RED",
@@ -8,19 +8,19 @@
     ],
     [
       "WHITE",
-      "BLACK",
-      "YELLOW"
+      "GREEN",
+      "WHITE"
     ],
     [
-      "WHITE",
-      "GREEN",
+      "RED",
+      "BLACK",
       "WHITE"
     ]
   ],
   "clashNoDouble": true,
   "monoWinner": {
     "key": "TOP:蓝色上衣|BOTTOM:蓝色长裤|SHOES:蓝色鞋|ACCESSORY:无",
-    "score": 11
+    "score": 12.353511425945907
   },
   "silhouette": [
     {
@@ -49,6 +49,6 @@
       "actual": -1
     }
   ],
-  "avg81Ms": 0.119,
-  "candidateCount": 60
+  "avg81Ms": 0.513,
+  "candidateCount": 120
 }

@@ -1,6 +1,6 @@
 // 穿搭推荐规则引擎：基于气温区间 + 天气状况 + 风格标签，结合衣橱已有衣物生成搭配方案。
 // 当前输出为规则 + mock 商品，不接真实 AI 接口；天气与衣橱数据均由调用方传入，不重复请求。
-import type { BodyProfile, ClothCategory, Season } from '../types/models'
+import type { BodyProfile, ClothCategory, Pattern, Season } from '../types/models'
 import type { WeatherInfo } from './weather'
 import type { WardrobeRecord } from './wardrobe-store'
 import { judgeFit } from './fit'
@@ -499,6 +499,19 @@ function topForSlot(
     .map((x) => x.c)
 }
 
+/** 响纹档位：满印/条纹/格纹；贴布小图案(DECAL)与纯色(SOLID)视同准纯色，不占花纹名额 */
+const LOUD_PATTERNS = new Set<Pattern>(['ALLOVER', 'STRIPE', 'CHECK'])
+/** 花纹名额只统计上装/下装/外套三槽；包/帽/围巾/鞋等配饰不计 */
+const PATTERN_COUNT_CATEGORIES = new Set<ClothCategory>(['TOP', 'BOTTOM', 'OUTER'])
+
+/** 花纹禁配：三槽内响纹任意两件同现（含同类叠加与条纹×格纹）即判冲突 */
+function hasPatternClash(pieces: (WardrobeRecord | null)[]): boolean {
+  const loud = pieces.filter(
+    (c) => c && PATTERN_COUNT_CATEGORIES.has(c.category) && LOUD_PATTERNS.has(c.pattern ?? 'SOLID'),
+  )
+  return loud.length >= 2
+}
+
 /** 候选重排可选条件：排除已推组合、seed 扰动轮换、微调倾向加权、组合拉黑、冷却/曝光信号 */
 export interface CandidateOptions {
   excludeKeys?: string[]
@@ -570,9 +583,13 @@ export function outfitCandidates(
       // 主槽全被场景过滤空：返回空，让上层走“暂无适合单品”的诚实回退
       if (picked.every((item) => !item) && !accessoryChoices[0]) return
       const withAcc = [...picked, accessoryChoices[0] ?? null]
-      const colors = withAcc.filter((c): c is WardrobeRecord => Boolean(c)).map((c) => c.color)
-      const coord = coordination(colors)
+      const coordItems = withAcc
+        .filter((c): c is WardrobeRecord => Boolean(c))
+        .map((c) => ({ color: c.color, pattern: c.pattern }))
+      const coord = coordination(coordItems)
       if (!coord.valid) return
+      // 花纹禁配：上装/下装/外套三槽里满印/条纹/格纹任意两件同现即剔除；贴布小图案与纯色不占名额，配饰不计
+      if (hasPatternClash(withAcc)) return
       const names = new Map<Slot, string>()
       withAcc.forEach((c, i) => {
         if (c) names.set(allSlots[i], c.name)

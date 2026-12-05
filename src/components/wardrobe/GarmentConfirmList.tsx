@@ -5,8 +5,9 @@ import {
   SEASON_OPTIONS,
   COLOR_OPTIONS,
   STYLE_OPTIONS,
+  PATTERN_OPTIONS,
 } from '../../lib/tagging'
-import type { ClothCategory, Season } from '../../types/models'
+import type { ClothCategory, Pattern, Season } from '../../types/models'
 
 /** 确认列表中可编辑的一行衣物；拆分/批量复用同一结构 */
 export interface EditableGarmentRow {
@@ -19,6 +20,8 @@ export interface EditableGarmentRow {
   color: string
   style: string
   season: Season
+  /** 花纹五档；缺值按 SOLID 兜底 */
+  pattern?: Pattern
   /** 品牌参考：可空；UI 标注未经核验 */
   brand?: string
   occasion?: 'home' | 'commute' | 'sport' | 'formal' | 'general'
@@ -33,7 +36,7 @@ export interface EditableGarmentRow {
   duplicate?: boolean
 }
 
-type EditableField = 'name' | 'category' | 'color' | 'style' | 'season' | 'brand'
+type EditableField = 'name' | 'category' | 'color' | 'style' | 'season' | 'brand' | 'pattern'
 
 interface GarmentConfirmListProps {
   rows: EditableGarmentRow[]
@@ -175,6 +178,20 @@ export default function GarmentConfirmList({
                   onChange={(e) => onUpdate(row.id, 'style', e.target.value)}
                 >
                   {STYLE_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-gray-400">花纹</span>
+                <select
+                  className={inputClass}
+                  value={row.pattern ?? 'SOLID'}
+                  onChange={(e) => onUpdate(row.id, 'pattern', e.target.value)}
+                >
+                  {PATTERN_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
                     </option>

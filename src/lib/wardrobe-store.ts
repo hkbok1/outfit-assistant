@@ -1,4 +1,4 @@
-import type { ClothCategory, FitResult, Season, SizeParsed } from '../types/models'
+import type { ClothCategory, FitResult, Pattern, Season, SizeParsed } from '../types/models'
 import { openDb, CLOTHES_STORE } from './db'
 
 /** 衣橱衣物本地记录（对应 Prisma 的 ClothItem，图片以 Blob 存 IndexedDB） */
@@ -9,6 +9,8 @@ export interface WardrobeRecord {
   color: string
   style: string
   season: Season
+  /** 花纹五档；旧记录缺值按 SOLID 兜底，不批量重标 */
+  pattern?: Pattern
   /** 品牌参考：仅 AI 在 logo 清晰时填写；可空，未经核验 */
   brand?: string
   /** 场合：home/commute/sport/formal/general；home 即家居服 */

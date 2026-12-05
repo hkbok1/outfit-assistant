@@ -4,6 +4,47 @@
 > 在本地技术栈（TS + React 19 + IndexedDB + localStorage）适配；不引入 Python / LangGraph / Supabase。
 > 规则口径、阈值、踩坑在此留痕；规则口径变更必须补一条。
 
+## 2026-12-05 · 批七：花纹五档 + 配色白名单 + 理由一致性校验
+
+### 一、花纹五档字段（P0-①②）
+
+- **类型链路**：`types/models.ts` 新增 `Pattern = 'SOLID' | 'DECAL' | 'ALLOVER' | 'STRIPE' | 'CHECK'`；`WardrobeRecord` / `WardrobeDraft` 加 `pattern?`。
+- **规则与识别归一**：`tagging.ts` 加 `PATTERN_OPTIONS` / `patternLabel()` / `matchPattern(name)` 关键词兜底；`vision.ts` 加 `PATTERN_VALUES` / `mapPattern()` 归一（枚举值 / 中文 label / 别名），识别不到按 `SOLID`；提示词补花纹口径——局部小面积图案按 DECAL、整件覆盖印花按 ALLOVER，T 恤底色按主色报，不因带图案把颜色全报成印花。
+- **表单与备份**：`ClothForm` / `ClothEditForm` / `GarmentConfirmList` / `BatchUploadForm` 均加花纹下拉并回填；备份 `BackupCloth` 带 `pattern?`，导出带上、导入 `pickEnum(..., 'SOLID')` 兜底；沿用 schema 3，不升版本号。
+- **旧数据口径**：无 `pattern` 的老记录一律按 `SOLID` 兜底；原有 `PRINT` 色老记录不批量重标，用户编辑或 AI 重识别时才按五档补全。
+
+### 二、花纹禁配硬规则（P0-③，挂 `outfitCandidates` 组合层剔除）
+
+- **响纹档位**：`ALLOVER` / `STRIPE` / `CHECK` 任意两件同现即剔除（含 ALLOVER×ALLOVER、条纹×条纹、格纹×格纹、条纹×格纹）；`DECAL`（贴布/小图案）视同准纯色，`SOLID` 不占名额。
+- **名额范围**：只统计上装 / 下装 / 外套三槽；包 / 帽 / 围巾 / 鞋等配饰不计名额。
+- **通道**：与 `coord.valid === false` 同通道 `return` 剔除；同时接入既有 `excludeKeys` / 组合墓碑拉黑层，踩过的组合永不出现。
+
+### 三、配色白名单硬校验（P0-④，改 `aesthetic.ts` `coordination()`）
+
+- **PRINT 不再按中性放过**：满印 / 条纹 / 格纹按 `color` 字段的底色主色进色族；`PRINT` / `OTHER` 缺主色时信息不足，不参与跨族判定（老数据兼容兜底）。
+- **放行三选一**：全中性 / 同色系（非中性同族）/ 白名单，三者之一才 `valid`；跨族非白名单直接 `valid === false` 剔除，不做 bonus 降分。
+- **白名单固定对**：黑+白、黑+灰、白+灰、牛仔蓝+黑/白/灰/米/深棕、卡其+米白、军绿+黑。深棕仅在白名单配对中按中性对待，不全局当中性色放过。
+- **回归保护**：既有全中性、同色系 monochrome 用例保持原放行；跨族冲突用例照旧判死，不误伤 batch6 / batch9 已通过用例。
+
+### 四、推荐理由一致性（P0-⑤）
+
+- **逐件点名**：沿用 `aiMentionsPieces` 校验每个实拍件名称都被提到；缺口件不参与校验；不通过重跑一次，二次仍不过降级本地规则文案（`reasonForCandidate` 逐件说作用）。
+- **套话规避**：候选含花纹件时，理由段禁止出现“沉稳 / 低调 / 素净 / 纯色 / 素雅 / 干净利落”等与选品矛盾的套话；`DAILY_SYSTEM_PROMPT` 同步补花纹外观点评口径。
+
+### 五、验收对照（a–g）
+
+| 验收项 | 口径 | 脚本断言 |
+| --- | --- | --- |
+| a) DECAL + ALLOVER 通过 | 贴布不占名额，单件响纹不冲突 | `decalWithAlloverAllowed` |
+| b) 两类响纹同现不出候选 | ALLOVER×ALLOVER、STRIPE×CHECK 组合剔除 | `alloverPairBlocked` / `stripeCheckPairBlocked` |
+| c) 配色不过白名单剔除并换件 | 冲突对不出现，替代件成搭，理由与选品一致 | `clashingPairAbsent` / `fallbackComboExists` / `reasonMatchesPicked` |
+| d) 反馈 9 条不生成偏好，第 10 条起每条 ≥3 证据 | 门槛 + 证据强制（批六已落地） | `noInferredUnderThreshold` / `inferredHasEnoughEvidence` |
+| e) rejected 偏好重算后不复活 | 墓碑归一化拦截 | `rejectedPreservedOnRelearn` / `rejectedNotResurrected` |
+| f) 被踩组合后续不出现 | 组合级拉黑 | `blockedComboAbsent` |
+| g) batch6 / batch9 回归 | 全中性 / 同色系放行，跨族判死，廓形分不变 | `neutralAllowed` / `monoAllowed` / `crossFamilyBlocked` + batch9 脚本 |
+
+新增验收脚本 `scripts/verify-pattern-color.mjs`，接入 `npm run build` 链；证据 `docs/evidence/pattern-color.json`。
+
 ## 2026-12-05 · 批六：偏好护栏 + 推荐管线 + 识别状态机 + 维护流程
 
 ### 一、偏好四道护栏（对应 mise `preference_inference.py`）

@@ -19,6 +19,9 @@ export type ClothCategory =
 
 export type Season = 'SPRING' | 'SUMMER' | 'AUTUMN' | 'WINTER' | 'ALL'
 
+/** 花纹五档：纯色 / 贴布小图案 / 满印 / 条纹 / 格纹 */
+export type Pattern = 'SOLID' | 'DECAL' | 'ALLOVER' | 'STRIPE' | 'CHECK'
+
 export type Occasion = 'DAILY' | 'WORK' | 'DATE' | 'SPORT' | 'PARTY' | 'OTHER'
 
 export type ProductStatus = 'ON_SALE' | 'SOLD_OUT' | 'OFF_SHELF'

@@ -6,11 +6,12 @@ import {
   SEASON_OPTIONS,
   COLOR_OPTIONS,
   STYLE_OPTIONS,
+  PATTERN_OPTIONS,
 } from '../../lib/tagging'
 import { updateClothes, type WardrobeRecord } from '../../lib/wardrobe-store'
 import { judgeFit } from '../../lib/fit'
 import { getProfile } from '../../lib/profile-store'
-import type { ClothCategory, Season } from '../../types/models'
+import type { ClothCategory, Pattern, Season } from '../../types/models'
 
 const inputClass =
   'w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 outline-none focus:border-indigo-400'
@@ -30,6 +31,7 @@ export default function ClothEditForm({ record, onCancel, onSaved }: ClothEditFo
   const [color, setColor] = useState(record.color)
   const [style, setStyle] = useState(record.style)
   const [season, setSeason] = useState<Season>(record.season)
+  const [pattern, setPattern] = useState<Pattern>(record.pattern ?? 'SOLID')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -49,7 +51,7 @@ export default function ClothEditForm({ record, onCancel, onSaved }: ClothEditFo
         sizeLabel: record.sizeLabel,
         profile,
       })
-      await updateClothes({ ...record, name: name.trim(), brand: brand.trim(), occasion, homeWear: occasion === 'home', category, color, style, season, fit })
+      await updateClothes({ ...record, name: name.trim(), brand: brand.trim(), occasion, homeWear: occasion === 'home', category, color, style, season, pattern, fit })
       onSaved()
     } catch {
       setError('保存失败，请重试')
@@ -116,6 +118,14 @@ export default function ClothEditForm({ record, onCancel, onSaved }: ClothEditFo
           <span className="text-xs text-gray-400">季节</span>
           <select className={inputClass} value={season} onChange={(e) => setSeason(e.target.value as Season)}>
             {SEASON_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs text-gray-400">花纹</span>
+          <select className={inputClass} value={pattern} onChange={(e) => setPattern(e.target.value as Pattern)}>
+            {PATTERN_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </select>
