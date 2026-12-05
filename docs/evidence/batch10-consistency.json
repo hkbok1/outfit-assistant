@@ -1,0 +1,11 @@
+{
+  "twoLabel": "选中第 2 套",
+  "twoPlan": "【方案】TOP 压缩测试3；BOTTOM 卡其色直筒长裤；SHOES 白色运动鞋；ACCESSORY 无",
+  "hasTwo": true,
+  "badLabel": "",
+  "hasHallucination": false,
+  "badPlan": "【方案】TOP 新入白T；BOTTOM 卡其色直筒长裤；SHOES 白色运动鞋；ACCESSORY 无",
+  "staleNote": true,
+  "staleOldPlan": false,
+  "errors": []
+}

@@ -74,17 +74,7 @@ export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, pr
           }
 
           const label = labelFor(slot.slot)
-          if (label === '无') {
-            return (
-              <div key={slot.slot} className="flex flex-col gap-1.5 rounded-xl border border-gray-100 bg-gray-50 p-2">
-                <div className="flex h-28 w-full items-center justify-center rounded-lg bg-white text-xs text-gray-400">
-                  配饰无
-                </div>
-                <p className="text-xs text-gray-400">{SLOT_LABEL[slot.slot]}</p>
-                <p className="text-sm text-gray-700">无</p>
-              </div>
-            )
-          }
+          if (label === '无') return null
           const product = { ...mockForSlot(slot.slot, band, themeKey), title: label }
           const piece = pieceFor(slot.slot)
           return (

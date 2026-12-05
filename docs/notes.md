@@ -1010,3 +1010,5 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **批九颜色族映射（代码 src/lib/aesthetic.ts 留档）**：中性 `WHITE/BLACK/GRAY/BEIGE`；大地 `BROWN/KHAKI`；冷 `BLUE/GREEN/PURPLE`；暖 `RED/ORANGE/YELLOW/PINK`；`PRINT/OTHER` 按中性处理。硬规则：非中性族 >1 判死；同族多色 monochrome +3；全中性 0。
 - **批九待真机**：真实 AI 选 2 号需自然模型返回（已用受控注入验卡片 2 号）；断网/429 全链路回退；Monochrome/撞色在真机衣橱的观感；长外套+长裙实际录入字段（v1 关键词）；81 组合在低端设备耗时；同日缓存已有 CDP 1→0。
 - **批十 1+2（运行时场景约束 + 家居服）**：`SCENE_REQUIRE` 与插画 `SCENE_RULES` 同源同口径，运行时硬过滤进 `topForSlot`/`outfitCandidates`：SPORT 鞋槽仅运动鞋关键词，否则转缺口；INTERVIEW/DATE 禁拖鞋/凉鞋/家居服；COMMUTE 禁家居服；四主槽全空时诚实文案；小衣橱同质时 constraintNote。用户同款测试衣橱：INTERVIEW/SPORT/DATE 不含一字拖，SPORT 鞋槽 null；家居睡裤四场景不出现、无场景仍出现。证据 batch10-scenes.json。
+- **批十 3（单一事实源）**：日报【方案】改为从当前选中候选本地序列化，AI 只能选 1~3 + 理由；注入 2 号无方案返回时卡片显示第 2 套，注入清单外【方案】名称时整段回落本地模板；指纹失效态只留「衣橱已更新，明天日报会考虑新衣」，不残留旧方案；system 增加“只允许提及清单内名称”。证据 batch10-consistency.json/png。
+- **批十 4（小项）**：Mixed 的「配饰 无 / 无」空块隐藏；缺口卡「去搜同款」收敛为一个；未新增调用/资产/代理改动。

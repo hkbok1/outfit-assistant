@@ -33,6 +33,19 @@ function localFallback(candidate?: OutfitCandidate): string {
   return `【选中】1\n【理由】优先选择同一色族的组合，颜色更稳。\n【方案】${labels || '先按上方今日这套穿'}\n【原则】全身不超过三色，优先用衣橱里已有的单品。\n【小变化】换一双鞋或加一件配饰，让同套衣服看起来不一样。`
 }
 
+function planText(candidate: OutfitCandidate): string {
+  return `【方案】${candidate.plan.map((p) => `${p.slot} ${p.label}`).join('；')}`
+}
+
+/** AI 的【方案】只能引用候选内名称；否则整段回落本地模板 */
+function aiPlanMatches(text: string, candidate: OutfitCandidate): boolean {
+  const section = text.match(/【方案】([\s\S]*?)(?=【原则】|【小变化】|$)/)?.[1]?.trim()
+  if (!section) return true
+  const segments = section.split(/[；;\n]/).map((s) => s.trim()).filter(Boolean)
+  if (segments.length === 0) return true
+  return segments.every((segment) => candidate.plan.some((p) => segment.includes(p.label)))
+}
+
 function sectionsOf(text: string) {
   const blocks = text.match(/【选中】[\s\S]*?(?=【理由】|【方案】|【原则】|【小变化】|$)|【理由】[\s\S]*?(?=【方案】|【原则】|【小变化】|$)|【方案】[\s\S]*?(?=【原则】|【小变化】|$)|【原则】[\s\S]*?(?=【小变化】|$)|【小变化】[\s\S]*/g)
   return blocks && blocks.length >= 2 ? blocks.map((b) => b.trim()) : [text.trim()]
@@ -63,11 +76,11 @@ export default function DailyReportCard({
     }
     if (daily.called && daily.date === date && daily.entry?.text) {
       return {
-        text: daily.entry.text,
-        state: 'ok' as const,
+        text: '',
+        state: 'stale' as const,
         note: '衣橱已更新，明天日报会考虑新衣',
         shouldCall: false,
-        selectedIndex: daily.entry.selectedIndex ?? 0,
+        selectedIndex: 0,
       }
     }
     if (!hasStylistApiKey()) {
@@ -76,7 +89,7 @@ export default function DailyReportCard({
     return { text: '', state: 'loading' as const, note: '', shouldCall: true, selectedIndex: 0 }
   }, [cacheKey, date, candidates])
   const [text, setText] = useState(initial.text)
-  const [state, setState] = useState<'loading' | 'ok' | 'local'>(initial.state)
+  const [state, setState] = useState<'loading' | 'ok' | 'local' | 'stale'>(initial.state)
   const [selectedIndex, setSelectedIndex] = useState(initial.selectedIndex)
   const note = initial.note
 
@@ -112,10 +125,17 @@ export default function DailyReportCard({
         { maxTokens: COACH_MAX_TOKENS.daily, systemPrompt: DAILY_SYSTEM_PROMPT },
       )
         .then((result) => {
-          const ok = result.status === 'ok' && Boolean(result.text)
-          const value = ok ? result.text! : localFallback(candidates[0])
-          const match = value.match(/【选中】\s*([1-3])/)
+          const raw = result.status === 'ok' && result.text ? result.text : ''
+          const match = raw.match(/【选中】\s*([1-3])/)
           const index = match ? Math.max(0, Math.min(candidates.length - 1, Number(match[1]) - 1)) : 0
+          const selected = candidates[index] ?? candidates[0]
+          const ok = Boolean(raw) && Boolean(selected) && aiPlanMatches(raw, selected)
+          const value = ok
+            ? `${raw
+                .replace(/【方案】[\s\S]*?(?=【原则】|【小变化】|$)/, '')
+                .trim()}\n${planText(selected)}`
+            : localFallback(candidates[0])
+          const finalIndex = ok ? index : 0
           saveDailyEntry({
             date,
             key: cacheKey,
@@ -124,10 +144,10 @@ export default function DailyReportCard({
             outfitKey,
             sceneKey,
             band,
-            selectedIndex: index,
+            selectedIndex: finalIndex,
             createdAt: Date.now(),
           })
-          return { value, ok, selectedIndex: index }
+          return { value, ok, selectedIndex: finalIndex }
         })
         .catch(() => ({ value: localFallback(candidates[0]), ok: false, selectedIndex: 0 }))
     if (!existing) dailyJobs.set(cacheKey, job)
@@ -149,7 +169,8 @@ export default function DailyReportCard({
         {state === 'ok' && <span className="text-[11px] text-violet-500">选中第 {selectedIndex + 1} 套</span>}
       </div>
       {state === 'loading' && <p className="text-xs text-gray-400">正在从衣橱挑今天这套…</p>}
-      {state !== 'loading' && (
+      {state === 'stale' && <p className="text-[11px] text-amber-600">{note}</p>}
+      {state !== 'loading' && state !== 'stale' && (
         <div className="space-y-1.5">
           {blocks.map((block, index) => (
             <p key={index} className="text-xs leading-relaxed text-gray-700">
