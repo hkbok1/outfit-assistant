@@ -6,7 +6,7 @@ import ClothCard from '../components/wardrobe/ClothCard'
 import ClothForm from '../components/wardrobe/ClothForm'
 import BatchUploadForm from '../components/wardrobe/BatchUploadForm'
 import ClothEditForm from '../components/wardrobe/ClothEditForm'
-import { listClothes, removeClothes, type WardrobeRecord } from '../lib/wardrobe-store'
+import { backfillHomeWear, listClothes, removeClothes, type WardrobeRecord } from '../lib/wardrobe-store'
 
 export default function WardrobePage() {
   const [records, setRecords] = useState<WardrobeRecord[]>([])
@@ -39,7 +39,7 @@ export default function WardrobePage() {
   }, [searchParams, setSearchParams])
 
   useEffect(() => {
-    refresh()
+    void backfillHomeWear().finally(() => refresh())
   }, [refresh])
 
   const editing = editingId ? records.find((record) => record.id === editingId) ?? null : null

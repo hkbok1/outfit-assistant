@@ -1009,3 +1009,4 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **批九 3（AI 进选择环）**：规则引擎输出 top-3 组合；日报同一次 420-token 调用先输出【选中】N（只写1~3）+【理由】，再输出【方案】【原则】【小变化】；序号越界/解析失败回落 combo0，理由缺失回落本地模板，断网/429 整链路回落 combo0；卡片用 onSelect 切到选中套（注入 2 号真显示「选中第 2 套」，坏返回显示第 1 套）；同日 Network POST 1→0。证据 batch9-selection.json、batch9-selection-inject.json/png。
 - **批九颜色族映射（代码 src/lib/aesthetic.ts 留档）**：中性 `WHITE/BLACK/GRAY/BEIGE`；大地 `BROWN/KHAKI`；冷 `BLUE/GREEN/PURPLE`；暖 `RED/ORANGE/YELLOW/PINK`；`PRINT/OTHER` 按中性处理。硬规则：非中性族 >1 判死；同族多色 monochrome +3；全中性 0。
 - **批九待真机**：真实 AI 选 2 号需自然模型返回（已用受控注入验卡片 2 号）；断网/429 全链路回退；Monochrome/撞色在真机衣橱的观感；长外套+长裙实际录入字段（v1 关键词）；81 组合在低端设备耗时；同日缓存已有 CDP 1→0。
+- **批十 1+2（运行时场景约束 + 家居服）**：`SCENE_REQUIRE` 与插画 `SCENE_RULES` 同源同口径，运行时硬过滤进 `topForSlot`/`outfitCandidates`：SPORT 鞋槽仅运动鞋关键词，否则转缺口；INTERVIEW/DATE 禁拖鞋/凉鞋/家居服；COMMUTE 禁家居服；四主槽全空时诚实文案；小衣橱同质时 constraintNote。用户同款测试衣橱：INTERVIEW/SPORT/DATE 不含一字拖，SPORT 鞋槽 null；家居睡裤四场景不出现、无场景仍出现。证据 batch10-scenes.json。

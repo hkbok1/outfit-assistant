@@ -25,12 +25,17 @@ interface MixedOutfitCardProps {
   profile?: import('../../types/models').BodyProfile | null
   comment?: ReactNode
   slotsOverride?: import('../../lib/recommend').FitSlot[]
+  reasonOverride?: string
+  titleOverride?: string
 }
 
 /** B1 半衣橱：已有件实拍裁剪占槽，缺口槽预生成插画占位 +「缺」角标；mock 只挂缺口补充位 */
-export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, profile, comment, slotsOverride }: MixedOutfitCardProps) {
+export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, profile, comment, slotsOverride, reasonOverride, titleOverride }: MixedOutfitCardProps) {
   const band = bandOf(weather.temperature)
-  const slots = useMemo(() => slotsOverride ?? fitSlots(weather, clothes, profile), [slotsOverride, weather, clothes, profile])
+  const slots = useMemo(
+    () => slotsOverride ?? fitSlots(weather, clothes, profile, sceneKey ?? undefined),
+    [slotsOverride, weather, clothes, profile, sceneKey],
+  )
   const formula = useMemo(() => buildFormulaOutfit(weather, sceneKey ?? undefined), [weather, sceneKey])
   const themeKey = SCENES.find((s) => s.key === sceneKey)?.theme ?? 'CASUAL'
   const pieceFor = (slot: (typeof slots)[number]['slot']) =>
@@ -41,11 +46,13 @@ export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, pr
   return (
     <section className="space-y-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-800">这套快齐了</h3>
+        <h3 className="text-sm font-semibold text-gray-800">{titleOverride ?? '这套快齐了'}</h3>
         <span className="text-xs text-gray-400">实拍 + 缺口示意</span>
       </div>
 
-      <p className="text-xs leading-relaxed text-gray-600">今天照这套穿，因为{formula.rule}。</p>
+      <p className="text-xs leading-relaxed text-gray-600">
+        {reasonOverride ?? `今天照这套穿，因为${formula.rule}。`}
+      </p>
 
       <div className="grid grid-cols-2 gap-2.5">
         {slots.map((slot) => {

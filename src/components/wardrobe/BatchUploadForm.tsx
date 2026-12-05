@@ -164,6 +164,8 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             style: g.style,
             season: g.season,
             brand: g.brand ?? '',
+            occasion: g.occasion ?? 'general',
+            homeWear: g.occasion === 'home' || /睡衣|家居|睡裤|居家|loungewear/i.test(g.name),
             broken: false,
           })
         }

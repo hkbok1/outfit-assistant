@@ -6,6 +6,7 @@ import {
   fitSlots,
   outfitCandidates,
   partialKind,
+  SCENES,
   type SceneKey,
 } from '../../lib/recommend'
 import { colorLabel } from '../../lib/tagging'
@@ -42,7 +43,28 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
         : outfitCandidates(weather, clothes, profile, scene ?? undefined),
     [state, kind, weather, clothes, profile, scene],
   )
-  const selectedCandidate = candidates[selected] ?? candidates[0] ?? null
+  const baselineCandidates = useMemo(
+    () => (state === 'EMPTY' || kind === 'B2' ? [] : outfitCandidates(weather, clothes, profile, undefined)),
+    [state, kind, weather, clothes, profile],
+  )
+  const sceneFallback = Boolean(scene) && candidates.length === 0 && baselineCandidates.length > 0
+  const displayCandidates = sceneFallback ? baselineCandidates : candidates
+  const selectedCandidate = displayCandidates[selected] ?? displayCandidates[0] ?? null
+  const sceneLabel = SCENES.find((s) => s.key === scene)?.label ?? ''
+  const sceneMissing =
+    Boolean(scene) &&
+    Boolean(selectedCandidate) &&
+    selectedCandidate!.slots.some(
+      (item) => ['TOP', 'BOTTOM', 'OUTER', 'SHOES'].includes(item.slot) && !item.cloth,
+    )
+  const constraintNote = sceneFallback
+    ? `你衣橱暂无适合${sceneLabel}的单品，以下为日常方案`
+    : sceneMissing
+      ? `衣橱暂无更${sceneLabel}的完整搭配，此为其中最稳妥一套`
+      : scene && candidates[0] && baselineCandidates[0] && candidates[0].outfitKey === baselineCandidates[0].outfitKey
+        ? `衣橱暂无更${sceneLabel}的单品，此为其中最稳妥一套`
+        : undefined
+  const effectiveScene = sceneFallback ? null : scene
 
   const todayPlan = useMemo<StylistPlanPiece[]>(() => {
     if (selectedCandidate) {
@@ -58,19 +80,19 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
         label: piece.label,
       }))
     }
-    return fitSlots(weather, clothes, profile)
+    return fitSlots(weather, clothes, profile, effectiveScene ?? undefined)
       .filter((item) => item.cloth)
       .map((item) => ({
         slot: SLOT_LABEL[item.slot],
         label: item.cloth!.name,
         color: colorLabel(item.cloth!.color),
       }))
-  }, [selectedCandidate, state, kind, weather, scene, clothes, profile])
+  }, [selectedCandidate, state, kind, weather, scene, clothes, profile, effectiveScene])
 
   const todayItems = selectedCandidate
     ? selectedCandidate.slots.map((s) => s.cloth).filter((c): c is WardrobeRecord => Boolean(c))
     : state === 'FULL' || kind === 'B1'
-      ? fitSlots(weather, clothes, profile).map((s) => s.cloth).filter((c): c is WardrobeRecord => Boolean(c))
+      ? fitSlots(weather, clothes, profile, effectiveScene ?? undefined).map((s) => s.cloth).filter((c): c is WardrobeRecord => Boolean(c))
       : []
   const itemIds = todayItems.map((item) => item.id)
   const outfitKey = selectedCandidate?.outfitKey ?? todayPlan.map((p) => `${p.slot}:${p.label}`).join('|')
@@ -83,7 +105,7 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
         clothes={clothes}
         profile={profile}
         sceneKey={state === 'FULL' ? null : scene}
-        candidates={candidates}
+        candidates={displayCandidates}
         onSelect={setSelected}
         outfitKey={outfitKey}
       />
@@ -99,11 +121,13 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
         <MixedOutfitCard
           weather={weather}
           clothes={clothes}
-          sceneKey={scene}
+          sceneKey={effectiveScene}
           gender={profile?.gender}
           profile={profile}
           comment={daily}
           slotsOverride={selectedCandidate?.slots}
+          reasonOverride={constraintNote}
+          titleOverride={sceneFallback ? '日常方案' : undefined}
         />
       )}
 

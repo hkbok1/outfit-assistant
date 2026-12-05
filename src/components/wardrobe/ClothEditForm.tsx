@@ -25,6 +25,7 @@ interface ClothEditFormProps {
 export default function ClothEditForm({ record, onCancel, onSaved }: ClothEditFormProps) {
   const [name, setName] = useState(record.name)
   const [brand, setBrand] = useState(record.brand ?? '')
+  const [occasion, setOccasion] = useState<'home' | 'commute' | 'sport' | 'formal' | 'general'>(record.occasion ?? (record.homeWear ? 'home' : 'general'))
   const [category, setCategory] = useState<ClothCategory>(record.category)
   const [color, setColor] = useState(record.color)
   const [style, setStyle] = useState(record.style)
@@ -48,7 +49,7 @@ export default function ClothEditForm({ record, onCancel, onSaved }: ClothEditFo
         sizeLabel: record.sizeLabel,
         profile,
       })
-      await updateClothes({ ...record, name: name.trim(), brand: brand.trim(), category, color, style, season, fit })
+      await updateClothes({ ...record, name: name.trim(), brand: brand.trim(), occasion, homeWear: occasion === 'home', category, color, style, season, fit })
       onSaved()
     } catch {
       setError('保存失败，请重试')
@@ -73,6 +74,17 @@ export default function ClothEditForm({ record, onCancel, onSaved }: ClothEditFo
       <label className="block space-y-1">
         <span className="text-xs text-gray-400">品牌参考（可选，未经核验）</span>
         <input className={inputClass} value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="仅 logo 清晰时填写，可留空" />
+      </label>
+
+      <label className="block space-y-1">
+        <span className="text-xs text-gray-400">场合</span>
+        <select className={inputClass} value={occasion} onChange={(e) => setOccasion(e.target.value as typeof occasion)}>
+          <option value="general">日常</option>
+          <option value="home">家居/睡衣</option>
+          <option value="commute">通勤</option>
+          <option value="sport">运动</option>
+          <option value="formal">正式</option>
+        </select>
       </label>
 
       <div className="grid grid-cols-2 gap-2">

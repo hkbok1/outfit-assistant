@@ -1,0 +1,61 @@
+{
+  "perScene": {
+    "COMMUTE": {
+      "count": 2,
+      "keys": [
+        "TOP:白T1|BOTTOM:印花宽松长裤|SHOES:一字拖|ACCESSORY:链条包",
+        "TOP:白T2|BOTTOM:印花宽松长裤|SHOES:一字拖|ACCESSORY:链条包"
+      ],
+      "shoe": "一字拖",
+      "allNames": [
+        "白T1",
+        "印花宽松长裤",
+        "一字拖",
+        "链条包"
+      ]
+    },
+    "DATE": {
+      "count": 2,
+      "keys": [
+        "TOP:白T1|BOTTOM:印花宽松长裤|SHOES:白色浅口平底鞋|ACCESSORY:链条包",
+        "TOP:白T2|BOTTOM:印花宽松长裤|SHOES:白色浅口平底鞋|ACCESSORY:链条包"
+      ],
+      "shoe": null,
+      "allNames": [
+        "白T1",
+        "印花宽松长裤",
+        "链条包"
+      ]
+    },
+    "INTERVIEW": {
+      "count": 2,
+      "keys": [
+        "TOP:白T1|BOTTOM:印花宽松长裤|SHOES:白色浅口平底鞋|ACCESSORY:链条包",
+        "TOP:白T2|BOTTOM:印花宽松长裤|SHOES:白色浅口平底鞋|ACCESSORY:链条包"
+      ],
+      "shoe": null,
+      "allNames": [
+        "白T1",
+        "印花宽松长裤",
+        "链条包"
+      ]
+    },
+    "SPORT": {
+      "count": 2,
+      "keys": [
+        "TOP:白T1|BOTTOM:印花宽松长裤|SHOES:白色运动鞋|ACCESSORY:链条包",
+        "TOP:白T2|BOTTOM:印花宽松长裤|SHOES:白色运动鞋|ACCESSORY:链条包"
+      ],
+      "shoe": null,
+      "allNames": [
+        "白T1",
+        "印花宽松长裤",
+        "链条包"
+      ]
+    }
+  },
+  "noSceneKey": "TOP:白T1|BOTTOM:印花宽松长裤|SHOES:一字拖|ACCESSORY:链条包",
+  "homeSceneHasHome": false,
+  "noSceneHasHome": true,
+  "fourKeysDistinct": false
+}

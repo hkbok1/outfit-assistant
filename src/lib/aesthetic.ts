@@ -1,3 +1,26 @@
+import { SCENE_REQUIRE } from '../../scripts/outfit-selection.mjs'
+import type { ClothCategory } from '../types/models'
+import type { SceneKey } from './recommend'
+
+const HOME_WEAR = /睡衣|家居|睡裤|居家|loungewear/i
+
+export function isHomeWear(name: string, flagged?: boolean): boolean {
+  return flagged === true || HOME_WEAR.test(name)
+}
+
+/** 运行时场景硬过滤：家居服全禁；面试/约会禁拖凉；运动鞋槽必须运动鞋类 */
+export function sceneAllows(name: string, category: ClothCategory, scene: SceneKey | null | undefined, homeWear?: boolean): boolean {
+  if (!scene) return true
+  if (isHomeWear(name, homeWear)) return false
+  const rule = (SCENE_REQUIRE as Record<string, { denyKeywords?: string[]; requireShoeKeywords?: string[] }>)[scene]
+  if (!rule) return true
+  if (rule.denyKeywords?.some((word) => name.includes(word))) return false
+  if (scene === 'SPORT' && category === 'SHOES') {
+    return Boolean(rule.requireShoeKeywords?.some((word) => name.toLowerCase().includes(word.toLowerCase())))
+  }
+  return true
+}
+
 /** 颜色族：中性 / 大地 / 冷 / 暖；PRINT/OTHER 按中性处理，避免误杀 */
 export type ColorFamily = 'NEUTRAL' | 'EARTH' | 'COOL' | 'WARM'
 

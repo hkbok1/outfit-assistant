@@ -11,6 +11,10 @@ export interface WardrobeRecord {
   season: Season
   /** 品牌参考：仅 AI 在 logo 清晰时填写；可空，未经核验 */
   brand?: string
+  /** 场合：home/commute/sport/formal/general；home 即家居服 */
+  occasion?: 'home' | 'commute' | 'sport' | 'formal' | 'general'
+  /** 家居服标记；四场景禁入 */
+  homeWear?: boolean
   sizeLabel: string
   sizeParsed: SizeParsed | null
   note: string
@@ -185,6 +189,23 @@ export async function incrementSkippedCounts(ids: string[]): Promise<void> {
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error)
   })
+}
+
+/** 存量家居服回填一次：按名称关键词写 homeWear/occasion，不改其他字段 */
+export async function backfillHomeWear(): Promise<void> {
+  try {
+    if (localStorage.getItem('outfit-homewear-backfill-v1') === '1') return
+    const rows = await listClothes()
+    for (const row of rows) {
+      if (row.homeWear === undefined && !row.occasion) {
+        const home = /睡衣|家居|睡裤|居家|loungewear/i.test(row.name)
+        await updateClothes({ ...row, homeWear: home, occasion: home ? 'home' : 'general' })
+      }
+    }
+    localStorage.setItem('outfit-homewear-backfill-v1', '1')
+  } catch {
+    // 回填失败不阻断列表
+  }
 }
 
 /** 删除一件衣物 */

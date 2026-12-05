@@ -4,7 +4,7 @@ import type { BodyProfile, ClothCategory, Season } from '../types/models'
 import type { WeatherInfo } from './weather'
 import type { WardrobeRecord } from './wardrobe-store'
 import { judgeFit } from './fit'
-import { coordination, silhouetteScore } from './aesthetic'
+import { coordination, silhouetteScore, sceneAllows } from './aesthetic'
 import { colorLabel } from './tagging'
 import { resolveCardOutfit } from '../../scripts/outfit-selection.mjs'
 
@@ -435,10 +435,15 @@ function topForSlot(
   band: TempBand,
   profile?: BodyProfile | null,
   limit = 3,
+  sceneKey?: SceneKey,
 ): WardrobeRecord[] {
   const neutral: Theme = { key: 'CASUAL', label: '日常休闲', style: 'CASUAL' }
   return clothes
-    .filter((c) => SLOT_CATEGORY[slot].includes(c.category))
+    .filter(
+      (c) =>
+        SLOT_CATEGORY[slot].includes(c.category) &&
+        sceneAllows(c.name, c.category, sceneKey, c.homeWear),
+    )
     .map((c) => ({ c, score: scoreCloth(c, neutral, band, profile) }))
     .sort((a, b) => b.score - a.score || b.c.createdAt - a.c.createdAt)
     .slice(0, limit)
@@ -460,16 +465,18 @@ export function outfitCandidates(
   if (clothes.length === 0) return []
   const mainSlots = allSlots.slice(0, 4)
   const accessorySlot = allSlots[4]
-  const choices = mainSlots.map((slot) => topForSlot(slot, clothes, band, profile, 3))
+  const choices = mainSlots.map((slot) => topForSlot(slot, clothes, band, profile, 3, sceneKey))
   if (choices.some((list) => list.length === 0)) {
     // 有主槽无候选时，仍返回已能凑出的部分，交给上层判 B1/B2
     for (let i = 0; i < choices.length; i += 1) if (choices[i].length === 0) choices[i] = [null as never]
   }
-  const accessoryChoices = accessorySlot ? topForSlot(accessorySlot, clothes, band, profile, 1) : []
+  const accessoryChoices = accessorySlot ? topForSlot(accessorySlot, clothes, band, profile, 1, sceneKey) : []
   const formula = buildFormulaOutfit(weather, sceneKey)
   const results: OutfitCandidate[] = []
   const walk = (index: number, picked: (WardrobeRecord | null)[]) => {
     if (index === choices.length) {
+      // 主槽全被场景过滤空：返回空，让上层走“暂无适合单品”的诚实回退
+      if (picked.every((item) => !item) && !accessoryChoices[0]) return
       const withAcc = [...picked, accessoryChoices[0] ?? null]
       const colors = withAcc.filter((c): c is WardrobeRecord => Boolean(c)).map((c) => c.color)
       const coord = coordination(colors)
@@ -525,9 +532,10 @@ export function fitSlots(
   weather: WeatherInfo,
   clothes: WardrobeRecord[],
   profile?: BodyProfile | null,
+  sceneKey?: SceneKey,
 ): FitSlot[] {
   const band = bandOf(weather.temperature)
-  const candidates = outfitCandidates(weather, clothes, profile)
+  const candidates = outfitCandidates(weather, clothes, profile, sceneKey)
   if (candidates[0]) return candidates[0].slots
   return SLOTS_BY_BAND[band].map((slot) => ({
     slot,

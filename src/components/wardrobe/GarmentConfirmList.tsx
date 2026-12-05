@@ -20,6 +20,8 @@ export interface EditableGarmentRow {
   season: Season
   /** 品牌参考：可空；UI 标注未经核验 */
   brand?: string
+  occasion?: 'home' | 'commute' | 'sport' | 'formal' | 'general'
+  homeWear?: boolean
   /** 解码失败：标红，可移除，不参与保存 */
   broken: boolean
   /** AI 识别失败标记（不阻断，标签保持规则预填 / 默认） */

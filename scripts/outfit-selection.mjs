@@ -226,3 +226,9 @@ export const SCENE_FILES = SCENES.flatMap((scene) => BANDS.map((band) => `${scen
 
 /** 30 张全集文件名 */
 export const ALL_FILES = [...DEFAULT_FILES, ...SCENE_FILES]
+export const SCENE_REQUIRE = {
+  COMMUTE: { denyKeywords: ['睡衣', '家居', '睡裤', '居家', 'loungewear'] },
+  DATE: { denyKeywords: ['拖鞋', '凉鞋', '一字拖', '人字拖', 'slipper', 'sandal', '睡衣', '家居', '睡裤', '居家', 'loungewear'] },
+  INTERVIEW: { denyKeywords: ['拖鞋', '凉鞋', '一字拖', '人字拖', 'slipper', 'sandal', '睡衣', '家居', '睡裤', '居家', 'loungewear', '运动鞋', '球鞋', '跑鞋', 'sneaker', 'running'] },
+  SPORT: { requireShoeKeywords: ['运动鞋', '球鞋', '跑鞋', 'sneaker', 'running'], denyKeywords: ['睡衣', '家居', '睡裤', '居家', 'loungewear', '拖鞋', '凉鞋', '一字拖', '人字拖'] },
+}

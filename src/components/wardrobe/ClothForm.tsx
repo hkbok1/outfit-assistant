@@ -43,6 +43,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
   const [labelPreview, setLabelPreview] = useState<string>()
   const [name, setName] = useState('')
   const [brand, setBrand] = useState('')
+  const [occasion, setOccasion] = useState<'home' | 'commute' | 'sport' | 'formal' | 'general'>('general')
   const [category, setCategory] = useState<ClothCategory>('OTHER')
   const [color, setColor] = useState('OTHER')
   const [style, setStyle] = useState('OTHER')
@@ -100,6 +101,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     setStyle(result.style)
     setSeason(result.season)
     if (result.brand) setBrand(result.brand)
+    if (result.occasion) setOccasion(result.occasion)
     if (result.name && name === ruleName) setName(result.name)
     if (result.category !== 'OTHER') setRuleHint('')
   }
@@ -206,6 +208,8 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
           style: g.style,
           season: g.season,
           brand: g.brand ?? '',
+          occasion: g.occasion ?? 'general',
+          homeWear: g.occasion === 'home' || /睡衣|家居|睡裤|居家|loungewear/i.test(g.name),
           broken: false,
         })
       }
@@ -327,6 +331,8 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
         style,
         season,
         brand: brand.trim(),
+        occasion,
+        homeWear: occasion === 'home' || /睡衣|家居|睡裤|居家|loungewear/i.test(name),
         sizeLabel: sizeLabel.trim(),
         sizeParsed,
         note: note.trim(),

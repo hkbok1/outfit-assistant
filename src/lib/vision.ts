@@ -108,6 +108,8 @@ export interface VisionTagResult {
   name: string
   /** 品牌参考：仅 logo 清晰可辨时填写；否则空串 */
   brand?: string
+  /** 场合：home/commute/sport/formal/general */
+  occasion?: 'home' | 'commute' | 'sport' | 'formal' | 'general'
   /** 归一化包围盒；缺失 / 非法为 null，保存时回退整图 */
   bbox: Bbox | null
   /** 0~1 置信度；模型未给时用启发式值，日志会注明来源 */
@@ -167,9 +169,10 @@ export const VISION_SYSTEM_PROMPT = [
   `季节 season：${SEASON_OPTIONS.map((o) => `${o.value} ${o.label}`).join(' / ')}`,
   '名称 name：用中文给出，含品类 + 颜色特征，10 字以内，例如「藏青西装外套」「白色短袖 Polo 衫」；判断不出可留空字符串。',
   '品牌 brand：仅当衣物上的 logo 清晰可辨时填写；看不清、无 logo 或不确定时留空字符串，禁止猜品牌。',
+  '场合 occasion：从 home（睡衣/家居服）、commute（通勤）、sport（运动）、formal（正式）、general（日常）五选一；睡衣/家居服必须选 home。',
   'confidence：每件给 0~1 的自我评估置信度；看不清、遮挡、颜色/品类不确定就给低值，不要一律 0.99。',
   '只输出一个 JSON 对象，不要多余文字、不要 markdown、不要代码块：',
-  '{"shotType":"SINGLE|MULTI_ITEMS|OUTFIT_SCENE","garments":[{"category":"...","color":"...","style":"...","season":"...","name":"...","brand":"...","bbox":[0,0,0,0],"confidence":0.0}]}',
+  '{"shotType":"SINGLE|MULTI_ITEMS|OUTFIT_SCENE","garments":[{"category":"...","color":"...","style":"...","season":"...","name":"...","brand":"...","occasion":"general","bbox":[0,0,0,0],"confidence":0.0}]}',
 ].join('\n')
 
 /** 代理是否可用；未配置代理时识衣按无服务静默降级 */
@@ -421,6 +424,10 @@ function normalizeItem(raw: unknown): VisionTagResult | null {
       : '')
   const modelConfidence = clampConfidence(r.confidence)
   const brand = typeof r.brand === 'string' ? r.brand.trim().slice(0, 20) : ''
+  const rawOccasion = typeof r.occasion === 'string' ? r.occasion.trim().toLowerCase() : ''
+  const occasion = ['home', 'commute', 'sport', 'formal', 'general'].includes(rawOccasion)
+    ? (rawOccasion as 'home' | 'commute' | 'sport' | 'formal' | 'general')
+    : 'general'
   return {
     category,
     color,
@@ -428,6 +435,7 @@ function normalizeItem(raw: unknown): VisionTagResult | null {
     season,
     name,
     brand,
+    occasion,
     bbox,
     confidence: modelConfidence ?? heuristicConfidence(category, color, name, bbox),
     confidenceSource: modelConfidence === undefined ? 'heuristic' : 'model',

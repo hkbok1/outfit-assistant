@@ -33,3 +33,5 @@ export function resolveCardOutfit(
 ): CardOutfit
 
 export function audit(sceneKey: string, band: string, slots: Partial<Record<Slot, string>>): void
+
+export const SCENE_REQUIRE: Record<string, { denyKeywords?: string[]; requireShoeKeywords?: string[] }>
