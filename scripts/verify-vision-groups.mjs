@@ -8,8 +8,9 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { createServer } from 'vite'
+import { fileURLToPath } from 'node:url'
 
-const ROOT = 'C:/Users/22624/Doubao/chats/2026-11-29/new-chat/outfit-assistant'
+const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const PROXY = 'https://outfit-proxy-efcmerkyvb.cn-hangzhou.fcapp.run/vision'
 const INTERVAL_MS = 6500
 const require = createRequire(`${ROOT}/package.json`)

@@ -2,8 +2,9 @@
 /** Bug2：场景-鞋履禁忌表 + 面试印花/破洞排除 */
 import { createServer } from 'vite'
 import { writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 
-const ROOT = 'C:/Users/22624/Doubao/chats/2026-11-29/new-chat/outfit-assistant'
+const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const server = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 const rec = await server.ssrLoadModule('/src/lib/recommend.ts')
 const aes = await server.ssrLoadModule('/src/lib/aesthetic.ts')

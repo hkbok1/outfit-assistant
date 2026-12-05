@@ -2,8 +2,9 @@
 /** 批六：mise 偏好四道护栏 + 推荐管线组合拉黑 / 配置指纹 */
 import { createServer } from 'vite'
 import { writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 
-const ROOT = 'C:/Users/22624/Doubao/chats/2026-11-29/new-chat/outfit-assistant'
+const ROOT = fileURLToPath(new URL('../', import.meta.url))
 
 // node 环境 localStorage polyfill（preference-store 纯本地读写）
 const store = new Map()

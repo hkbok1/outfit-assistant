@@ -2,8 +2,9 @@
 /** 推荐纠偏三件套：换一套去重 / 微调倾向 / 逐件理由 / 偏好落库 */
 import { createServer } from 'vite'
 import { writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 
-const ROOT = 'C:/Users/22624/Doubao/chats/2026-11-29/new-chat/outfit-assistant'
+const ROOT = fileURLToPath(new URL('../', import.meta.url))
 
 // node 环境 localStorage polyfill（style-prefs 纯本地读写）
 const store = new Map()

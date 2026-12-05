@@ -2,8 +2,9 @@
 /** 批七组一验收：场景/档案降权/今日方案 prompt；stylist 真实两次对比 */
 import { writeFile } from 'node:fs/promises'
 import { createServer } from 'vite'
+import { fileURLToPath } from 'node:url'
 
-const ROOT = 'C:/Users/22624/Doubao/chats/2026-11-29/new-chat/outfit-assistant'
+const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const server = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 const mod = await server.ssrLoadModule('/src/lib/recommend.ts')
 const stylist = await server.ssrLoadModule('/src/lib/stylist.ts')

@@ -2,8 +2,9 @@
 /** 批七：花纹五档禁配 + 配色白名单硬剔除 + 理由与选品一致 */
 import { createServer } from 'vite'
 import { writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 
-const ROOT = 'C:/Users/22624/Doubao/chats/2026-11-29/new-chat/outfit-assistant'
+const ROOT = fileURLToPath(new URL('../', import.meta.url))
 
 // node 环境 localStorage polyfill（偏好/风格纯本地读写）
 const store = new Map()
