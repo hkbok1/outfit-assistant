@@ -18,7 +18,7 @@ interface FlatOutfitCardProps {
 /** C1 满衣橱：真实单品平铺拼图卡（原图裁剪缩略图按槽位排版）；C2 可切素体真色示意，不做人偶合成 */
 export default function FlatOutfitCard({ weather, clothes, profile, comment, slotsOverride }: FlatOutfitCardProps) {
   const slots = useMemo(() => slotsOverride ?? fitSlots(weather, clothes, profile), [slotsOverride, weather, clothes, profile])
-  const formula = useMemo(() => buildFormulaOutfit(weather), [weather])
+  const formula = useMemo(() => buildFormulaOutfit(weather, undefined, profile?.gender), [weather, profile?.gender])
   const [view, setView] = useState<'flat' | 'color'>('flat')
 
   return (

@@ -120,7 +120,7 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
       }))
     }
     if (state === 'EMPTY' || kind === 'B2') {
-      return buildFormulaOutfit(weather, scene ?? undefined).pieces.map((piece) => ({
+      return buildFormulaOutfit(weather, scene ?? undefined, profile?.gender).pieces.map((piece) => ({
         slot: SLOT_LABEL[piece.slot],
         label: piece.label,
       }))
@@ -195,7 +195,7 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
     <section className="space-y-3">
       <SceneSelector value={state === 'FULL' ? null : scene} onChange={handleScene} disabled={state === 'FULL'} />
 
-      {state === 'EMPTY' && <FormulaOutfitCard weather={weather} sceneKey={scene} />}
+      {state === 'EMPTY' && <FormulaOutfitCard weather={weather} sceneKey={scene} profile={profile} />}
 
       {state === 'PARTIAL' && kind === 'B1' && (
         <MixedOutfitCard

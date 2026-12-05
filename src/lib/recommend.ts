@@ -101,7 +101,14 @@ export interface MockProduct {
   season: Season
 }
 
-type MockPoolItem = Omit<MockProduct, 'id' | 'category'> & { themes: ThemeKey[] }
+/** 选品 / 补缺性别口径；与档案 BodyProfile.gender 对齐 */
+export type Gender = 'MALE' | 'FEMALE' | 'UNSPECIFIED'
+
+type MockPoolItem = Omit<MockProduct, 'id' | 'category'> & {
+  themes: ThemeKey[]
+  /** 专属性别：缺省为中性通用；标记后只在对应性别口径下补缺 */
+  gender?: 'MALE' | 'FEMALE'
+}
 
 const MOCK_POOL: Record<ClothCategory, MockPoolItem[]> = {
   TOP: [
@@ -114,7 +121,9 @@ const MOCK_POOL: Record<ClothCategory, MockPoolItem[]> = {
     { title: '直筒牛仔裤', color: '#bfdbfe', season: 'ALL', themes: ['CASUAL'] },
     { title: '休闲长裤', color: '#e7d8c4', season: 'ALL', themes: ['CASUAL', 'FORMAL'] },
     { title: '棉质短裤', color: '#d1d5db', season: 'SUMMER', themes: ['SPORT', 'CASUAL'] },
-    { title: 'A 字半身裙', color: '#fce7f3', season: 'SPRING', themes: ['CASUAL'] },
+    { title: '直筒西裤', color: '#d6d3d1', season: 'ALL', themes: ['FORMAL', 'CASUAL'], gender: 'MALE' },
+    { title: '工装短裤', color: '#c7d2fe', season: 'SUMMER', themes: ['SPORT', 'CASUAL'], gender: 'MALE' },
+    { title: 'A 字半身裙', color: '#fce7f3', season: 'SPRING', themes: ['CASUAL'], gender: 'FEMALE' },
   ],
   OUTER: [
     { title: '休闲风衣', color: '#e7d8c4', season: 'SPRING', themes: ['FORMAL', 'CASUAL'] },
@@ -127,14 +136,16 @@ const MOCK_POOL: Record<ClothCategory, MockPoolItem[]> = {
     { title: '休闲板鞋', color: '#d1d5db', season: 'ALL', themes: ['CASUAL'] },
     { title: '短靴', color: '#8b5e3c', season: 'WINTER', themes: ['FORMAL', 'CASUAL'] },
     { title: '透气凉鞋', color: '#e7d8c4', season: 'SUMMER', themes: ['CASUAL'] },
+    { title: '商务休闲皮鞋', color: '#78716c', season: 'ALL', themes: ['FORMAL', 'CASUAL'], gender: 'MALE' },
   ],
   ACCESSORY: [
     { title: '皮质腰带', color: '#8b5e3c', season: 'ALL', themes: ['FORMAL', 'CASUAL'] },
     { title: '针织围巾', color: '#e5e7eb', season: 'WINTER', themes: ['CASUAL'] },
     { title: '棒球帽', color: '#d1d5db', season: 'ALL', themes: ['SPORT', 'CASUAL'] },
-    { title: '通勤托特包', color: '#e7d8c4', season: 'ALL', themes: ['FORMAL'] },
+    { title: '帆布腰带', color: '#8b5e3c', season: 'ALL', themes: ['FORMAL', 'CASUAL'], gender: 'MALE' },
+    { title: '通勤托特包', color: '#e7d8c4', season: 'ALL', themes: ['FORMAL'], gender: 'FEMALE' },
   ],
-  DRESS: [{ title: '连衣裙', color: '#fce7f3', season: 'SPRING', themes: ['CASUAL'] }],
+  DRESS: [{ title: '连衣裙', color: '#fce7f3', season: 'SPRING', themes: ['CASUAL'], gender: 'FEMALE' }],
   OTHER: [],
 }
 
@@ -276,8 +287,16 @@ function pickMock(
   band: TempBand,
   theme: Theme,
   rand: () => number,
+  gender: Gender = 'UNSPECIFIED',
 ): MockProduct {
-  const pool = MOCK_POOL[category] ?? []
+  const all = MOCK_POOL[category] ?? []
+  const matchesGender = (item: MockPoolItem) => {
+    if (!item.gender || gender === 'UNSPECIFIED') return true
+    return item.gender === gender
+  }
+  // 性别口径过滤；某槽过滤为空时回退全量，避免男/女用户个别槽位无补缺可选
+  let pool = all.filter(matchesGender)
+  if (pool.length === 0) pool = all
   const scored = pool
     .map((item, index) => ({
       item,
@@ -354,9 +373,13 @@ const FORMULA_RULES: Record<TempBand, string> = {
 }
 
 /** 空衣橱冷启动：按天气温度档生成一套可照抄的品类公式，纯本地规则；可叠加场景约束 */
-export function buildFormulaOutfit(weather: WeatherInfo, sceneKey?: SceneKey): FormulaOutfit {
+export function buildFormulaOutfit(
+  weather: WeatherInfo,
+  sceneKey?: SceneKey,
+  gender?: Gender,
+): FormulaOutfit {
   const band = bandOf(weather.temperature)
-  const card = resolveCardOutfit(band, sceneKey)
+  const card = resolveCardOutfit(band, sceneKey, gender)
   const scene = SCENES.find((s) => s.key === sceneKey)
   return {
     band,
@@ -401,6 +424,7 @@ export function generateOutfits({ weather, clothes, profile }: RecommendInput, s
   const slots = SLOTS_BY_BAND[band]
   const rand = mulberry32(seed + 1)
   const used = new Set<string>()
+  const gender = (profile?.gender as Gender | undefined) ?? 'UNSPECIFIED'
 
   return THEMES.map((theme) => {
     const pieces: OutfitPiece[] = []
@@ -418,7 +442,7 @@ export function generateOutfits({ weather, clothes, profile }: RecommendInput, s
           imageBlob: cloth.imageBlob,
         })
       } else {
-        const product = pickMock(SLOT_CATEGORY[slot][0], band, theme, rand)
+        const product = pickMock(SLOT_CATEGORY[slot][0], band, theme, rand, gender)
         missing.push(product)
         pieces.push({ slot, label: product.title, source: 'mock', product })
       }
@@ -576,7 +600,7 @@ export function outfitCandidates(
   const accessoryChoices = accessorySlot
     ? topForSlot(accessorySlot, clothes, band, profile, 1, sceneKey, preference, extra, hardTopics)
     : []
-  const formula = buildFormulaOutfit(weather, sceneKey)
+  const formula = buildFormulaOutfit(weather, sceneKey, profile?.gender)
   const results: OutfitCandidate[] = []
   const walk = (index: number, picked: (WardrobeRecord | null)[]) => {
     if (index === choices.length) {
@@ -732,9 +756,10 @@ export function mockForSlot(
   band: TempBand,
   themeKey: ThemeKeyExport,
   seed = 0,
+  gender: Gender = 'UNSPECIFIED',
 ): MockProduct {
   const rand = mulberry32(seed + 1)
-  return pickMock(SLOT_CATEGORY[slot][0], band, THEME_BY_KEY[themeKey], rand)
+  return pickMock(SLOT_CATEGORY[slot][0], band, THEME_BY_KEY[themeKey], rand, gender)
 }
 
 

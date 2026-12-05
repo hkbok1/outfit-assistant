@@ -36,7 +36,7 @@ export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, pr
     () => slotsOverride ?? fitSlots(weather, clothes, profile, sceneKey ?? undefined),
     [slotsOverride, weather, clothes, profile, sceneKey],
   )
-  const formula = useMemo(() => buildFormulaOutfit(weather, sceneKey ?? undefined), [weather, sceneKey])
+  const formula = useMemo(() => buildFormulaOutfit(weather, sceneKey ?? undefined, gender), [weather, sceneKey, gender])
   const themeKey = SCENES.find((s) => s.key === sceneKey)?.theme ?? 'CASUAL'
   const pieceFor = (slot: (typeof slots)[number]['slot']) =>
     formula.pieces.find((p) => p.slot === slot)
@@ -75,7 +75,7 @@ export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, pr
 
           const label = labelFor(slot.slot)
           if (label === '无') return null
-          const product = { ...mockForSlot(slot.slot, band, themeKey), title: label }
+          const product = { ...mockForSlot(slot.slot, band, themeKey, 0, gender), title: label }
           const piece = pieceFor(slot.slot)
           return (
             <div

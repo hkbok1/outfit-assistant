@@ -25,11 +25,13 @@ export function resolveSlots(
 export function resolveOutfitPieces(
   band: string,
   sceneKey?: string | null,
+  gender?: string,
 ): ResolvedOutfitPiece[]
 
 export function resolveCardOutfit(
   band: string,
   sceneKey?: string | null,
+  gender?: string,
 ): CardOutfit
 
 export function audit(sceneKey: string, band: string, slots: Partial<Record<Slot, string>>): void

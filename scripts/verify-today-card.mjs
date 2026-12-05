@@ -27,7 +27,7 @@ const src = await readFile(
 )
 
 const requiredSource = [
-  'resolveCardOutfit(outfit.band, outfit.sceneKey)',
+  'resolveCardOutfit(outfit.band, outfit.sceneKey, profile?.gender)',
   'const cardOutfit = useMemo',
   'const displayPieces = cardOutfit.pieces',
   'const displayOutfit = useMemo<FormulaOutfit>',

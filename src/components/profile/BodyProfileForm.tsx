@@ -93,7 +93,7 @@ export default function BodyProfileForm() {
       </div>
 
       <label className="block space-y-1">
-        <span className="text-xs text-gray-400">性别（仅用于缺品搜索）</span>
+        <span className="text-xs text-gray-400">性别（影响推荐选款与补缺）</span>
         <select
           className={inputClass}
           value={gender}

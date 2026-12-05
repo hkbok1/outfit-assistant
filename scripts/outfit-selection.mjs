@@ -181,9 +181,27 @@ export const FORMULA_PIECES = {
   ],
 }
 
+/** 男性口径回退：下装换直筒长裤，鞋换乐福鞋，女款配饰去掉 */
+const MALE_FALLBACK = {
+  'skirt-pleated': { asset: 'pants-straight', label: ASSET_LABELS['pants-straight'] },
+  'shoes-flats-white': { asset: 'loafers-casual', label: ASSET_LABELS['loafers-casual'] },
+  'accessory-necklace-gold': { asset: '', label: '无' },
+  'accessory-bag-white-chain': { asset: '', label: '无' },
+}
+
+/** 按性别口径回退女向专属单品；FEMALE / UNSPECIFIED 维持原选品 */
+function applyGenderFallback(pieces, gender) {
+  if (gender !== 'MALE') return pieces
+  return pieces.map((piece) => {
+    const fallback = MALE_FALLBACK[piece.asset]
+    if (!fallback) return piece
+    return { ...piece, asset: fallback.asset, label: fallback.label }
+  })
+}
+
 /** 今日照穿卡唯一数据源：左栏文字与右栏图的选品描述都从这里来 */
-export function resolveOutfitPieces(band, sceneKey) {
-  if (!sceneKey) return FORMULA_PIECES[band] ?? []
+export function resolveOutfitPieces(band, sceneKey, gender) {
+  if (!sceneKey) return applyGenderFallback(FORMULA_PIECES[band] ?? [], gender)
   const slots = resolveSlots(band, sceneKey)
   const pieces = OUTFIT_SLOT_ORDER.filter((slot) => slots[slot]).map((slot) => ({
     slot,
@@ -193,15 +211,15 @@ export function resolveOutfitPieces(band, sceneKey) {
   if (!pieces.some((piece) => piece.slot === 'ACCESSORY')) {
     pieces.push({ slot: 'ACCESSORY', asset: '', label: '无' })
   }
-  return pieces
+  return applyGenderFallback(pieces, gender)
 }
 
 /** 场景态/公式态共用：一次性给出选品列表与对应整套图，禁止文图各取一条流水线 */
-export function resolveCardOutfit(band, sceneKey) {
+export function resolveCardOutfit(band, sceneKey, gender) {
   const imageSrc = sceneKey
     ? `/illustrations/outfits/${sceneKey}-${band}.png`
     : `/illustrations/outfits/${band}.png`
-  return { pieces: resolveOutfitPieces(band, sceneKey), imageSrc }
+  return { pieces: resolveOutfitPieces(band, sceneKey, gender), imageSrc }
 }
 
 export function audit(sceneKey, band, slots) {

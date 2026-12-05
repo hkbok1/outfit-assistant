@@ -19,7 +19,7 @@ const BAND_ADVICE: Record<TempBand, { top: string; bottom: string; outer: string
   HOT: {
     top: '短袖 T 恤或薄衬衫，选透气面料',
     bottom: '短裤或薄长裤',
-    outer: '一般不需要外套，室内空调可备一件薄披肩',
+    outer: '一般不需要外套，室内空调可备一件薄外套',
     summary: '炎热天气，轻薄透气为主',
   },
   WARM: {
@@ -108,11 +108,12 @@ export function adviseOutfit(weather: WeatherInfo, profile: BodyProfile | null):
 
   const season = seasonOf(weather.temperature, new Date().getMonth() + 1)
   const summary = `${weather.conditionLabel} ${weather.temperature}℃，${base.summary}`
+  const bottom = profile?.gender === 'MALE' ? '长裤' : base.bottom
 
   return {
     summary,
     top: base.top,
-    bottom: base.bottom,
+    bottom,
     outer: base.outer,
     tips,
     sizeHint: sizeHintOf(profile),
