@@ -365,7 +365,11 @@ export interface FormulaOutfit {
   tagline?: string
 }
 
-/** 各温度档的品类公式与一条穿衣规则；文案中性，不出现品牌、价格与商品图 */
+/**
+ * 各温度档的品类公式与一条穿衣规则；文案中性，不出现品牌、价格与商品图。
+ * 【护栏】本表文案只可作为空衣橱冷启动的通用穿衣提示，禁止作为「针对这一套」的搭配理由输出；
+ * 满衣橱 / 半衣橱路径的理由必须由实际选中的单品推导（见 outfit-reason.ts），不得复用本表句子。
+ */
 const FORMULA_RULES: Record<TempBand, string> = {
   HOT: '浅色透气为主，避免叠穿闷热',
   WARM: '全身不超过三色，同色系更利落',
@@ -375,7 +379,12 @@ const FORMULA_RULES: Record<TempBand, string> = {
   FREEZING: '防寒为主，内紧外松留一层空气',
 }
 
-/** 空衣橱冷启动：按天气温度档生成一套可照抄的品类公式，纯本地规则；可叠加场景约束 */
+/**
+ * 空衣橱冷启动：按天气温度档生成一套可照抄的品类公式，纯本地规则；可叠加场景约束。
+ * 【护栏】本函数产出的 rule 仅供空衣橱 / 冷启动公式卡（FormulaOutfitCard）使用；
+ * 满衣橱（FlatOutfitCard）与半衣橱（MixedOutfitCard）路径不得复用其 rule 作为搭配理由，
+ * 理由须由实际单品推导（outfit-reason.ts）。
+ */
 export function buildFormulaOutfit(
   weather: WeatherInfo,
   sceneKey?: SceneKey,
@@ -675,7 +684,7 @@ export function outfitCandidates(
 }
 
 /** 按槽位给实拍件写一句作用；只点实拍件，缺口件不参与逐件理由 */
-function pieceRole(slot: Slot, name: string): string {
+export function pieceRole(slot: Slot, name: string): string {
   const longOuter = /长款|大衣|风衣|长外套|maxi|long/i.test(name)
   switch (slot) {
     case 'TOP':

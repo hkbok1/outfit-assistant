@@ -8,6 +8,7 @@ import {
   mockForSlot,
   type SceneKey,
 } from '../../lib/recommend'
+import { buildOutfitReason } from '../../lib/outfit-reason'
 import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 import {
@@ -37,6 +38,7 @@ export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, pr
     [slotsOverride, weather, clothes, profile, sceneKey],
   )
   const formula = useMemo(() => buildFormulaOutfit(weather, sceneKey ?? undefined, gender), [weather, sceneKey, gender])
+  const reason = reasonOverride ?? buildOutfitReason(slots)
   const themeKey = SCENES.find((s) => s.key === sceneKey)?.theme ?? 'CASUAL'
   const pieceFor = (slot: (typeof slots)[number]['slot']) =>
     formula.pieces.find((p) => p.slot === slot)
@@ -50,9 +52,7 @@ export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, pr
         <span className="text-xs text-gray-400">实拍 + 缺口示意</span>
       </div>
 
-      <p className="text-xs leading-relaxed text-gray-600">
-        {reasonOverride ?? `今天照这套穿，因为${formula.rule}。`}
-      </p>
+      {reason && <p className="text-xs leading-relaxed text-gray-600">{reason}</p>}
 
       <div className="grid grid-cols-2 gap-2.5">
         {slots.map((slot) => {
