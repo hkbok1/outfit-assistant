@@ -1087,3 +1087,10 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **改动**：`OutfitRecommend` 去掉 `SceneSelector` 的 FULL 禁用；`FlatOutfitCard` 新增 `sceneKey` 并透传给 `fitSlots` / `buildFormulaOutfit`；`DailyReportCard` 在 FULL 态也传 `sceneKey`。候选本就按 scene 过滤，并保留「场景无适配件回落日常方案」兜底。
 - **边界**：`FeedbackBar` 仍不绑场景（满衣橱日常反馈不误记成面试偏好）；`SceneSelector` 的 `disabled` prop 保留兼容、默认 false。
 - **验收**：本地 `npm run build` 全绿，lint 0 error（仅既有 3 条 set-state-in-effect warning）；硬编码密钥扫描 0 匹配。CI Actions run #124（commit `b314520`，同次推送含 `efcb67c` / `a51cb9d`）completed / success；线上 `https://hkb-outfit.surge.sh/` 返回 200。
+
+### 64. 批十一：运动场景剔除正装，微调不脱离场合（2026-12-05）
+
+- **背景**：选「运动」场景后再点「更正式」，两套规则叠加把西装 / 西裤等正装顶出来搭运动鞋，场合与风格打架。用户口径：运动场景下可以偏利落精神，但不能脱离运动属性，不直接出西装之类。
+- **改动**：`SCENE_REQUIRE.SPORT.denyKeywords` 补正装词（西装 / 西服 / 正装 / 西裤 / 西装裤 / 礼服 / 燕尾服），运动场合整体剔除正装件；补缺公式 `SCENE_BAND_MAP.SPORT` 本就是 T 恤 / 短裤 / 休闲裤 / 运动夹克 / 运动鞋，不补正装。微调仍在场景允许的单品范围内加权，不把被场景禁忌剔除的正装顶出来。
+- **边界**：`INTERVIEW` 场景原有「禁运动鞋 / 破洞」红线不变；场景禁忌关键词为名字子串匹配，命名带「正装」的运动件会一并剔除（运动件一般不这样命名，可接受）。
+- **验收**：`verify-bug2-scene-shoes.mjs` 补 `sportBanFormal` 断言（正装名在 SPORT 场景 `sceneAllows` 全 false），9 条断言全过；本地 `npm run build` 全绿，lint 0 error；硬编码密钥扫描 0 匹配。

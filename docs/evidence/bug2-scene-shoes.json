@@ -6,6 +6,7 @@
     "interviewBanPrint": true,
     "interviewBanHole": true,
     "sportRequireSneaker": true,
+    "sportBanFormal": true,
     "commuteComboNoSlipper": true,
     "sportComboNoLeatherHeel": true
   },

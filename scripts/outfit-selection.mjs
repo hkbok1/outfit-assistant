@@ -246,7 +246,7 @@ export const SCENE_FILES = SCENES.flatMap((scene) => BANDS.map((band) => `${scen
 /** 30 张全集文件名 */
 export const ALL_FILES = [...DEFAULT_FILES, ...SCENE_FILES]
 // 场景禁忌分两类：denyKeywords 作用于全身单品；shoeDenylist 只作用于鞋履槽，避免误伤上衣。
-// 通勤/面试/约会排除拖鞋·一字拖·人字拖·居家鞋；运动排除皮鞋·高跟；面试额外排除破洞与大面积印花（PRINT 在校验层按颜色拦）。
+// 通勤/面试/约会排除拖鞋·一字拖·人字拖·居家鞋；运动排除皮鞋·高跟与西装·西裤等正装；面试额外排除破洞与大面积印花（PRINT 在校验层按颜色拦）。
 export const SCENE_REQUIRE = {
   COMMUTE: {
     denyKeywords: ['睡衣', '家居', '睡裤', '居家', 'loungewear'],
@@ -262,7 +262,8 @@ export const SCENE_REQUIRE = {
   },
   SPORT: {
     requireShoeKeywords: ['运动鞋', '球鞋', '跑鞋', 'sneaker', 'running'],
-    denyKeywords: ['睡衣', '家居', '睡裤', '居家', 'loungewear'],
+    // 正装类（西装 / 西服 / 西裤 / 礼服等）整体剔除：运动场合再偏利落也不脱离运动属性，不顶出西装搭运动鞋
+    denyKeywords: ['睡衣', '家居', '睡裤', '居家', 'loungewear', '西装', '西服', '正装', '西裤', '西装裤', '礼服', '燕尾服'],
     shoeDenylist: ['皮鞋', '高跟', '拖鞋', '一字拖', '人字拖', '居家鞋', 'slipper'],
   },
 }

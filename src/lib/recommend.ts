@@ -337,6 +337,9 @@ const SCENE_RULE: Record<SceneKey, string> = {
   SPORT: '速干透气优先，鞋子选有支撑的运动鞋',
 }
 
+// 场景场合禁忌（正装 / 居家 / 鞋履等硬剔除）集中在 `scripts/outfit-selection.mjs` 的 SCENE_REQUIRE；
+// 风格微调只在场景允许的单品范围内加权，不会把被场景禁忌剔除的正装顶出来。
+
 // ---------- 冷启动公式方案（空衣橱：纯本地规则，不调 AI、不含 mock 商品 / 价格 / 链接） ----------
 
 export interface FormulaPiece {

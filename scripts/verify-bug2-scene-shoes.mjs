@@ -30,6 +30,7 @@ const checks = {
   interviewBanPrint: !aes.sceneAllows('宽松外套', 'TOP', 'INTERVIEW', false, 'PRINT'),
   interviewBanHole: !aes.sceneAllows('破洞牛仔裤', 'BOTTOM', 'INTERVIEW'),
   sportRequireSneaker: aes.sceneAllows('白色运动鞋', 'SHOES', 'SPORT') === true,
+  sportBanFormal: ['西装外套', '西服', '西裤', '西装裤', '礼服'].every((n) => !aes.sceneAllows(n, 'TOP', 'SPORT')),
 }
 
 // 组合层：通勤候选鞋槽不得出现禁忌鞋
