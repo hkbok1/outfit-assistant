@@ -91,11 +91,12 @@ export default function DailyReportCard({
   const [text, setText] = useState(initial.text)
   const [state, setState] = useState<'loading' | 'ok' | 'local' | 'stale'>(initial.state)
   const [selectedIndex, setSelectedIndex] = useState(initial.selectedIndex)
+  const [retryCount, setRetryCount] = useState(0)
   const note = initial.note
 
   useEffect(() => {
     onSelect(initial.selectedIndex)
-    if (!initial.shouldCall) return
+    if (!initial.shouldCall && retryCount === 0) return
     const feedback = getFeedbackProfile()?.text ?? ''
     const yesterday = recentOutfitKeys().join('；') || '无'
     const comboLines = candidates
@@ -109,7 +110,7 @@ export default function DailyReportCard({
       `昨日已推组合：${yesterday}；今天尽量避开同款组合；`,
       '不要品牌、价格、店铺、图片，不要 markdown。',
     ].join('')
-    const existing = dailyJobs.get(cacheKey)
+    const existing = retryCount === 0 ? dailyJobs.get(cacheKey) : undefined
     const job =
       existing ??
       requestStylistAdvice(
@@ -157,9 +158,16 @@ export default function DailyReportCard({
       setSelectedIndex(result.selectedIndex)
       onSelect(result.selectedIndex)
     })
-  }, [band, cacheKey, candidates, clothes, date, initial.selectedIndex, initial.shouldCall, onSelect, outfitKey, profile, sceneKey, weather])
+  }, [band, cacheKey, candidates, clothes, date, initial.selectedIndex, initial.shouldCall, onSelect, outfitKey, profile, retryCount, sceneKey, weather])
 
   const blocks = sectionsOf(text)
+  const activeNote = state === 'stale' ? note : ''
+
+  const retry = () => {
+    setText('')
+    setState('loading')
+    setRetryCount((n) => n + 1)
+  }
   return (
     <section className="mt-3 rounded-2xl border border-violet-100 bg-violet-50/40 p-3">
       <div className="mb-2 flex items-center gap-1.5">
@@ -169,7 +177,18 @@ export default function DailyReportCard({
         {state === 'ok' && <span className="text-[11px] text-violet-500">选中第 {selectedIndex + 1} 套</span>}
       </div>
       {state === 'loading' && <p className="text-xs text-gray-400">正在从衣橱挑今天这套…</p>}
-      {state === 'stale' && <p className="text-[11px] text-amber-600">{note}</p>}
+      {state === 'stale' && (
+        <div className="flex items-center gap-2">
+          <p className="text-[11px] text-amber-600">{note}</p>
+          <button
+            type="button"
+            onClick={retry}
+            className="shrink-0 rounded-full border border-violet-200 px-2.5 py-1 text-[11px] text-violet-600 hover:bg-violet-100"
+          >
+            重新生成
+          </button>
+        </div>
+      )}
       {state !== 'loading' && state !== 'stale' && (
         <div className="space-y-1.5">
           {blocks.map((block, index) => (
@@ -177,7 +196,7 @@ export default function DailyReportCard({
               {block}
             </p>
           ))}
-          {note && <p className="text-[11px] text-amber-600">{note}</p>}
+          {activeNote && <p className="text-[11px] text-amber-600">{activeNote}</p>}
         </div>
       )}
     </section>
