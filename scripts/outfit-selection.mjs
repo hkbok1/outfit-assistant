@@ -226,9 +226,24 @@ export const SCENE_FILES = SCENES.flatMap((scene) => BANDS.map((band) => `${scen
 
 /** 30 张全集文件名 */
 export const ALL_FILES = [...DEFAULT_FILES, ...SCENE_FILES]
+// 场景禁忌分两类：denyKeywords 作用于全身单品；shoeDenylist 只作用于鞋履槽，避免误伤上衣。
+// 通勤/面试/约会排除拖鞋·一字拖·人字拖·居家鞋；运动排除皮鞋·高跟；面试额外排除破洞与大面积印花（PRINT 在校验层按颜色拦）。
 export const SCENE_REQUIRE = {
-  COMMUTE: { denyKeywords: ['睡衣', '家居', '睡裤', '居家', 'loungewear'] },
-  DATE: { denyKeywords: ['拖鞋', '凉鞋', '一字拖', '人字拖', 'slipper', 'sandal', '睡衣', '家居', '睡裤', '居家', 'loungewear'] },
-  INTERVIEW: { denyKeywords: ['拖鞋', '凉鞋', '一字拖', '人字拖', 'slipper', 'sandal', '睡衣', '家居', '睡裤', '居家', 'loungewear', '运动鞋', '球鞋', '跑鞋', 'sneaker', 'running'] },
-  SPORT: { requireShoeKeywords: ['运动鞋', '球鞋', '跑鞋', 'sneaker', 'running'], denyKeywords: ['睡衣', '家居', '睡裤', '居家', 'loungewear', '拖鞋', '凉鞋', '一字拖', '人字拖'] },
+  COMMUTE: {
+    denyKeywords: ['睡衣', '家居', '睡裤', '居家', 'loungewear'],
+    shoeDenylist: ['拖鞋', '一字拖', '人字拖', '居家鞋', 'slipper'],
+  },
+  DATE: {
+    denyKeywords: ['睡衣', '家居', '睡裤', '居家', 'loungewear'],
+    shoeDenylist: ['拖鞋', '一字拖', '人字拖', '居家鞋', 'slipper', '凉鞋', 'sandal'],
+  },
+  INTERVIEW: {
+    denyKeywords: ['睡衣', '家居', '睡裤', '居家', 'loungewear', '运动鞋', '球鞋', '跑鞋', 'sneaker', 'running', '破洞'],
+    shoeDenylist: ['拖鞋', '一字拖', '人字拖', '居家鞋', 'slipper', '凉鞋', 'sandal'],
+  },
+  SPORT: {
+    requireShoeKeywords: ['运动鞋', '球鞋', '跑鞋', 'sneaker', 'running'],
+    denyKeywords: ['睡衣', '家居', '睡裤', '居家', 'loungewear'],
+    shoeDenylist: ['皮鞋', '高跟', '拖鞋', '一字拖', '人字拖', '居家鞋', 'slipper'],
+  },
 }

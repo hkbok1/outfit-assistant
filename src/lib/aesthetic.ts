@@ -8,15 +8,27 @@ export function isHomeWear(name: string, flagged?: boolean): boolean {
   return flagged === true || HOME_WEAR.test(name)
 }
 
-/** 运行时场景硬过滤：家居服全禁；面试/约会禁拖凉；运动鞋槽必须运动鞋类 */
-export function sceneAllows(name: string, category: ClothCategory, scene: SceneKey | null | undefined, homeWear?: boolean): boolean {
+/** 运行时场景硬过滤：家居服全禁；面试禁拖凉/运动感/破洞/印花；运动鞋必须运动鞋；鞋履专属禁忌只作用于鞋槽 */
+export function sceneAllows(
+  name: string,
+  category: ClothCategory,
+  scene: SceneKey | null | undefined,
+  homeWear?: boolean,
+  color?: string,
+): boolean {
   if (!scene) return true
   if (isHomeWear(name, homeWear)) return false
-  const rule = (SCENE_REQUIRE as Record<string, { denyKeywords?: string[]; requireShoeKeywords?: string[] }>)[scene]
+  const rule = (SCENE_REQUIRE as Record<string, { denyKeywords?: string[]; shoeDenylist?: string[]; requireShoeKeywords?: string[] }>)[scene]
   if (!rule) return true
-  if (rule.denyKeywords?.some((word) => name.includes(word))) return false
+  const lower = name.toLowerCase()
+  const hit = (words?: string[]) => words?.some((word) => lower.includes(word.toLowerCase()))
+  if (hit(rule.denyKeywords)) return false
+  // 鞋履专属禁忌：皮鞋/高跟/拖鞋类只拦鞋槽，不误伤上衣
+  if (category === 'SHOES' && hit(rule.shoeDenylist)) return false
+  // 面试：大面积印花（PRINT）整体排除
+  if (scene === 'INTERVIEW' && color === 'PRINT') return false
   if (scene === 'SPORT' && category === 'SHOES') {
-    return Boolean(rule.requireShoeKeywords?.some((word) => name.toLowerCase().includes(word.toLowerCase())))
+    return Boolean(hit(rule.requireShoeKeywords))
   }
   return true
 }

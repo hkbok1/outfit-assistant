@@ -1012,3 +1012,16 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **批十 1+2（运行时场景约束 + 家居服）**：`SCENE_REQUIRE` 与插画 `SCENE_RULES` 同源同口径，运行时硬过滤进 `topForSlot`/`outfitCandidates`：SPORT 鞋槽仅运动鞋关键词，否则转缺口；INTERVIEW/DATE 禁拖鞋/凉鞋/家居服；COMMUTE 禁家居服；四主槽全空时诚实文案；小衣橱同质时 constraintNote。用户同款测试衣橱：INTERVIEW/SPORT/DATE 不含一字拖，SPORT 鞋槽 null；家居睡裤四场景不出现、无场景仍出现。证据 batch10-scenes.json。
 - **批十 3（单一事实源）**：日报【方案】改为从当前选中候选本地序列化，AI 只能选 1~3 + 理由；注入 2 号无方案返回时卡片显示第 2 套，注入清单外【方案】名称时整段回落本地模板；指纹失效态只留「衣橱已更新，明天日报会考虑新衣」，不残留旧方案；system 增加“只允许提及清单内名称”。证据 batch10-consistency.json/png。
 - **批十 4（小项）**：Mixed 的「配饰 无 / 无」空块隐藏；缺口卡「去搜同款」收敛为一个；未新增调用/资产/代理改动。
+
+### 56. Bug2 场景-鞋履禁忌表 + Bug3 AI 点评点击链路（2026-12-05）
+
+- **Bug2 规则口径**：通勤/面试/约会鞋履槽排除 拖鞋/一字拖/人字拖/居家鞋；运动鞋履槽排除 皮鞋/高跟；面试全身额外排除 破洞、大面积印花（color=PRINT）。禁忌分两类：`denyKeywords` 作用于全身单品，`shoeDenylist` 只作用于鞋履槽，避免误伤上衣。
+- **Bug2 落地**：`SCENE_REQUIRE` 扩展 `shoeDenylist`；`sceneAllows` 增加 `color` 入参、鞋履专属禁忌、面试 PRINT 拦截；`topForSlot` 调用处把 `c.color` 传入。衣橱内无合格鞋时该槽走既有「缺」标 + 缺口建议（复用链条包缺件交互），禁忌品不进推荐位。
+- **Bug2 验收**：`scripts/verify-bug2-scene-shoes.mjs` 8 条断言全过——通勤禁拖鞋/允许皮鞋、运动禁皮鞋高跟/需运动鞋、面试禁印花/破洞；组合层通勤候选鞋槽无一字拖/人字拖，运动候选鞋槽无皮鞋/高跟。证据 `docs/evidence/bug2-scene-shoes.json`。
+- **Bug3 定位**：三张 Coach 卡片（色彩诊断/购物顾问/换季复盘）旧版无 Key 时按钮不渲染或静默 return，失败只出灰字、无重试；抽出共享展示组件 `AiCallNotice`（no-key/limit/error 三态，error 带重试按钮），卡片内联 loading/error/no-key/limit 状态。
+- **Bug3 链路**：点击 → loading → 成功出点评；无 Key → 琥珀色「未配置 AI Key，AI 点评暂不可用」；调用失败 → 橙色「AI 调用失败，请检查网络后重试」+ 可点重试；任何分支禁止静默无反应。状态机 `requestStylistAdvice` 收敛 ok/error/no-key/limit，卡片再包一层 try/catch 兜底。
+- **Bug3 三分支实测**：ok（localhost 白名单内，三段真实点评，控制台 0 error）、no-key（代理置空，不发请求出未配置提示）、error（127.0.0.1 Origin 不在白名单触发 CORS，橙色错误条 + 重试，重试后再次进错误分支）。证据 `docs/evidence/bug3-stylist-call.json`、`bug3-stylist-ok.png`、`bug3-stylist-error.png`、`bug3-stylist-no-key.png`。
+- **改动文件**：`scripts/outfit-selection.mjs`、`scripts/outfit-selection.d.mts`、`src/lib/aesthetic.ts`、`src/lib/recommend.ts`、`src/components/coach/ai-call.tsx`（新增）、`src/components/coach/ColorDiagnosisCard.tsx`、`src/components/coach/ShoppingAdvisorCard.tsx`、`src/components/coach/SeasonalReviewCard.tsx`、`scripts/verify-bug2-scene-shoes.mjs`（新增）。
+- **验证**：lint 0 errors / 3 既有 set-state warnings（未新增）；`npm run build` 通过（含资产/今日卡/识衣批量/429 重试断言 + tsc + vite）；未提交 `.env`/明文 Key，前端不携带密钥。
+- **CI**：GitHub Actions run 号待推送后回填；改动文件清单见上。
+

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { Palette, Sparkles } from 'lucide-react'
 import { COLOR_OPTIONS, colorLabel } from '../../lib/tagging'
 import { COACH_MAX_TOKENS } from '../../lib/coach-store'
-import { COLOR_SYSTEM_PROMPT, hasStylistApiKey, requestStylistAdvice } from '../../lib/stylist'
+import { COLOR_SYSTEM_PROMPT, requestStylistAdvice } from '../../lib/stylist'
+import { AiCallNotice, type AiCallState } from './ai-call'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 import type { WeatherInfo } from '../../lib/weather'
 import type { BodyProfile } from '../../types/models'
@@ -20,26 +21,28 @@ export default function ColorDiagnosisCard({ clothes, weather, profile }: ColorD
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
   }, [clothes])
   const [text, setText] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [state, setState] = useState<AiCallState>('idle')
+  const loading = state === 'loading'
 
   async function diagnose() {
-    if (!hasStylistApiKey() || clothes.length === 0) return
-    setLoading(true)
-    setFailed(false)
+    if (clothes.length === 0) return
     const palette = stats.map(([color, count]) => `${colorLabel(color)}×${count}`).join('、')
-    const result = await requestStylistAdvice(
-      {
-        weather,
-        clothes,
-        profile,
-        task: `【任务】只输出一句话色彩诊断（40字内）+一句激活建议（20字内）。衣橱色板：${palette}。不要推荐具体商品。`,
-      },
-      { maxTokens: COACH_MAX_TOKENS.color, systemPrompt: COLOR_SYSTEM_PROMPT },
-    )
-    if (result.status === 'ok' && result.text) setText(result.text)
-    else setFailed(true)
-    setLoading(false)
+    setState('loading')
+    try {
+      const result = await requestStylistAdvice(
+        {
+          weather,
+          clothes,
+          profile,
+          task: `【任务】只输出一句话色彩诊断（40字内）+一句激活建议（20字内）。衣橱色板：${palette}。不要推荐具体商品。`,
+        },
+        { maxTokens: COACH_MAX_TOKENS.color, systemPrompt: COLOR_SYSTEM_PROMPT },
+      )
+      setState(result.status)
+      if (result.status === 'ok' && result.text) setText(result.text)
+    } catch {
+      setState('error')
+    }
   }
 
   return (
@@ -66,7 +69,7 @@ export default function ColorDiagnosisCard({ clothes, weather, profile }: ColorD
           })}
         </div>
       )}
-      {hasStylistApiKey() && clothes.length > 0 && (
+      {clothes.length > 0 && (
         <button
           type="button"
           onClick={() => void diagnose()}
@@ -77,7 +80,7 @@ export default function ColorDiagnosisCard({ clothes, weather, profile }: ColorD
         </button>
       )}
       {text && <p className="rounded-lg bg-rose-50/60 px-2.5 py-2 text-xs leading-relaxed text-gray-700">{text}</p>}
-      {failed && <p className="text-[11px] text-gray-400">AI 诊断不可用，色板仍可参考</p>}
+      <AiCallNotice state={state} onRetry={() => void diagnose()} />
     </section>
   )
 }

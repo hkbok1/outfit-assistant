@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { ShoppingBag, Sparkles } from 'lucide-react'
 import { COACH_MAX_TOKENS } from '../../lib/coach-store'
-import { hasStylistApiKey, requestStylistAdvice, SHOPPING_SYSTEM_PROMPT } from '../../lib/stylist'
+import { SHOPPING_SYSTEM_PROMPT, requestStylistAdvice } from '../../lib/stylist'
 import { fitSlots, type Slot } from '../../lib/recommend'
 import { SLOT_LABEL } from '../../lib/slots'
+import { AiCallNotice, type AiCallState } from './ai-call'
 import type { ClothCategory } from '../../types/models'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 import type { WeatherInfo } from '../../lib/weather'
@@ -56,25 +57,27 @@ export default function ShoppingAdvisorCard({ clothes, weather, profile }: Shopp
   }, [clothes, profile, weather])
 
   const [reason, setReason] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [state, setState] = useState<AiCallState>('idle')
+  const loading = state === 'loading'
 
   async function askReason() {
-    if (!gap || !hasStylistApiKey()) return
-    setLoading(true)
-    setFailed(false)
-    const result = await requestStylistAdvice(
-      {
-        weather,
-        clothes,
-        profile,
-        task: `【任务】只写一句购买理由（40字内）：为什么补一件${GAP_LABEL[gap.slot]}能让现有衣橱多出 ${gap.gain} 套搭配。不要提价格、品牌、店铺。`,
-      },
-      { maxTokens: COACH_MAX_TOKENS.shopping, systemPrompt: SHOPPING_SYSTEM_PROMPT },
-    )
-    if (result.status === 'ok' && result.text) setReason(result.text)
-    else setFailed(true)
-    setLoading(false)
+    if (!gap) return
+    setState('loading')
+    try {
+      const result = await requestStylistAdvice(
+        {
+          weather,
+          clothes,
+          profile,
+          task: `【任务】只写一句购买理由（40字内）：为什么补一件${GAP_LABEL[gap.slot]}能让现有衣橱多出 ${gap.gain} 套搭配。不要提价格、品牌、店铺。`,
+        },
+        { maxTokens: COACH_MAX_TOKENS.shopping, systemPrompt: SHOPPING_SYSTEM_PROMPT },
+      )
+      setState(result.status)
+      if (result.status === 'ok' && result.text) setReason(result.text)
+    } catch {
+      setState('error')
+    }
   }
 
   return (
@@ -88,18 +91,16 @@ export default function ShoppingAdvisorCard({ clothes, weather, profile }: Shopp
             衣橱缺口：补一件 <strong>{GAP_LABEL[gap.slot]}</strong>，可多 <strong>{gap.gain}</strong> 套搭配
           </p>
           <p className="text-[11px] text-gray-400">{SLOT_LABEL[gap.slot]} 槽位仍可补强</p>
-          {hasStylistApiKey() && (
-            <button
-              type="button"
-              onClick={() => void askReason()}
-              disabled={loading}
-              className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1.5 text-xs text-amber-700 disabled:opacity-50"
-            >
-              <Sparkles size={13} /> {loading ? '生成中…' : 'AI 购买理由'}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => void askReason()}
+            disabled={loading}
+            className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1.5 text-xs text-amber-700 disabled:opacity-50"
+          >
+            <Sparkles size={13} /> {loading ? '生成中…' : 'AI 购买理由'}
+          </button>
           {reason && <p className="rounded-lg bg-amber-50/60 px-2.5 py-2 text-xs text-gray-700">{reason}</p>}
-          {failed && <p className="text-[11px] text-gray-400">AI 理由不可用，数学结论仍有效</p>}
+          <AiCallNotice state={state} onRetry={() => void askReason()} />
           <a
             href={`https://s.taobao.com/search?q=${encodeURIComponent(GAP_LABEL[gap.slot])}`}
             target="_blank"

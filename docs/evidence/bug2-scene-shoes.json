@@ -1,0 +1,14 @@
+{
+  "checks": {
+    "commuteBanSlippers": true,
+    "commuteAllowLeather": true,
+    "sportBanLeatherHeel": true,
+    "interviewBanPrint": true,
+    "interviewBanHole": true,
+    "sportRequireSneaker": true,
+    "commuteComboNoSlipper": true,
+    "sportComboNoLeatherHeel": true
+  },
+  "commuteComboCount": 1,
+  "sportComboCount": 1
+}

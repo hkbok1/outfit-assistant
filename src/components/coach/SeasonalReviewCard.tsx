@@ -4,8 +4,9 @@ import { COACH_MAX_TOKENS } from '../../lib/coach-store'
 import { listLookbook, type LookbookEntry } from '../../lib/lookbook-store'
 import { fitSlots } from '../../lib/recommend'
 import { SLOT_LABEL } from '../../lib/slots'
-import { hasStylistApiKey, requestStylistAdvice, SEASONAL_SYSTEM_PROMPT } from '../../lib/stylist'
+import { SEASONAL_SYSTEM_PROMPT, requestStylistAdvice } from '../../lib/stylist'
 import { isSeasonChangeWeek, seasonOf } from '../../lib/season'
+import { AiCallNotice, type AiCallState } from './ai-call'
 import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 import type { BodyProfile } from '../../types/models'
@@ -19,8 +20,8 @@ interface SeasonalReviewCardProps {
 export default function SeasonalReviewCard({ clothes, weather, profile }: SeasonalReviewCardProps) {
   const [entries, setEntries] = useState<LookbookEntry[]>([])
   const [text, setText] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [state, setState] = useState<AiCallState>('idle')
+  const loading = state === 'loading'
   const [loaded, setLoaded] = useState(false)
   const [season] = useState(() => seasonOf(new Date().getMonth() + 1))
 
@@ -40,22 +41,23 @@ export default function SeasonalReviewCard({ clothes, weather, profile }: Season
   }, [clothes, entries, profile, weather])
 
   async function askReview() {
-    if (!hasStylistApiKey()) return
     if (!loaded) await open()
-    setLoading(true)
-    setFailed(false)
-    const result = await requestStylistAdvice(
-      {
-        weather,
-        clothes,
-        profile,
-        task: `【任务】当前${season}季换季复盘。高光组合：${stats.top.join('；') || '暂无'}；沉睡件数：${stats.sleeping}；缺口槽：${stats.gaps.join('、') || '无'}。输出三段【高光组合】【沉睡处置】【当季缺口】。`,
-      },
-      { maxTokens: COACH_MAX_TOKENS.seasonal, systemPrompt: SEASONAL_SYSTEM_PROMPT },
-    )
-    if (result.status === 'ok' && result.text) setText(result.text)
-    else setFailed(true)
-    setLoading(false)
+    setState('loading')
+    try {
+      const result = await requestStylistAdvice(
+        {
+          weather,
+          clothes,
+          profile,
+          task: `【任务】当前${season}季换季复盘。高光组合：${stats.top.join('；') || '暂无'}；沉睡件数：${stats.sleeping}；缺口槽：${stats.gaps.join('、') || '无'}。输出三段【高光组合】【沉睡处置】【当季缺口】。`,
+        },
+        { maxTokens: COACH_MAX_TOKENS.seasonal, systemPrompt: SEASONAL_SYSTEM_PROMPT },
+      )
+      setState(result.status)
+      if (result.status === 'ok' && result.text) setText(result.text)
+    } catch {
+      setState('error')
+    }
   }
 
   return (
@@ -89,7 +91,7 @@ export default function SeasonalReviewCard({ clothes, weather, profile }: Season
         <Sparkles size={13} /> {loading ? '复盘中…' : 'AI 换季复盘'}
       </button>
       {text && <p className="whitespace-pre-wrap rounded-lg bg-sky-50/60 px-2.5 py-2 text-xs leading-relaxed text-gray-700">{text}</p>}
-      {failed && <p className="text-[11px] text-gray-400">AI 复盘不可用，统计仍可参考</p>}
+      <AiCallNotice state={state} onRetry={() => void askReview()} />
     </section>
   )
 }

@@ -442,7 +442,7 @@ function topForSlot(
     .filter(
       (c) =>
         SLOT_CATEGORY[slot].includes(c.category) &&
-        sceneAllows(c.name, c.category, sceneKey, c.homeWear),
+        sceneAllows(c.name, c.category, sceneKey, c.homeWear, c.color),
     )
     .map((c) => ({ c, score: scoreCloth(c, neutral, band, profile) }))
     .sort((a, b) => b.score - a.score || b.c.createdAt - a.c.createdAt)
