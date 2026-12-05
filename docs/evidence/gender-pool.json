@@ -1,0 +1,18 @@
+{
+  "checks": {
+    "malePoolExcludesFemaleOnly": true,
+    "femalePoolExcludesMaleOnly": true,
+    "malePoolNoEmptyFallback": true,
+    "maleCardFallback": true,
+    "unspecUnchanged": true
+  },
+  "femaleOnlyTitles": ["A 字半身裙", "连衣裙", "通勤托特包"],
+  "maleOnlyTitles": ["直筒西裤", "工装短裤", "商务休闲皮鞋", "帆布腰带"],
+  "maleDateWarm": {
+    "TOP": "白色短款圆领T恤",
+    "BOTTOM": "米白色直筒长裤",
+    "SHOES": "棕色乐福鞋",
+    "ACCESSORY": "无"
+  },
+  "note": "男性口径公式卡回退女向专属单品：半裙→直筒长裤、平底鞋→乐福鞋、女款配饰去除；默认不限性别口径选品保持不变。"
+}

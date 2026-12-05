@@ -1061,3 +1061,13 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **验收**：新增 `scripts/verify-pattern-color.mjs` 接入 build 链，13 条断言全过；batch6/batch9 回归通过；证据 `docs/evidence/pattern-color.json`。完整口径见 `docs/CHANGELOG.md` 批七节。
 - **踩坑（CI 路径硬编码）**：首批推送后 Actions 两次 failure，挂在 build 链首个 SSR 脚本 `verify-preference-pipeline.mjs`：`ssrLoadModule('/src/lib/recommend.ts')` 报 “Does the file exist”。根因是验收脚本把项目根 `ROOT` 硬编码成本机 Windows 绝对路径，本地恰好存在所以能跑，CI（Linux runner）上该路径不存在、vite root 失效。修复：全部 SSR 脚本改为 `fileURLToPath(new URL('../', import.meta.url))` 相对推导（含未入 build 链的 batch7/9/10、bug2、reroll、vision-groups）。
 - **CI**：GitHub Actions run #120（deploy-surge，commit `acd5b24`）completed / success；job `deploy` 全步骤 success（Checkout / Setup Node / Install dependencies / Build production bundle / Publish to Surge）。
+
+### 61. 批八：性别口径接入推荐选款与补缺（2026-12-05）
+
+- **问题**：档案性别此前只拼缺品外链搜索词，推荐选款 / 补缺池 / 公式卡都不消费，改性别无变化，观感"只推女生衣服"。
+- **补缺池分性别变体**：`MockPoolItem.gender` 专属标记；女专属半裙 / 连衣裙 / 女包，男专属西裤 / 工装短裤 / 皮鞋 / 男腰带，其余中性通用；过滤为空回退全量。
+- **公式卡性别回退**：`resolveCardOutfit` / `resolveOutfitPieces` / `buildFormulaOutfit` 接 `gender`；男性口径半裙→直筒长裤、平底鞋→乐福鞋、女配饰去除；默认不限性别口径不变。
+- **透传链**：`pickMock` / `mockForSlot` / `generateOutfits` 接收 gender；各推荐卡与 `outfit-advisor` 建议文案按性别调整；表单标注改为"影响推荐选款与补缺"。
+- **边界**：已有衣橱实拍件不过滤性别；男素体 / 男装图层 / 男款整套静态图本轮未重出，右侧插画仍为现有素材，男性视觉素材留后续批次。
+- **验收**：新增 `scripts/verify-gender-pool.mjs` 接入 build 链，5 条断言全过；证据 `docs/evidence/gender-pool.json`。完整口径见 `docs/CHANGELOG.md` 批八节。
+- **CI**：GitHub Actions run #122（deploy-surge，commit `1ae995b`）completed / success；job `deploy` 全步骤 success。

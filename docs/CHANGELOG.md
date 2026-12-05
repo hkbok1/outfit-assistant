@@ -4,6 +4,35 @@
 > 在本地技术栈（TS + React 19 + IndexedDB + localStorage）适配；不引入 Python / LangGraph / Supabase。
 > 规则口径、阈值、踩坑在此留痕；规则口径变更必须补一条。
 
+## 2026-12-05 · 批八：性别口径接入推荐选款与补缺
+
+### 背景
+
+- 此前档案 `gender` 只拼进缺品商品的外链搜索词（男式 / 女式），**推荐选款、补缺商品池、冷启动公式卡均不消费性别**；用户改性别档案后，成搭结果与页面呈现没有任何变化，观感上"只推女生衣服"。
+
+### 一、补缺商品池按性别分变体（`recommend.ts`）
+
+- `MockPoolItem` 新增可选 `gender` 专属标记：缺省为中性通用；标记 `MALE` / `FEMALE` 后只在对应性别口径下补缺。
+- 女专属：A 字半身裙、连衣裙、通勤托特包；男专属：直筒西裤、工装短裤、商务休闲皮鞋、帆布腰带；其余基础款（T 恤 / 衬衫 / 毛衣 / 卫衣 / 牛仔 / 长裤 / 短裤 / 外套 / 鞋 / 帽 / 围巾 / 腰带）保持中性通用。
+- `pickMock` 按口径过滤；某槽过滤为空时回退全量，避免男 / 女用户个别槽位无补缺可选。
+
+### 二、公式卡按性别回退女向专属单品（`outfit-selection.mjs`）
+
+- `resolveCardOutfit` / `resolveOutfitPieces` / `buildFormulaOutfit` 新增可选 `gender` 入参。
+- 男性口径回退：半裙 → 直筒长裤、浅口平底鞋 → 乐福鞋、项链 / 链条包等女配饰去掉；`FEMALE` / `UNSPECIFIED` 维持原选品不变。
+- 透传链贯通：`pickMock` / `mockForSlot` / `generateOutfits` 接收 `gender`；`OutfitRecommend` 下空衣橱 / 半衣橱 / 满衣橱各卡与穿搭建议文案（`outfit-advisor.ts`）按性别调整；档案表单标注由"仅用于缺品搜索"改为"影响推荐选款与补缺"。
+
+### 三、边界与已知限制
+
+- **已有衣橱实拍件不过滤性别**：用户自己上传的衣服不按性别剔除，选款只按风格 / 季节 / 合身度打分。
+- **男性视觉素材本轮未重出**：男素体底图、男装单品图层、男款整套静态图仍为现有女向素材；规则与文案已按男性口径走，右侧插画 / 素体形象留待后续素材批次补齐。
+
+### 验收与 CI
+
+- 新增 `scripts/verify-gender-pool.mjs` 并接入 `npm run build` 链：男性池不含女专属、女性池不含男专属、男性各槽补缺无空池、男性公式卡回退正确、默认不限性别口径不回归；证据 `docs/evidence/gender-pool.json`。
+- 本地 `npm run build` 全绿：lint 0 error（仅既有 3 条 `set-state-in-effect` warning，未新增）、tsc 过、vite 打包成功。
+- CI：GitHub Actions run #122（deploy-surge，commit `1ae995b`）completed / success；`deploy` job 全步骤 success。
+
 ## 2026-12-05 · 批七：花纹五档 + 配色白名单 + 理由一致性校验
 
 ### 一、花纹五档字段（P0-①②）
