@@ -45,6 +45,12 @@
 
 新增验收脚本 `scripts/verify-pattern-color.mjs`，接入 `npm run build` 链；证据 `docs/evidence/pattern-color.json`。
 
+### 六、踩坑记录（CI 路径硬编码）
+
+- 首批推送后 Actions 两次 failure，挂在 build 链首个 SSR 脚本：`ssrLoadModule('/src/lib/recommend.ts')` 报 “Does the file exist”。根因是验收脚本把项目根 `ROOT` 硬编码成本机 Windows 绝对路径——本地路径恰好存在所以能跑，CI（Linux runner）上该路径不存在、vite root 失效。
+- 修复：全部 SSR 脚本改为 `fileURLToPath(new URL('../', import.meta.url))` 相对推导，不再依赖本机绝对路径。
+- **CI 结果**：Actions run #120（commit `acd5b24`）completed / success，Build production bundle 与 Publish to Surge 全步骤通过。
+
 ## 2026-12-05 · 批六：偏好护栏 + 推荐管线 + 识别状态机 + 维护流程
 
 ### 一、偏好四道护栏（对应 mise `preference_inference.py`）

@@ -1059,3 +1059,5 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **配色白名单**：`coordination()` 改为全中性 / 同色系 / 白名单三选一才放行，跨族非白名单硬剔除不降分；PRINT 不再当中性放过，花纹件按底色主色进色族；白名单固定黑白灰米 + 牛仔蓝配中性、卡其米白、军绿黑。
 - **理由一致性**：花纹单品禁用“沉稳/素净/纯色”类矛盾套话；逐件点名 + 作用描述，校验不过重跑一次再降级本地规则文案。
 - **验收**：新增 `scripts/verify-pattern-color.mjs` 接入 build 链，13 条断言全过；batch6/batch9 回归通过；证据 `docs/evidence/pattern-color.json`。完整口径见 `docs/CHANGELOG.md` 批七节。
+- **踩坑（CI 路径硬编码）**：首批推送后 Actions 两次 failure，挂在 build 链首个 SSR 脚本 `verify-preference-pipeline.mjs`：`ssrLoadModule('/src/lib/recommend.ts')` 报 “Does the file exist”。根因是验收脚本把项目根 `ROOT` 硬编码成本机 Windows 绝对路径，本地恰好存在所以能跑，CI（Linux runner）上该路径不存在、vite root 失效。修复：全部 SSR 脚本改为 `fileURLToPath(new URL('../', import.meta.url))` 相对推导（含未入 build 链的 batch7/9/10、bug2、reroll、vision-groups）。
+- **CI**：GitHub Actions run #120（deploy-surge，commit `acd5b24`）completed / success；job `deploy` 全步骤 success（Checkout / Setup Node / Install dependencies / Build production bundle / Publish to Surge）。
