@@ -1043,3 +1043,12 @@ FREEZING：严寒天气——黑色长款羽绒服、米白色高领毛衣、深
 - **CI**：GitHub Actions run #117（deploy-surge，commit `9207cf3`）completed / success；job `deploy` 全步骤 success（Checkout / Setup Node / Install dependencies / Build production bundle / Publish to Surge）。
 
 
+
+### 59. 批六：mise / wardrobe 机制本地适配（2026-12-05）
+
+- **范围**：借鉴 mise（偏好推理 / 推荐管线）与 wardrobe（识别三段审核状态机），按本地 TS + IndexedDB + localStorage 适配，不引入 Python / LangGraph / Supabase。完整口径、阈值与踩坑见 `docs/CHANGELOG.md`。
+- **四道偏好护栏**：新增 `src/lib/preference-store.ts`——反馈 <10 条不生成推断偏好；每条推断偏好 ≥3 条证据反馈 ID；`user` 手写=硬约束、`inferred` 推断=软加权；`user/inferred/rejected` 三类状态 + 墓碑归一化，重算不动 user、不复活 rejected。
+- **推荐管线上下文**：`outfitCandidates` 扩 `blockedCombos`（组合级拉黑，否决整套不连带单品）、`recentPicks`（7 天内已穿冷却降权）、`recentAdditions`（新件曝光）；硬偏好 > 软偏好 > 自由发挥；候选带配置指纹 `RULE_VERSION=prefs-v1`，可按规则版本回归定位。
+- **识别状态机增强**：`requestVisionRecognize(file, instruction?)` 支持带修改指令重跑；确认列表每行挂指令输入框 + 「重新识别」；空识别给明确提示而非空列表；单条失败不阻塞其他条目入库。
+- **验收**：新增 `scripts/verify-preference-pipeline.mjs` 并接入 build 链；11 条断言全过，证据 `docs/evidence/preference-pipeline.json`。
+- **口径偏差**：新件曝光原按 `createdAt` 7 天窗，因 render 期 `Date.now()` 触发 purity、effect 内 setState 触发 set-state-in-effect 告警，改为“未穿过 / 未跳过过的新件”纯派生加权；引擎仍保留 `recentAdditions` 入参供后续按时间窗接入。

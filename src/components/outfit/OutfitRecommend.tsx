@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   bandOf,
   buildFormulaOutfit,
@@ -13,6 +13,7 @@ import { colorLabel } from '../../lib/tagging'
 import { SLOT_LABEL } from '../../lib/slots'
 import type { StylistPlanPiece } from '../../lib/stylist'
 import { recentOutfitKeys } from '../../lib/coach-store'
+import { listLookbook } from '../../lib/lookbook-store'
 import {
   bumpRerollCount,
   dominantAdjustment,
@@ -47,6 +48,24 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
   const [seed, setSeed] = useState(0)
   const [seenKeys, setSeenKeys] = useState<Set<string>>(new Set())
   const [remembered, setRemembered] = useState(false)
+  const [recentPicks, setRecentPicks] = useState<string[]>([])
+  const [blockedCombos, setBlockedCombos] = useState<string[]>([])
+
+  // 近期反馈：7 天内已穿单品进冷却；被踩整套进组合级黑名单
+  useEffect(() => {
+    let alive = true
+    void listLookbook()
+      .then((entries) => {
+        if (!alive) return
+        const weekAgo = Date.now() - 7 * 24 * 3600 * 1000
+        setRecentPicks(entries.filter((e) => e.worn && e.createdAt > weekAgo).flatMap((e) => e.itemIds))
+        setBlockedCombos(entries.filter((e) => !e.worn).map((e) => e.outfitKey))
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const state = useMemo(
     () => classifyWardrobe(weather, clothes, profile),
@@ -64,8 +83,10 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
             excludeKeys: [...seenKeys, ...recentOutfitKeys()],
             seed,
             preference,
+            blockedCombos,
+            recentPicks,
           }),
-    [state, kind, weather, clothes, profile, scene, seenKeys, seed, preference],
+    [state, kind, weather, clothes, profile, scene, seenKeys, seed, preference, blockedCombos, recentPicks],
   )
   const baselineCandidates = useMemo(
     () => (state === 'EMPTY' || kind === 'B2' ? [] : outfitCandidates(weather, clothes, profile, undefined)),

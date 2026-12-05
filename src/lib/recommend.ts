@@ -8,6 +8,15 @@ import { coordination, silhouetteScore, sceneAllows } from './aesthetic'
 import { colorLabel } from './tagging'
 import { resolveCardOutfit } from '../../scripts/outfit-selection.mjs'
 import type { StyleAdjustment } from './style-prefs'
+import {
+  hardPreferenceTopics,
+  isComboRejected,
+  normalizeOutfitKey,
+  softPreferenceTopics,
+} from './preference-store'
+
+/** 规则口径版本：配置指纹的一部分，出问题可定位是哪一版规则生成的搭配 */
+export const RULE_VERSION = 'prefs-v1'
 
 // ---------- 气温区间（六档，边界与 outfit-advisor 保持一致） ----------
 
@@ -177,12 +186,29 @@ function mulberry32(seed: number): () => number {
   }
 }
 
+/** FNV-1a 配置指纹：规则口径 + 场景/偏好/采样参数摘要，便于回归定位 */
+function configFingerprint(input: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return `fp-${(hash >>> 0).toString(16)}`
+}
+
 /** 季节是否适配当前温度档 */
 function seasonFits(season: Season, band: TempBand): boolean {
   if (season === 'ALL') return true
   if (band === 'HOT' || band === 'WARM') return season === 'SUMMER' || season === 'SPRING'
   if (band === 'CHILLY' || band === 'FREEZING') return season === 'WINTER'
   return season === 'AUTUMN' || season === 'SPRING'
+}
+
+/** 选款外层信号：冷却（本周已穿，降权不剔除）、曝光（新入库，加权）、软偏好（只排序不剔除） */
+export interface ScoreExtra {
+  recentPicks?: Set<string>
+  recentAdditions?: Set<string>
+  softTopics?: Set<string>
 }
 
 /** 给衣橱候选打分：风格命中优先，季节适配次之，少穿的优先；有档案时合身度参与降权；微调倾向叠加加权 */
@@ -192,6 +218,7 @@ function scoreCloth(
   band: TempBand,
   profile?: BodyProfile | null,
   preference?: StyleAdjustment | null,
+  extra?: ScoreExtra,
 ): number {
   let score = 0
   if (cloth.style === theme.style) score += 2
@@ -204,6 +231,13 @@ function scoreCloth(
     if (['CASUAL', 'STREET', 'SWEET', 'SPORT'].includes(cloth.style)) score += 2
     if (cloth.style === 'FORMAL') score -= 1.5
   }
+  // 软偏好（AI 推断）：只影响排序，不剔除候选
+  if (extra?.softTopics?.has(cloth.style)) score += 1.5
+  // 近期冷却：7 天内推荐过的单品降权，不直接剔除
+  if (extra?.recentPicks?.has(cloth.id)) score -= 0.5
+  // 新入库曝光：调用方显式传入的新件优先；尚未穿过/跳过过的新件同样小幅加权
+  if (extra?.recentAdditions?.has(cloth.id)) score += 0.8
+  else if (cloth.wornCount === 0 && (cloth.skippedCount ?? 0) === 0) score += 0.5
   if (profile) {
     const fit = judgeFit({
       category: cloth.category,
@@ -435,6 +469,8 @@ export interface OutfitCandidate {
   itemIds: string[]
   score: number
   outfitKey: string
+  /** 配置指纹：规则版本 + 场景/偏好/seed 的哈希，定位是哪一版规则生成的这套搭配 */
+  fingerprint?: string
 }
 
 function topForSlot(
@@ -445,25 +481,35 @@ function topForSlot(
   limit = 3,
   sceneKey?: SceneKey,
   preference?: StyleAdjustment | null,
+  extra?: ScoreExtra,
+  hardTopics?: Set<string>,
 ): WardrobeRecord[] {
   const neutral: Theme = { key: 'CASUAL', label: '日常休闲', style: 'CASUAL' }
   return clothes
     .filter(
       (c) =>
         SLOT_CATEGORY[slot].includes(c.category) &&
-        sceneAllows(c.name, c.category, sceneKey, c.homeWear, c.color),
+        sceneAllows(c.name, c.category, sceneKey, c.homeWear, c.color) &&
+        // 硬约束：用户手写偏好必须满足；硬主题非空时，风格不在其中的单品直接剔除
+        (!hardTopics || hardTopics.size === 0 || hardTopics.has(c.style)),
     )
-    .map((c) => ({ c, score: scoreCloth(c, neutral, band, profile, preference) }))
+    .map((c) => ({ c, score: scoreCloth(c, neutral, band, profile, preference, extra) }))
     .sort((a, b) => b.score - a.score || b.c.createdAt - a.c.createdAt)
     .slice(0, limit)
     .map((x) => x.c)
 }
 
-/** 候选重排可选条件：排除已推组合、seed 扰动轮换、微调倾向加权 */
+/** 候选重排可选条件：排除已推组合、seed 扰动轮换、微调倾向加权、组合拉黑、冷却/曝光信号 */
 export interface CandidateOptions {
   excludeKeys?: string[]
   seed?: number
   preference?: StyleAdjustment | null
+  /** 组合级拉黑：被踩过的整套签名（否决整套，不连带否决单品） */
+  blockedCombos?: string[]
+  /** 本周已穿单品 id：冷却降权，不剔除 */
+  recentPicks?: string[]
+  /** 新入库单品 id：加权曝光 */
+  recentAdditions?: string[]
 }
 
 /**
@@ -484,12 +530,39 @@ export function outfitCandidates(
   const accessorySlot = allSlots[4]
   const exclude = new Set(opts?.excludeKeys ?? [])
   const preference = opts?.preference ?? null
-  const choices = mainSlots.map((slot) => topForSlot(slot, clothes, band, profile, 3, sceneKey, preference))
+
+  // 组合级拉黑：调用方传入的被踩整套 + 偏好表里的墓碑组合，归一化后比对
+  const blocked = new Set((opts?.blockedCombos ?? []).map((k) => normalizeOutfitKey(k)))
+  // 软硬分层：user 手写 = 硬约束（剔除不满足的单品）；inferred 推断 = 软加权（只排序）
+  const hardTopics = new Set(hardPreferenceTopics())
+  const softTopics = new Set(softPreferenceTopics())
+  const extra: ScoreExtra = {
+    recentPicks: new Set(opts?.recentPicks ?? []),
+    recentAdditions: new Set(opts?.recentAdditions ?? []),
+    softTopics,
+  }
+  const fingerprint = configFingerprint(
+    [
+      RULE_VERSION,
+      band,
+      sceneKey ?? '',
+      preference ?? '',
+      [...hardTopics].sort().join(','),
+      [...softTopics].sort().join(','),
+      opts?.seed ?? 0,
+    ].join('|'),
+  )
+
+  const choices = mainSlots.map((slot) =>
+    topForSlot(slot, clothes, band, profile, 3, sceneKey, preference, extra, hardTopics),
+  )
   if (choices.some((list) => list.length === 0)) {
     // 有主槽无候选时，仍返回已能凑出的部分，交给上层判 B1/B2
     for (let i = 0; i < choices.length; i += 1) if (choices[i].length === 0) choices[i] = [null as never]
   }
-  const accessoryChoices = accessorySlot ? topForSlot(accessorySlot, clothes, band, profile, 1, sceneKey, preference) : []
+  const accessoryChoices = accessorySlot
+    ? topForSlot(accessorySlot, clothes, band, profile, 1, sceneKey, preference, extra, hardTopics)
+    : []
   const formula = buildFormulaOutfit(weather, sceneKey)
   const results: OutfitCandidate[] = []
   const walk = (index: number, picked: (WardrobeRecord | null)[]) => {
@@ -510,7 +583,11 @@ export function outfitCandidates(
         outer: names.get('OUTER'),
       })
       const itemScore = withAcc.reduce(
-        (sum, c) => sum + (c ? scoreCloth(c, { key: 'CASUAL', label: '日常休闲', style: 'CASUAL' }, band, profile, preference) : 0),
+        (sum, c) =>
+          sum +
+          (c
+            ? scoreCloth(c, { key: 'CASUAL', label: '日常休闲', style: 'CASUAL' }, band, profile, preference, extra)
+            : 0),
         0,
       )
       const slots: FitSlot[] = allSlots.map((slot, i) => ({ slot, cloth: withAcc[i] ?? null }))
@@ -525,12 +602,15 @@ export function outfitCandidates(
       })
       const outfitKey = plan.map((p) => `${p.slot}:${p.label}`).join('|')
       if (exclude.has(outfitKey)) return
+      // 组合级硬黑名单：被踩整套与墓碑组合不再出现
+      if (blocked.has(normalizeOutfitKey(outfitKey)) || isComboRejected(outfitKey)) return
       results.push({
         slots,
         plan,
         itemIds: withAcc.filter((c): c is WardrobeRecord => Boolean(c)).map((c) => c.id),
         score: itemScore + coord.bonus + sil,
         outfitKey,
+        fingerprint,
       })
       return
     }

@@ -1,0 +1,22 @@
+{
+  "checks": {
+    "fingerprintAttached": true,
+    "ruleVersionTagged": true,
+    "noInferredUnderThreshold": true,
+    "inferredHasEnoughEvidence": true,
+    "weakStyleDropped": true,
+    "casualEvidenceCount": 10,
+    "userPreservedOnRelearn": true,
+    "rejectedPreservedOnRelearn": true,
+    "rejectedComboBlocked": true,
+    "rejectedNotResurrected": true,
+    "blockedComboAbsent": true
+  },
+  "threshold": 10,
+  "minEvidence": 3,
+  "inferredCount": 1,
+  "casualEvidenceCount": 10,
+  "blockedCombo": "TOP:浅蓝色棉质衬衫|BOTTOM:卡其色直筒长裤|SHOES:白色运动鞋|ACCESSORY:皮质腰带",
+  "fingerprint": "fp-32f29c7a",
+  "ruleVersion": "prefs-v1"
+}

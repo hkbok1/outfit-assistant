@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Trash2, Upload } from 'lucide-react'
 import {
   CATEGORY_OPTIONS,
@@ -38,7 +39,7 @@ interface GarmentConfirmListProps {
   rows: EditableGarmentRow[]
   onUpdate: (id: string, field: EditableField, value: string) => void
   onRemove: (id: string) => void
-  onRetry?: (id: string) => void
+  onRetry?: (id: string, instruction?: string) => void
   retryingId?: string | null
 }
 
@@ -53,6 +54,13 @@ export default function GarmentConfirmList({
   onRetry,
   retryingId,
 }: GarmentConfirmListProps) {
+  /** 每行的重识别修改指令：如“这是卫衣不是毛衣” */
+  const [instructions, setInstructions] = useState<Record<string, string>>({})
+
+  function setInstruction(id: string, value: string) {
+    setInstructions((prev) => ({ ...prev, [id]: value }))
+  }
+
   return (
     <div className="space-y-3">
       {rows.map((row) => (
@@ -89,14 +97,22 @@ export default function GarmentConfirmList({
                   {onRetry && (
                     <button
                       type="button"
-                      onClick={() => onRetry(row.id)}
+                      onClick={() => onRetry(row.id, instructions[row.id])}
                       disabled={retryingId === row.id}
                       className="rounded-full border border-orange-200 px-2 py-0.5 text-[11px] text-orange-600 hover:bg-orange-50 disabled:opacity-50"
                     >
-                      {retryingId === row.id ? '重试中…' : '重试识别'}
+                      {retryingId === row.id ? '重试中…' : '重新识别'}
                     </button>
                   )}
                 </div>
+              )}
+              {!row.broken && onRetry && (
+                <input
+                  className={inputClass}
+                  value={instructions[row.id] ?? ''}
+                  placeholder="识别不对？写一句纠偏，如：这是卫衣不是毛衣"
+                  onChange={(e) => setInstruction(row.id, e.target.value)}
+                />
               )}
               {!row.broken && row.duplicate && (
                 <p className="text-xs text-amber-600">衣橱已有同款，仍可保存</p>

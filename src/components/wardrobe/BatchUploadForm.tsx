@@ -115,18 +115,15 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
         }
 
         let garments: VisionTagResult[] = []
-        let aiError = false
         let aiErrorReason = ''
         if (hasVisionApiKey()) {
           const result = interpretVisionOutcome(await requestVisionRecognize(file))
           if (result.kind === 'error') {
-            aiError = true
             aiErrorReason = result.message ?? 'AI 识别失败，可重试或手动选择'
           } else {
             garments = result.items
             if (result.multi) setBatchNotice(result.multiMessage ?? '')
             if (result.lowConfidence) {
-              aiError = true
               aiErrorReason = '部分标签置信度较低，请逐件核对或手动选择'
             }
           }
@@ -144,8 +141,8 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
             season: rule.season,
             brand: '',
             broken: false,
-            aiError,
-            aiErrorReason,
+            aiError: true,
+            aiErrorReason: aiErrorReason || '没找到可识别的衣物，试试更清晰或取景更紧的图',
           }]
         }
 
@@ -209,6 +206,9 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
       }))
       setRows(rowsWithDup)
       setPhase('review')
+      if (rowsWithDup.length === 0 || rowsWithDup.every((r) => r.broken)) {
+        setBatchNotice('没找到可识别的衣物，试试更清晰或取景更紧的图，或单件重拍')
+      }
     } catch {
       const flat = collected.flat().filter((row): row is EditableGarmentRow => Boolean(row))
       setRows(flat)
@@ -225,8 +225,8 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
     setRows((prev) => prev.filter((row) => row.id !== id))
   }
 
-  /** 逐行重试：失败行保留原图，成功后回填/裁剪；多件时提示并保留第一件 */
-  async function retryRow(id: string) {
+  /** 逐行重新识别：失败行保留原图；可带用户纠偏指令（如“这是卫衣不是毛衣”）；成功后回填/裁剪 */
+  async function retryRow(id: string, instruction?: string) {
     const row = rows.find((r) => r.id === id)
     if (!row?.file || retryingId) return
     setRetryingId(id)
@@ -235,7 +235,7 @@ export default function BatchUploadForm({ onSaved, onCancel }: BatchUploadFormPr
         row.file instanceof File
           ? row.file
           : new File([row.file], 'retry.jpg', { type: row.file.type || 'image/jpeg' })
-      const result = interpretVisionOutcome(await requestVisionRecognize(retryFile))
+      const result = interpretVisionOutcome(await requestVisionRecognize(retryFile, instruction?.trim()))
       if (result.kind === 'error') {
         setRows((prev) =>
           prev.map((r) =>

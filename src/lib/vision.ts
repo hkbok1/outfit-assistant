@@ -216,11 +216,11 @@ export async function imageQualityIssue(file: File): Promise<string | null> {
   }
 }
 
-/** 同一张图识别结果缓存（衣物数组 + 拍摄类型），避免重复调用 */
+/** 同一张图识别结果缓存（衣物数组 + 拍摄类型），避免重复调用；key 含重识别指令 */
 const visionCache = new Map<string, { items: VisionTagResult[]; shotType: VisionShotType }>()
 
-function cacheKey(file: File): string {
-  return `${file.name}:${file.size}:${file.lastModified}`
+function cacheKey(file: File, instruction?: string): string {
+  return `${file.name}:${file.size}:${file.lastModified}#${instruction?.trim() ?? ''}`
 }
 
 /** 压缩到长边 ≤1024px，转 JPEG base64 dataURL；失败返回 null */
@@ -606,9 +606,13 @@ export function interpretVisionOutcome(outcome: VisionRecognizeOutcome): VisionI
 /**
  * 调用 AI 识别衣物标签。
  * - 无 Key：返回 no-key；超时 / 网络 / 解析异常：返回 error 并带可归因 reason；本函数不抛错。
+ * - instruction：重识别时用户给的修改指令（如“这是卫衣不是毛衣”），拼进 user 文本引导纠偏。
  * - 每次请求带 traceId，前端 console 与 FC 代理日志可按 traceId 对账。
  */
-export async function requestVisionRecognize(file: File): Promise<VisionRecognizeOutcome> {
+export async function requestVisionRecognize(
+  file: File,
+  instruction?: string,
+): Promise<VisionRecognizeOutcome> {
   const started = Date.now()
   const traceId =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -649,7 +653,7 @@ export async function requestVisionRecognize(file: File): Promise<VisionRecogniz
 
   if (!hasVisionApiKey()) return finish({ status: 'no-key', reason: 'no-key' })
 
-  const key = cacheKey(file)
+  const key = cacheKey(file, instruction)
   const cached = visionCache.get(key)
   if (cached) {
     const lowConfidence = cached.items.some(
@@ -689,7 +693,12 @@ export async function requestVisionRecognize(file: File): Promise<VisionRecogniz
           {
             role: 'user',
             content: [
-              { type: 'text', text: '请识别这张衣物照片，按要求只返回 JSON。' },
+              {
+                type: 'text',
+                text: instruction?.trim()
+                  ? `请识别这张衣物照片，按要求只返回 JSON。用户补充说明（请优先据此纠偏）：${instruction.trim()}`
+                  : '请识别这张衣物照片，按要求只返回 JSON。',
+              },
               { type: 'image_url', image_url: { url: dataUrl } },
             ],
           },

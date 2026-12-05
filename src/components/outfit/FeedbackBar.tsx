@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { addLookbookEntry, listLookbook } from '../../lib/lookbook-store'
-import { incrementSkippedCounts, incrementWornCounts } from '../../lib/wardrobe-store'
+import { incrementSkippedCounts, incrementWornCounts, listClothes } from '../../lib/wardrobe-store'
+import { rejectCombo, relearnPreferences, type FeedbackRef } from '../../lib/preference-store'
 import {
   COACH_MAX_TOKENS,
   lastFeedbackAt,
@@ -68,11 +69,30 @@ export default function FeedbackBar({
     }
   }
 
+  /** 组装反馈引用：lookbook 条目关联衣橱单品风格，供偏好聚合 */
+  async function buildFeedbackRefs(): Promise<FeedbackRef[]> {
+    const entries = await listLookbook()
+    let clothes: Awaited<ReturnType<typeof listClothes>> = []
+    try {
+      clothes = await listClothes()
+    } catch {
+      clothes = []
+    }
+    const byId = new Map(clothes.map((c) => [c.id, c]))
+    return entries.map((e) => ({
+      id: e.id,
+      outfitKey: e.outfitKey,
+      itemIds: e.itemIds,
+      worn: e.worn,
+      styles: e.itemIds.map((id) => byId.get(id)?.style).filter((s): s is string => Boolean(s)),
+    }))
+  }
+
   async function record(worn: boolean) {
     if (saving) return
     setSaving(true)
     try {
-      await addLookbookEntry({
+      const entry = await addLookbookEntry({
         date: localDateKey(),
         outfitKey,
         outfitLabel,
@@ -81,8 +101,20 @@ export default function FeedbackBar({
         weatherBand,
         sceneKey,
       })
-      if (worn) await incrementWornCounts(itemIds)
-      else await incrementSkippedCounts(itemIds)
+      if (worn) {
+        await incrementWornCounts(itemIds)
+      } else {
+        await incrementSkippedCounts(itemIds)
+        // 组合级拉黑：踩掉整套只否决这套搭配，不连带否决其中单品
+        rejectCombo(outfitKey, entry.id)
+      }
+      // 反馈落库后整体重算推断偏好；user / rejected 条目原样保留、不复活
+      try {
+        const refs = await buildFeedbackRefs()
+        relearnPreferences(refs)
+      } catch {
+        // 偏好重算失败不影响反馈主流程
+      }
       setSaved(worn ? 'worn' : 'skipped')
       void maybeLearnFeedback().catch(() => undefined)
     } finally {

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/check-outfit-assets.mjs && node scripts/verify-today-card.mjs && node scripts/verify-vision-batch.mjs && node scripts/verify-vision-retry.mjs && npm run lint && tsc -b && vite build && node scripts/fallback.mjs",
+    "build": "node scripts/check-outfit-assets.mjs && node scripts/verify-today-card.mjs && node scripts/verify-vision-batch.mjs && node scripts/verify-vision-retry.mjs && node scripts/verify-preference-pipeline.mjs && npm run lint && tsc -b && vite build && node scripts/fallback.mjs",
     "lint": "oxlint",
     "verify:vision-groups": "node scripts/verify-vision-groups.mjs",
     "preview": "vite preview",
