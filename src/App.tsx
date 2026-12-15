@@ -8,7 +8,7 @@ import LookbookPage from './pages/LookbookPage'
 
 export default function App() {
   return (
-    <div className="mx-auto flex h-dvh max-w-md flex-col bg-gray-50">
+    <div className="mx-auto flex h-dvh w-full max-w-md flex-col bg-gray-50 lg:max-w-6xl">
       <main className="flex-1 overflow-y-auto">
         <Routes>
           <Route index element={<HomePage />} />
