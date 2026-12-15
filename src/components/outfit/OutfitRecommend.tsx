@@ -35,13 +35,24 @@ import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 import type { BodyProfile } from '../../types/models'
 
+/** 由首页固定操作条调用的控制句柄 */
+export interface OutfitControls {
+  reroll: () => void
+  adjust: (adj: StyleAdjustment | null) => void
+  canReroll: boolean
+}
+
 interface OutfitRecommendProps {
   weather: WeatherInfo
   clothes: WardrobeRecord[]
   profile: BodyProfile | null
+  /** 首页把「换一套」提到固定操作条时置 true，内联操作条不再渲染 */
+  hideReroll?: boolean
+  /** 渲染期写入，供上层固定操作条取用 */
+  controlsRef?: { current: OutfitControls | null }
 }
 
-export default function OutfitRecommend({ weather, clothes, profile }: OutfitRecommendProps) {
+export default function OutfitRecommend({ weather, clothes, profile, hideReroll = false, controlsRef }: OutfitRecommendProps) {
   const [scene, setScene] = useState<SceneKey | null>(null)
   const [selected, setSelected] = useState(0)
   const [adjustment, setAdjustment] = useState<StyleAdjustment | null>(null)
@@ -169,6 +180,10 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
     }
   }
 
+  useEffect(() => {
+    if (controlsRef) controlsRef.current = { reroll: handleReroll, adjust: handleAdjust, canReroll }
+  })
+
   function handleAdjust(adj: StyleAdjustment | null) {
     setAdjustment(adj)
     if (adj) recordAdjustment(adj)
@@ -227,7 +242,7 @@ export default function OutfitRecommend({ weather, clothes, profile }: OutfitRec
       )}
 
       <RerollBar
-        hidden={state === 'EMPTY' || kind === 'B2'}
+        hidden={hideReroll || state === 'EMPTY' || kind === 'B2'}
         hasNext={canReroll}
         activeAdjustment={adjustment}
         remembered={remembered}
