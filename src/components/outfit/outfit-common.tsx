@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Shirt } from 'lucide-react'
 import type { MockProduct } from '../../lib/recommend'
 import { taobaoLink, type ShopGender } from '../../lib/shop-links'
 import { ILLUS_BASE } from '../../lib/illustrations'
@@ -15,13 +16,13 @@ export function WardrobeImage({ blob, alt }: { blob: Blob; alt: string }) {
   return <img src={url} alt={alt} className="h-full w-full object-cover" />
 }
 
-/** 缺口槽位只渲染同一选品源的 asset；无资产/加载失败给文字，不再用无解释灰块 */
+/** 缺口槽位只渲染同一选品源的 asset；无资产/加载失败给中性衣物占位图标，不露「暂无插画」这种内部字样 */
 export function IllustrationThumb({ asset, alt }: { asset?: string; alt: string }) {
   const [failed, setFailed] = useState(false)
   if (!asset || failed) {
     return (
-      <div className="flex h-full w-full items-center justify-center px-2 text-center text-[11px] text-gray-400">
-        暂无插画
+      <div className="flex h-full w-full items-center justify-center text-gray-200" aria-hidden="true">
+        <Shirt size={22} />
       </div>
     )
   }

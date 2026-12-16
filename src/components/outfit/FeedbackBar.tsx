@@ -21,6 +21,8 @@ interface FeedbackBarProps {
   itemIds: string[]
   outfitKey: string
   weatherBand: string
+  /** 点「没穿」落库后回调：上层据此把当前这套拉黑并立刻换一套 */
+  onSkipped?: () => void
 }
 
 export default function FeedbackBar({
@@ -30,6 +32,7 @@ export default function FeedbackBar({
   itemIds,
   outfitKey,
   weatherBand,
+  onSkipped,
 }: FeedbackBarProps) {
   const [saved, setSaved] = useState<'worn' | 'skipped' | null>(null)
   const [saving, setSaving] = useState(false)
@@ -116,6 +119,7 @@ export default function FeedbackBar({
         // 偏好重算失败不影响反馈主流程
       }
       setSaved(worn ? 'worn' : 'skipped')
+      if (!worn) onSkipped?.()
       void maybeLearnFeedback().catch(() => undefined)
     } finally {
       setSaving(false)

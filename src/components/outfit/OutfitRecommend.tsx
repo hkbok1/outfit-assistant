@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   bandOf,
   buildFormulaOutfit,
@@ -12,9 +12,10 @@ import {
 import { colorLabel } from '../../lib/tagging'
 import { SLOT_LABEL } from '../../lib/slots'
 import type { StylistPlanPiece } from '../../lib/stylist'
-import { recentOutfitKeys } from '../../lib/coach-store'
+import { localDateKey, readDailyState, recentOutfitKeys } from '../../lib/coach-store'
 import { listLookbook } from '../../lib/lookbook-store'
 import {
+  ADJUSTMENT_LABEL,
   bumpRerollCount,
   dominantAdjustment,
   getStylePrefs,
@@ -41,6 +42,9 @@ export interface OutfitControls {
   adjust: (adj: StyleAdjustment | null) => void
   canReroll: boolean
   activeAdjustment: StyleAdjustment | null
+  /** 换不了时的说明：空衣橱和「衣橱只有一套」说不同的话 */
+  dryNote: string
+  dryAction: string
 }
 
 interface OutfitRecommendProps {
@@ -58,10 +62,12 @@ export default function OutfitRecommend({ weather, clothes, profile, hideReroll 
   const [selected, setSelected] = useState(0)
   const [adjustment, setAdjustment] = useState<StyleAdjustment | null>(null)
   const [seed, setSeed] = useState(0)
-  const [seenKeys, setSeenKeys] = useState<Set<string>>(new Set())
   const [remembered, setRemembered] = useState(false)
   const [recentPicks, setRecentPicks] = useState<string[]>([])
   const [blockedCombos, setBlockedCombos] = useState<string[]>([])
+  /** 换一套 / 微调没有换出不同搭配时的说明，避免点了没反应 */
+  const [rerollNote, setRerollNote] = useState('')
+  const noteTimer = useRef<number | null>(null)
 
   // 近期反馈：7 天内已穿单品进冷却；被踩整套进组合级黑名单
   useEffect(() => {
@@ -87,18 +93,32 @@ export default function OutfitRecommend({ weather, clothes, profile, hideReroll 
   const basePreference = dominantAdjustment(getStylePrefs())
   const preference = adjustment ?? basePreference
 
+  /**
+   * 昨天及更早推过的组合要避开；但今天日报里存的那一条就是当前首选，
+   * 不能把自己屏蔽掉（否则换一套换到第 2 套后候选会凭空只剩 1 套）。
+   */
+  function skipKeys(extra: string[] = []): string[] {
+    const daily = readDailyState()
+    const today = localDateKey()
+    const older = recentOutfitKeys().filter(
+      (k) => !(daily.date === today && daily.entry?.date === today && daily.entry?.outfitKey === k),
+    )
+    return [...extra, ...older]
+  }
+
   const candidates = useMemo(
     () =>
       state === 'EMPTY' || kind === 'B2'
         ? []
         : outfitCandidates(weather, clothes, profile, scene ?? undefined, {
-            excludeKeys: [...seenKeys, ...recentOutfitKeys()],
+            excludeKeys: skipKeys(),
             seed,
             preference,
             blockedCombos,
             recentPicks,
           }),
-    [state, kind, weather, clothes, profile, scene, seenKeys, seed, preference, blockedCombos, recentPicks],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state, kind, weather, clothes, profile, scene, seed, preference, blockedCombos, recentPicks],
   )
   const baselineCandidates = useMemo(
     () => (state === 'EMPTY' || kind === 'B2' ? [] : outfitCandidates(weather, clothes, profile, undefined)),
@@ -154,20 +174,49 @@ export default function OutfitRecommend({ weather, clothes, profile, hideReroll 
   const itemIds = todayItems.map((item) => item.id)
   const outfitKey = selectedCandidate?.outfitKey ?? todayPlan.map((p) => `${p.slot}:${p.label}`).join('|')
   const band = bandOf(weather.temperature)
-  const canReroll = displayCandidates.length > 1 || seed > 0
+  const canReroll = displayCandidates.length > 1
+
+  function flashNote(message: string) {
+    setRerollNote(message)
+    if (noteTimer.current) window.clearTimeout(noteTimer.current)
+    noteTimer.current = window.setTimeout(() => setRerollNote(''), 4200)
+  }
+
+  useEffect(
+    () => () => {
+      if (noteTimer.current) window.clearTimeout(noteTimer.current)
+    },
+    [],
+  )
+
+  /** 按与主列表相同的口径预演候选，用于判断这次操作有没有换出不同的搭配 */
+  function peekCandidates(nextSeed: number, extraExclude: string[], pref: StyleAdjustment | null) {
+    if (state === 'EMPTY' || kind === 'B2') return []
+    return outfitCandidates(weather, clothes, profile, scene ?? undefined, {
+      excludeKeys: skipKeys(extraExclude),
+      seed: nextSeed,
+      preference: pref,
+      blockedCombos,
+      recentPicks,
+    })
+  }
 
   function handleScene(next: SceneKey | null) {
     resetRerollCount(scene)
     setScene(next)
     setSelected(0)
-    setSeenKeys(new Set())
     setRemembered(false)
     setSeed(0)
+    setRerollNote('')
   }
+
+  /** 把「换不出新组合」说清楚，而不是点了没反应 */
+  const NO_MORE_NOTE = '今天能换的就这一套了，换不出新组合；加一件上装或下装，我就能再排。'
 
   function handleReroll() {
     const current = displayCandidates[selected]
-    if (current) setSeenKeys((prev) => new Set(prev).add(current.outfitKey))
+    if (!current) return
+    setRerollNote('')
     const count = bumpRerollCount(scene)
     if (count >= REROLL_THRESHOLD) {
       rememberPreference(scene, adjustment)
@@ -175,21 +224,80 @@ export default function OutfitRecommend({ weather, clothes, profile, hideReroll 
     }
     if (selected < displayCandidates.length - 1) {
       setSelected(selected + 1)
+      return
+    }
+    // 本轮到头了：换一个新 seed 重排，从不同于当前的那一套接着换
+    const nextSeed = seed + 1
+    const nextList = peekCandidates(nextSeed, [], preference)
+    const altIndex = nextList.findIndex((c) => c.outfitKey !== current.outfitKey)
+    setSeed(nextSeed)
+    if (altIndex >= 0) {
+      setSelected(altIndex)
     } else {
-      setSeed((s) => s + 1)
       setSelected(0)
+      flashNote(NO_MORE_NOTE)
     }
   }
 
+  /** 点「没穿」：把当前这套记入组合黑名单并立刻换一套；衣橱里没有别的组合时如实说明 */
+  function handleSkipped() {
+    const currentKey = outfitKey
+    const nextSeed = seed + 1
+    const nextList = peekCandidates(nextSeed, [currentKey], preference)
+    const altIndex = nextList.findIndex((c) => c.outfitKey !== currentKey)
+    setBlockedCombos((prev) => (prev.includes(currentKey) ? prev : [...prev, currentKey]))
+    setSeed(nextSeed)
+    if (altIndex >= 0) {
+      setSelected(altIndex)
+      flashNote('「没穿」记下了，已换一套')
+    } else {
+      setSelected(0)
+      flashNote('「没穿」记下了。衣橱里目前只有这一套能搭，暂时换不了别的；再加一件上装或下装，我就能排新组合')
+    }
+  }
+
+  const dryNote =
+    state === 'EMPTY'
+      ? '这套按今天温度算好的，就这一套。拍一件你自己的衣服，才能真的换。'
+      : '今天能换的只有这一套了。再加一件上装或下装，我就能排新组合。'
+  const dryAction = state === 'EMPTY' ? '去拍一件' : '去加一件'
+
   useEffect(() => {
-    if (controlsRef) controlsRef.current = { reroll: handleReroll, adjust: handleAdjust, canReroll, activeAdjustment: adjustment }
+    if (controlsRef)
+      controlsRef.current = {
+        reroll: handleReroll,
+        adjust: handleAdjust,
+        canReroll,
+        activeAdjustment: adjustment,
+        dryNote,
+        dryAction,
+      }
   })
 
   function handleAdjust(adj: StyleAdjustment | null) {
+    let nextSeed = seed
+    let nextSel = 0
+    if (adj) {
+      const current = displayCandidates[selected]
+      nextSeed = seed + 1
+      const nextList = peekCandidates(nextSeed, [], adj)
+      if (current) {
+        const altIndex = nextList.findIndex((c) => c.outfitKey !== current.outfitKey)
+        if (altIndex >= 0) {
+          nextSel = altIndex
+          setRerollNote('')
+        } else {
+          flashNote(`按「${ADJUSTMENT_LABEL[adj]}」能挑的还是这一套；加几件单品我再往这个方向找`)
+        }
+      }
+    } else {
+      nextSeed = seed + 1
+      setRerollNote('')
+    }
     setAdjustment(adj)
     if (adj) recordAdjustment(adj)
-    setSeed((s) => s + 1)
-    setSelected(0)
+    setSeed(nextSeed)
+    setSelected(nextSel)
     setRemembered(false)
   }
 
@@ -251,13 +359,21 @@ export default function OutfitRecommend({ weather, clothes, profile, hideReroll 
         onAdjust={handleAdjust}
       />
 
+      {rerollNote && (
+        <p role="status" className="mt-1 text-center text-[11px] text-amber-600">
+          {rerollNote}
+        </p>
+      )}
+
       <FeedbackBar
+        key={outfitKey}
         weather={weather}
         sceneKey={state === 'FULL' ? null : scene}
         plan={todayPlan}
         itemIds={itemIds}
         outfitKey={outfitKey}
         weatherBand={band}
+        onSkipped={handleSkipped}
       />
     </section>
   )

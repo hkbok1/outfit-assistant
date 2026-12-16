@@ -8,8 +8,8 @@ import LookbookPage from './pages/LookbookPage'
 
 export default function App() {
   const { pathname } = useLocation()
-  // 仅首页需要桌面两栏；其余页面保持窄栏，避免筛选条与表单被拉宽
-  const wide = pathname === '/'
+  // 首页与教练页桌面用宽版（首页两栏 / 教练页卡片两列）；其余页面保持窄栏，避免筛选条与表单被拉宽
+  const wide = pathname === '/' || pathname === '/coach'
   return (
     <div
       className={
