@@ -48,7 +48,6 @@ export function MissingProductLink({
 }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 p-2">
-      <p className="truncate text-xs text-gray-700">{product.title}</p>
       <div className="flex gap-1.5">
         <a
           href={taobaoLink(product, theme, gender)}
