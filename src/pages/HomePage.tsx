@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Loader2, MapPin, MoreHorizontal, RefreshCw, Search, Umbrella } from 'lucide-react'
+import { Droplets, Loader2, MapPin, MoreHorizontal, RefreshCw, Search, Umbrella, Wind } from 'lucide-react'
 import {
   DEFAULT_COORD,
   formatCacheAge,
@@ -17,6 +17,7 @@ import OutfitRecommend, { type OutfitControls } from '../components/outfit/Outfi
 import StorageNotice from '../components/StorageNotice'
 import HomeActionSheet from '../components/home/HomeActionSheet'
 import { isSeasonChangeWeek } from '../lib/season'
+import type { StyleAdjustment } from '../lib/style-prefs'
 import type { BodyProfile } from '../types/models'
 
 type Status = 'loading' | 'ready' | 'error'
@@ -161,6 +162,7 @@ export default function HomePage() {
 
   const [searchOpen, setSearchOpen] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [sheetAdjustment, setSheetAdjustment] = useState<StyleAdjustment | null>(null)
   const controlsRef = useRef<OutfitControls | null>(null)
 
   const advice = weather ? adviseOutfit(weather, profile) : null
@@ -283,6 +285,13 @@ export default function HomePage() {
                 </ul>
               )}
               <p className="home-size">尺码提示：{advice.sizeHint}</p>
+              {weather && (
+                <p className="home-meta">
+                  <span><Wind size={12} /> 风速 {weather.windSpeed} km/h</span>
+                  <span><Droplets size={12} /> 湿度 {weather.humidity}%</span>
+                  <span><Umbrella size={12} /> 降水 {weather.precipitation} mm</span>
+                </p>
+              )}
             </details>
           )}
 
@@ -291,7 +300,16 @@ export default function HomePage() {
             <button type="button" className="home-cta" onClick={() => controlsRef.current?.reroll()}>
               换一套
             </button>
-            <button type="button" className="home-more" onClick={() => setSheetOpen(true)} aria-label="更多操作">
+            <button
+              type="button"
+              className="home-more"
+              onClick={() => {
+                // 打开抽屉时在事件里取最新微调状态（不在渲染期读 ref，避免 react(refs) 告警）
+                setSheetAdjustment(controlsRef.current?.activeAdjustment ?? null)
+                setSheetOpen(true)
+              }}
+              aria-label="更多操作"
+            >
               <MoreHorizontal size={20} />
             </button>
           </div>
@@ -308,6 +326,7 @@ export default function HomePage() {
           navigate('/wardrobe?new=1')
         }}
         onAdjust={(adj) => {
+          setSheetAdjustment(adj)
           setSheetOpen(false)
           controlsRef.current?.adjust(adj)
         }}
@@ -316,6 +335,7 @@ export default function HomePage() {
           navigate('/coach')
         }}
         seasonChange={isSeasonChangeWeek()}
+        activeAdjustment={sheetAdjustment}
       />
     </div>
   )
