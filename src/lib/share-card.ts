@@ -150,13 +150,19 @@ async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit, ge
   // 右侧人偶叠穿（文字公式条目保留在左列）
   await drawMannequin(ctx, outfit, panelX + panelW - FIGURE_SIZE - 20, panelY + 120, gender)
 
-  // 底部规则条（面板内）
-  const ruleY = panelY + panelH - 96
-  ctx.fillStyle = '#4f46e5'
-  ctx.fillRect(panelX + 50, ruleY - 34, 6, 56)
-  ctx.fillStyle = '#4338ca'
+  // 底部规则条（面板内）：先算行数再定起点，避免多行理由压穿面板
   ctx.font = `500 30px ${FONT_STACK}`
-  const ruleLines = wrapText(ctx, outfit.rule, panelW - 150)
+  let ruleLines = wrapText(ctx, outfit.rule, panelW - 150)
+  const MAX_RULE_LINES = 4
+  if (ruleLines.length > MAX_RULE_LINES) {
+    ruleLines = ruleLines.slice(0, MAX_RULE_LINES)
+    const last = ruleLines[MAX_RULE_LINES - 1]
+    ruleLines[MAX_RULE_LINES - 1] = last.length > 1 ? `${last.slice(0, -1)}…` : last
+  }
+  const ruleY = panelY + panelH - 60 - (ruleLines.length - 1) * 40
+  ctx.fillStyle = '#4f46e5'
+  ctx.fillRect(panelX + 50, ruleY - 34, 6, 40 * ruleLines.length - 8)
+  ctx.fillStyle = '#4338ca'
   ruleLines.forEach((line, i) => {
     ctx.fillText(line, panelX + 76, ruleY + i * 40)
   })
