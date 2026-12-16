@@ -146,6 +146,7 @@ body {
 .home-why-head::-webkit-details-marker{display:none}
 .home-why-head::after{content:'展开';float:right;font-size:11px;color:#9AA0A6;letter-spacing:0}
 .home-why[open] .home-why-head::after{content:'收起'}
+.home-why-note{margin:8px 0 0;font-size:12px;line-height:1.6;color:#77726A}
 .home-why-list{margin:12px 0 0;padding:0;list-style:none}
 .home-why-list li{display:flex;gap:12px;align-items:baseline;padding:7px 0}
 .home-why-list li span{flex:0 0 34px;font-size:11px;color:#9AA0A6}

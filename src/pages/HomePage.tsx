@@ -280,7 +280,10 @@ export default function HomePage() {
 
           {advice && (
             <details className="home-why" open>
-              <summary className="home-why-head">为什么是这套</summary>
+              <summary className="home-why-head">温度档参考</summary>
+              <p className="home-why-note">
+                按今天 {weather ? `${Math.round(weather.temperature)}℃` : '当前温度'} 所在温度档给的品类建议；具体穿哪件，以上方这套为准。
+              </p>
               <ul className="home-why-list">
                 <li><span>上装</span><b>{advice.top}</b></li>
                 <li><span>下装</span><b>{advice.bottom}</b></li>
