@@ -96,7 +96,7 @@ export default function ShoppingAdvisorCard({ clothes, weather, profile }: Shopp
             {gap.kind === 'missing' ? (
               <>
                 衣橱还缺 <strong>{SLOT_LABEL[gap.slot]}</strong>：补一件 <strong>{GAP_LABEL[gap.slot]}</strong>，
-                今天这套才算齐。<span className="text-gray-300">（与首页缺口同一口径）</span>
+                今天这套才算齐。
               </>
             ) : (
               <>

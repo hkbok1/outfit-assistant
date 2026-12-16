@@ -414,6 +414,50 @@ export function cacheAgeMinutes(savedAt: number): number {
   return Math.max(0, Math.round((Date.now() - savedAt) / 60_000))
 }
 
+/** 手动选过的城市（持久化到 localStorage，刷新 / 下次打开仍生效） */
+export interface SavedCity {
+  name: string
+  latitude: number
+  longitude: number
+}
+
+const SAVED_CITY_KEY = 'outfit-city-v1'
+
+export function readSavedCity(): SavedCity | null {
+  try {
+    const raw = localStorage.getItem(SAVED_CITY_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as SavedCity
+    if (
+      !parsed ||
+      typeof parsed.name !== 'string' ||
+      !parsed.name.trim() ||
+      typeof parsed.latitude !== 'number' ||
+      typeof parsed.longitude !== 'number' ||
+      !Number.isFinite(parsed.latitude) ||
+      !Number.isFinite(parsed.longitude)
+    ) {
+      return null
+    }
+    return { name: parsed.name, latitude: parsed.latitude, longitude: parsed.longitude }
+  } catch {
+    return null
+  }
+}
+
+export function saveCity(city: SavedCity): void {
+  try {
+    localStorage.setItem(SAVED_CITY_KEY, JSON.stringify(city))
+  } catch {
+    // 存储被禁用时本次选择仍生效，只是不持久化
+  }
+}
+
+/** 读取上次缓存的天气（不发请求），供教练页等其它页面立即对齐首页的天气 */
+export function readCachedWeather(): WeatherInfo | null {
+  return readWeatherCache()?.weather ?? null
+}
+
 /** 缓存时效文案：不足 1 分钟显示「刚刚」，超 1 小时换算成小时 / 天 */
 export function formatCacheAge(ageMinutes: number): string {
   if (ageMinutes < 1) return '刚刚'

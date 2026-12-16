@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import { SLOT_LABEL } from '../../lib/slots'
 import { DAILY_SYSTEM_PROMPT, hasStylistApiKey, requestStylistAdvice } from '../../lib/stylist'
@@ -103,28 +103,45 @@ export default function DailyReportCard({
       }
     }
     if (daily.called && daily.date === date && daily.entry?.text) {
-      return {
-        text: '',
-        state: 'stale' as const,
-        note: '衣橱已更新，明天日报会考虑新衣',
-        shouldCall: false,
-        selectedIndex: 0,
+      // 拆出旧日报的上下文：日期|温度档|场景|衣橱指纹
+      const [oldDate, oldBand, oldScene] = daily.entry.key.split('|')
+      const sameContext = oldDate === date && oldBand === String(band) && oldScene === (sceneKey ?? 'none')
+      if (sameContext) {
+        // 同一天、同一天气档和场景，只是衣橱变了：保留旧日报，提示明天再看
+        return {
+          text: '',
+          state: 'stale' as const,
+          note: '衣橱已更新，明天日报会考虑新衣',
+          shouldCall: false,
+          selectedIndex: 0,
+        }
       }
+      // 换了城市 / 温度档变了 / 换了场景：旧日报对不上现在的天气，重新生成
     }
     if (!hasStylistApiKey()) {
       return { text: localFallback(candidates[0], weather), state: 'local' as const, note: '', shouldCall: false, selectedIndex: 0 }
     }
     return { text: '', state: 'loading' as const, note: '', shouldCall: true, selectedIndex: 0 }
-  }, [cacheKey, date, candidates, weather])
+  }, [band, cacheKey, date, candidates, sceneKey, weather])
   const [text, setText] = useState(initial.text)
   const [state, setState] = useState<'loading' | 'ok' | 'local' | 'stale'>(initial.state)
   const [selectedIndex, setSelectedIndex] = useState(initial.selectedIndex)
   const [retryCount, setRetryCount] = useState(0)
   const note = initial.note
+  /** 同一份日报只生成一次：用户换一套会改变 outfitKey，不能因此重跑 AI 或把选中项拨回 0 */
+  const lastRun = useRef('')
+
+  // 仅首次挂载：恢复上次日报选中的那套
+  useEffect(() => {
+    if (initial.selectedIndex > 0) onSelect(initial.selectedIndex)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
-    onSelect(initial.selectedIndex)
     if (!initial.shouldCall && retryCount === 0) return
+    const runId = `${cacheKey}#${retryCount}`
+    if (lastRun.current === runId) return
+    lastRun.current = runId
     const feedback = getFeedbackProfile()?.text ?? ''
     const yesterday = recentOutfitKeys().join('；') || '无'
     const comboLines = candidates
