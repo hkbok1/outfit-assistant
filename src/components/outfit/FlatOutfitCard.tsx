@@ -74,7 +74,7 @@ export default function FlatOutfitCard({ weather, clothes, profile, comment, slo
             onClick={() => setView('color')}
             className={`text-xs ${view === 'color' ? 'text-indigo-600' : 'text-gray-400'}`}
           >
-            素体真色
+            配色
           </button>
         </div>
       </div>
