@@ -6,6 +6,8 @@ name: deploy-surge
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -31,6 +33,7 @@ jobs:
         run: npm run build
 
       - name: Publish to Surge
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
         run: npx surge@0.57.1 ./dist hkb-outfit.surge.sh
