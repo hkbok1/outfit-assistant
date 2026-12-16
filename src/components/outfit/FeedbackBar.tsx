@@ -149,7 +149,12 @@ export default function FeedbackBar({
       >
         <X size={12} /> 没穿
       </button>
-      {saved && <span className="ml-auto text-[11px] text-gray-400">已记入 lookbook</span>}
+      {saved === 'worn' && (
+        <span className="ml-auto text-[11px] text-emerald-600">
+          已记下 · 这 {itemIds.length} 件各 +1 次，近 7 天少推
+        </span>
+      )}
+      {saved === 'skipped' && <span className="ml-auto text-[11px] text-orange-600">已记下 · 这套以后不推</span>}
     </div>
   )
 }

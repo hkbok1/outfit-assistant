@@ -54,6 +54,11 @@ export default function LookbookPage() {
               </span>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-gray-600">{entry.outfitLabel}</p>
+            <p className={`mt-1 text-[11px] ${entry.worn ? 'text-emerald-600' : 'text-orange-500'}`}>
+              {entry.worn
+                ? `已记下：这 ${entry.itemIds.length} 件各 +1 次穿着，近 7 天少推`
+                : '已记下：没穿的这套已拉黑，不会再出现在推荐里'}
+            </p>
           </article>
         ))}
       </div>

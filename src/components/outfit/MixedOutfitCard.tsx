@@ -19,7 +19,8 @@ import {
   WardrobeImage,
 } from './outfit-common'
 import { SLOT_LABEL } from '../../lib/slots'
-import { renderShareCard, saveShareCard } from '../../lib/share-card'
+import { shareStatNote, renderShareCard, saveShareCard } from '../../lib/share-card'
+import { countRecentLookbook, listLookbook } from '../../lib/lookbook-store'
 
 interface MixedOutfitCardProps {
   weather: WeatherInfo
@@ -42,6 +43,7 @@ export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, pr
   )
   const formula = useMemo(() => buildFormulaOutfit(weather, sceneKey ?? undefined, gender), [weather, sceneKey, gender])
   const reason = reasonOverride ?? buildOutfitReason(slots)
+  const ownedCount = slots.filter((s) => s.cloth).length
   const [phase, setPhase] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
 
   // 分享图与页面同源：槽位用衣橱里的实物名，理由用页面这句；算不出理由就留空
@@ -57,7 +59,9 @@ export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, pr
     if (phase === 'saving') return
     setPhase('saving')
     try {
-      const blob = await renderShareCard(shareOutfit, gender)
+      const recent = await listLookbook().catch(() => [])
+      const note = shareStatNote({ fromWardrobe: ownedCount, weekCount: countRecentLookbook(recent) })
+      const blob = await renderShareCard(shareOutfit, gender, note)
       await saveShareCard(blob, `outfit-${Date.now()}.png`)
       setPhase('saved')
       window.setTimeout(() => setPhase('idle'), 1500)
@@ -110,6 +114,9 @@ export default function MixedOutfitCard({ weather, clothes, sceneKey, gender, pr
                 <div className="min-w-0">
                   <p className="text-xs text-gray-400">{SLOT_LABEL[slot.slot]}</p>
                   <p className="truncate text-sm text-gray-700">{slot.cloth.name}</p>
+                  <p className="text-[10px] text-emerald-600">
+                    来自你的衣橱{slot.cloth.wornCount > 0 ? ` · 穿过 ${slot.cloth.wornCount} 次` : ''}
+                  </p>
                 </div>
               </div>
             )

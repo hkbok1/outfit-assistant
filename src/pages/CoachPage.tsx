@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, BookOpen, CloudSun, RefreshCw } from 'lucide-react'
+import MemoryCard from '../components/coach/MemoryCard'
 import ColorDiagnosisCard from '../components/coach/ColorDiagnosisCard'
 import ShoppingAdvisorCard from '../components/coach/ShoppingAdvisorCard'
 import SeasonalReviewCard from '../components/coach/SeasonalReviewCard'
@@ -87,6 +88,9 @@ export default function CoachPage() {
 
       {weather ? (
         <div className="mt-3 grid gap-3 lg:grid-cols-2 lg:items-start">
+          <div className="lg:col-span-2">
+            <MemoryCard clothes={clothes} />
+          </div>
           <ColorDiagnosisCard clothes={clothes} weather={weather} profile={profile} />
           <ShoppingAdvisorCard clothes={clothes} weather={weather} profile={profile} />
           <SeasonalReviewCard clothes={clothes} weather={weather} profile={profile} />

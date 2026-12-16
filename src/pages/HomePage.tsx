@@ -16,11 +16,31 @@ import { adviseOutfit } from '../lib/outfit-advisor'
 import { getProfile } from '../lib/profile-store'
 import { listClothes, type WardrobeRecord } from '../lib/wardrobe-store'
 import OutfitRecommend, { type OutfitControls } from '../components/outfit/OutfitRecommend'
+import FirstOutfitWow from '../components/outfit/FirstOutfitWow'
+import StarterKitWizard from '../components/wardrobe/StarterKitWizard'
 import StorageNotice from '../components/StorageNotice'
 import HomeActionSheet from '../components/home/HomeActionSheet'
 import { isSeasonChangeWeek } from '../lib/season'
 import type { StyleAdjustment } from '../lib/style-prefs'
 import type { BodyProfile } from '../types/models'
+
+const WOW_KEY = 'outfit-first-wow-v1'
+
+function readWowPending(): boolean {
+  try {
+    return localStorage.getItem(WOW_KEY) === 'pending'
+  } catch {
+    return false
+  }
+}
+
+function writeWowState(state: 'pending' | 'done') {
+  try {
+    localStorage.setItem(WOW_KEY, state)
+  } catch {
+    // 隐私模式禁用存储时仅本次会话生效
+  }
+}
 
 type Status = 'loading' | 'ready' | 'error'
 type WeatherSource = 'live' | 'cache'
@@ -176,6 +196,24 @@ export default function HomePage() {
   const toastTimer = useRef<number | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [sheetAdjustment, setSheetAdjustment] = useState<StyleAdjustment | null>(null)
+  const [kitOpen, setKitOpen] = useState(false)
+  const [wowPending, setWowPending] = useState(readWowPending)
+
+  async function finishKit() {
+    setKitOpen(false)
+    const next = await listClothes().catch(() => null)
+    if (next) setClothes(next)
+    // 存满 3 件才亮「前后对比」；存完的第 3 件此时应已写入 IndexedDB
+    if (next && next.length >= 3) {
+      writeWowState('pending')
+      setWowPending(true)
+    }
+  }
+
+  function dismissWow() {
+    writeWowState('done')
+    setWowPending(false)
+  }
   const controlsRef = useRef<OutfitControls | null>(null)
 
   const advice = weather ? adviseOutfit(weather, profile) : null
@@ -269,12 +307,21 @@ export default function HomePage() {
       {/* SECTION: home-main */}
       <div className="home-main">
         <section className="home-answer">
+          {wowPending && clothes.length >= 3 && (
+            <FirstOutfitWow
+              clothes={clothes}
+              weather={weather ?? PREVIEW_WEATHER}
+              onDismiss={dismissWow}
+              onAddMore={() => navigate('/wardrobe?new=1')}
+            />
+          )}
           <OutfitRecommend
             weather={weather ?? PREVIEW_WEATHER}
             clothes={clothes}
             profile={profile}
             hideReroll
             controlsRef={controlsRef}
+            onStartKit={() => setKitOpen(true)}
           />
         </section>
 
@@ -376,6 +423,8 @@ export default function HomePage() {
       </div>
 
       <StorageNotice />
+
+      {kitOpen && <StarterKitWizard onClose={() => setKitOpen(false)} onDone={() => void finishKit()} />}
 
       <HomeActionSheet
         open={sheetOpen}

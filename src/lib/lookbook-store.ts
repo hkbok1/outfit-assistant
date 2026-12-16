@@ -48,3 +48,9 @@ export async function importLookbookEntry(entry: LookbookEntry): Promise<void> {
     tx.onerror = () => reject(tx.error)
   })
 }
+
+/** 近 7 天 lookbook 已记录的套数（真实计数，用于分享卡 / 记忆卡） */
+export function countRecentLookbook(entries: LookbookEntry[], days = 7): number {
+  const since = Date.now() - days * 24 * 3600 * 1000
+  return entries.filter((e) => e.createdAt >= since).length
+}
