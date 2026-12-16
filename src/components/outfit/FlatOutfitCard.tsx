@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import { Loader2, Share2 } from 'lucide-react'
 import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
-import { fitSlots, type FitSlot, type SceneKey } from '../../lib/recommend'
+import { buildFormulaOutfit, fitSlots, type FitSlot, type FormulaPiece, type SceneKey } from '../../lib/recommend'
 import { buildOutfitReason } from '../../lib/outfit-reason'
 import { WardrobeImage } from './outfit-common'
 import { SLOT_LABEL } from '../../lib/slots'
 import ColorMannequin from './ColorMannequin'
+import { renderShareCard, saveShareCard } from '../../lib/share-card'
 
 interface FlatOutfitCardProps {
   weather: WeatherInfo
@@ -22,12 +24,46 @@ export default function FlatOutfitCard({ weather, clothes, profile, comment, slo
   const slots = useMemo(() => slotsOverride ?? fitSlots(weather, clothes, profile, sceneKey ?? undefined), [slotsOverride, weather, clothes, profile, sceneKey])
   const reason = useMemo(() => buildOutfitReason(slots), [slots])
   const [view, setView] = useState<'flat' | 'color'>('flat')
+  const [phase, setPhase] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+
+  // 分享图与页面同源：槽位取实拍件名，理由取 reason；算不出理由就留空，绝不回退温度档模板串
+  const shareOutfit = useMemo(() => {
+    const base = buildFormulaOutfit(weather, sceneKey ?? undefined, profile?.gender)
+    const pieces: FormulaPiece[] = slots.map((s) => ({
+      slot: s.slot,
+      label: s.cloth?.name ?? SLOT_LABEL[s.slot],
+    }))
+    return { ...base, pieces, rule: reason ?? '' }
+  }, [weather, sceneKey, profile?.gender, slots, reason])
+
+  async function handleShare() {
+    if (phase === 'saving') return
+    setPhase('saving')
+    try {
+      const blob = await renderShareCard(shareOutfit, profile?.gender)
+      await saveShareCard(blob, `outfit-${Date.now()}.png`)
+      setPhase('saved')
+      window.setTimeout(() => setPhase('idle'), 1500)
+    } catch (err) {
+      // 用户在系统分享面板取消，不算失败
+      if (err instanceof Error && err.name === 'AbortError') setPhase('idle')
+      else setPhase('error')
+    }
+  }
 
   return (
     <section className="space-y-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-gray-800">今日这套</h3>
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => void handleShare()}
+            disabled={phase === 'saving'}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs text-indigo-600 disabled:opacity-60"
+          >
+            {phase === 'saving' ? <Loader2 size={14} className="animate-spin" /> : <Share2 size={14} />}
+            {phase === 'saving' ? '生成中' : phase === 'saved' ? '已保存' : phase === 'error' ? '重试' : '保存穿搭图'}
+          </button>
           <button
             onClick={() => setView('flat')}
             className={`text-xs ${view === 'flat' ? 'text-indigo-600' : 'text-gray-400'}`}
