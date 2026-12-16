@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ShoppingBag, Sparkles } from 'lucide-react'
 import { COACH_MAX_TOKENS } from '../../lib/coach-store'
 import { SHOPPING_SYSTEM_PROMPT, requestStylistAdvice } from '../../lib/stylist'
-import { fitSlots, type Slot } from '../../lib/recommend'
+import { SLOTS_BY_BAND, bandOf, type Slot } from '../../lib/recommend'
 import { SLOT_LABEL } from '../../lib/slots'
 import { AiCallNotice, type AiCallState } from './ai-call'
 import type { ClothCategory } from '../../types/models'
@@ -34,7 +34,9 @@ interface ShoppingAdvisorCardProps {
 
 export default function ShoppingAdvisorCard({ clothes, weather, profile }: ShoppingAdvisorCardProps) {
   const gap = useMemo(() => {
-    const slots = fitSlots(weather, clothes, profile)
+    // 与首页同一口径：按「当前温度档的必需槽位 + 品类精确命中」算覆盖，不再用宽松选件结果
+    const band = bandOf(weather.temperature)
+    const slots = SLOTS_BY_BAND[band].map((slot) => ({ slot }))
     const counts = new Map<Slot, number>()
     for (const slot of slots) {
       counts.set(slot.slot, clothes.filter((c) => SLOT_CATS[slot.slot].includes(c.category)).length)
@@ -45,16 +47,19 @@ export default function ShoppingAdvisorCard({ clothes, weather, profile }: Shopp
       return value
     }
     const base = product(counts)
-    let best: { slot: Slot; gain: number } | null = null
+    // 先看必需品类有没有整块缺失（0 件）：这是「真的缺」，不能因为组合增益算成 0 就说已凑满
+    const missing = slots.filter((item) => (counts.get(item.slot) ?? 0) === 0)
+    if (missing.length > 0) return { slot: missing[0].slot, gain: 0, kind: 'missing' as const }
+
+    let best: { slot: Slot; gain: number; kind: 'expand' } | null = null
     for (const item of slots) {
-      if (item.cloth) continue
       const next = new Map(counts)
       next.set(item.slot, (next.get(item.slot) ?? 0) + 1)
       const gain = product(next) - base
-      if (!best || gain > best.gain) best = { slot: item.slot, gain }
+      if (gain > 0 && (!best || gain > best.gain)) best = { slot: item.slot, gain, kind: 'expand' }
     }
-    return best && best.gain > 0 ? best : null
-  }, [clothes, profile, weather])
+    return best
+  }, [clothes, weather])
 
   const [reason, setReason] = useState('')
   const [state, setState] = useState<AiCallState>('idle')
@@ -88,7 +93,16 @@ export default function ShoppingAdvisorCard({ clothes, weather, profile }: Shopp
       {gap ? (
         <>
           <p className="text-xs text-gray-600">
-            衣橱缺口：补一件 <strong>{GAP_LABEL[gap.slot]}</strong>，可多 <strong>{gap.gain}</strong> 套搭配
+            {gap.kind === 'missing' ? (
+              <>
+                衣橱还缺 <strong>{SLOT_LABEL[gap.slot]}</strong>：补一件 <strong>{GAP_LABEL[gap.slot]}</strong>，
+                今天这套才算齐。<span className="text-gray-300">（与首页缺口同一口径）</span>
+              </>
+            ) : (
+              <>
+                再加一件 <strong>{GAP_LABEL[gap.slot]}</strong>，可多 <strong>{gap.gain}</strong> 套搭配
+              </>
+            )}
           </p>
           <p className="text-[11px] text-gray-400">{SLOT_LABEL[gap.slot]} 槽位仍可补强</p>
           <button
@@ -111,7 +125,9 @@ export default function ShoppingAdvisorCard({ clothes, weather, profile }: Shopp
           </a>
         </>
       ) : (
-        <p className="text-xs text-gray-400">当前天气档已凑满必需槽位，暂时没有明显缺口</p>
+        <p className="text-xs text-gray-400">
+          当前温度档的必需品类都已有≥1 件，暂时不缺。想让可换的版本更多，就往「换一套」常回到的那一槽再加一件。
+        </p>
       )}
     </section>
   )

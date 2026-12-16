@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { ShoppingBag } from 'lucide-react'
 import type { MockProduct } from '../../lib/recommend'
 import { taobaoLink, type ShopGender } from '../../lib/shop-links'
 import { ILLUS_BASE } from '../../lib/illustrations'
@@ -14,18 +13,6 @@ export function WardrobeImage({ blob, alt }: { blob: Blob; alt: string }) {
   }, [blob])
   if (!url) return null
   return <img src={url} alt={alt} className="h-full w-full object-cover" />
-}
-
-/** mock 商品占位色块 */
-export function MockThumb({ product }: { product: MockProduct }) {
-  return (
-    <div
-      className="flex h-full w-full items-center justify-center"
-      style={{ backgroundColor: product.color }}
-    >
-      <ShoppingBag size={20} className="text-gray-400" />
-    </div>
-  )
 }
 
 /** 缺口槽位只渲染同一选品源的 asset；无资产/加载失败给文字，不再用无解释灰块 */
@@ -61,14 +48,7 @@ export function MissingProductLink({
 }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 p-2">
-      <div className="flex items-center gap-2">
-        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg">
-          <MockThumb product={product} />
-        </div>
-        <div className="min-w-0">
-          <p className="truncate text-xs text-gray-700">{product.title}</p>
-        </div>
-      </div>
+      <p className="truncate text-xs text-gray-700">{product.title}</p>
       <div className="flex gap-1.5">
         <a
           href={taobaoLink(product, theme, gender)}
