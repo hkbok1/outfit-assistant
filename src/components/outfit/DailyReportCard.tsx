@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Sparkles } from 'lucide-react'
+import { SLOT_LABEL } from '../../lib/slots'
 import { DAILY_SYSTEM_PROMPT, hasStylistApiKey, requestStylistAdvice } from '../../lib/stylist'
 import {
   COACH_MAX_TOKENS,
@@ -29,13 +30,13 @@ interface DailyReportCardProps {
 }
 
 function localFallback(candidate: OutfitCandidate | undefined, weather: WeatherInfo): string {
-  const labels = candidate?.plan.map((p) => `${p.slot} ${p.label}`).join('；') ?? ''
+  const labels = candidate?.plan.map((p) => `${SLOT_LABEL[p.slot]} ${p.label}`).join('；') ?? ''
   const reason = candidate ? reasonForCandidate(candidate, weather) : '优先选择同一色族的组合，颜色更稳。'
   return `【选中】1\n【理由】${reason}\n【方案】${labels || '先按上方今日这套穿'}\n【原则】全身不超过三色，优先用衣橱里已有的单品。\n【小变化】换一双鞋或加一件配饰，让同套衣服看起来不一样。`
 }
 
 function planText(candidate: OutfitCandidate): string {
-  return `【方案】${candidate.plan.map((p) => `${p.slot} ${p.label}`).join('；')}`
+  return `【方案】${candidate.plan.map((p) => `${SLOT_LABEL[p.slot]} ${p.label}`).join('；')}`
 }
 
 /** AI 的【方案】只能引用候选内名称；否则整段回落本地模板 */
@@ -65,6 +66,12 @@ function aiReasonConsistent(text: string, candidate: OutfitCandidate): boolean {
   if (!hasPattern) return true
   const reason = text.match(/【理由】([\s\S]*?)(?=【方案】|【原则】|【小变化】|$)/)?.[1] ?? text
   return !CLASH_ADJECTIVES.some((word) => reason.includes(word))
+}
+
+/** 【标签】是给解析用的内部标记，展示层只留正文 */
+function splitBlock(block: string): { label: string; body: string } {
+  const m = block.match(/^【([^】]+)】/)
+  return m ? { label: m[1], body: block.slice(m[0].length).trim() } : { label: '', body: block.trim() }
 }
 
 function sectionsOf(text: string) {
@@ -205,7 +212,7 @@ export default function DailyReportCard({
       <div className="mb-2 flex items-center gap-1.5">
         <Sparkles size={14} className="text-violet-500" />
         <h3 className="text-xs font-semibold text-violet-700">AI 造型师日报</h3>
-        {state === 'local' && <span className="text-[11px] text-gray-400">本地回退</span>}
+
         {state === 'ok' && <span className="text-[11px] text-violet-500">选中第 {selectedIndex + 1} 套</span>}
       </div>
       {state === 'loading' && <p className="text-xs text-gray-400">正在从衣橱挑今天这套…</p>}
@@ -223,11 +230,17 @@ export default function DailyReportCard({
       )}
       {state !== 'loading' && state !== 'stale' && (
         <div className="space-y-1.5">
-          {blocks.map((block, index) => (
-            <p key={index} className="text-xs leading-relaxed text-gray-700">
-              {block}
-            </p>
-          ))}
+          {blocks.map((block, index) => {
+            const { label, body } = splitBlock(block)
+            // 「选中 N」是控制指令，不该占一行文案
+            if (label === '选中' || !body) return null
+            return (
+              <p key={index} className="text-xs leading-relaxed text-gray-700">
+                {label && <span className="mr-1.5 font-medium text-violet-600">{label}</span>}
+                {body}
+              </p>
+            )
+          })}
           {activeNote && <p className="text-[11px] text-amber-600">{activeNote}</p>}
         </div>
       )}

@@ -191,6 +191,24 @@ export interface StylistRequestOptions {
   systemPrompt?: string
 }
 
+/** AI 偶尔把内部槽位枚举（【方案】TOP…SHOES…）当正文吐出来：把英文槽位换成中文，正文保留 */
+const SLOT_EN_TO_CN: Array<[RegExp, string]> = [
+  [/\bACCESSORY\b/g, '配饰'],
+  [/\bBOTTOM\b/g, '下装'],
+  [/\bOUTER\b/g, '外套'],
+  [/\bSHOES\b/g, '鞋履'],
+  [/\bDRESS\b/g, '连衣裙'],
+  [/\bTOP\b/g, '上装'],
+]
+
+export function sanitizeStylistText(raw: string): string {
+  let text = raw
+  for (const [re, cn] of SLOT_EN_TO_CN) text = text.replace(re, cn)
+  // 控制标记「选中 N」不展示，其余【理由】【方案】等分段保留给上层解析
+  text = text.replace(/【选中】\s*[1-3]?\s*/g, '')
+  return text.trim()
+}
+
 export async function requestStylistAdvice(
   input: StylistInput,
   options: StylistRequestOptions = {},
@@ -238,7 +256,8 @@ export async function requestStylistAdvice(
     if (response.status === 429) return finish({ status: 'limit' })
     if (!response.ok) return finish({ status: 'error' })
     const data: unknown = await response.json()
-    const text = (data as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content?.trim()
+    const rawText = (data as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content ?? ''
+    const text = sanitizeStylistText(rawText)
     if (!text) return finish({ status: 'error' })
     callCount += 1
     return finish({ status: 'ok', text })
