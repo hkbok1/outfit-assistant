@@ -66,7 +66,7 @@ const SLOT_CATEGORY: Record<Slot, ClothCategory[]> = {
 }
 
 /** 各温度档需要的槽位；越冷外套与配饰越全 */
-const SLOTS_BY_BAND: Record<TempBand, Slot[]> = {
+export const SLOTS_BY_BAND: Record<TempBand, Slot[]> = {
   HOT: ['TOP', 'BOTTOM', 'SHOES'],
   WARM: ['TOP', 'BOTTOM', 'SHOES', 'ACCESSORY'],
   MILD: ['TOP', 'BOTTOM', 'OUTER', 'SHOES'],

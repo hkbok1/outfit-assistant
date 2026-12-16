@@ -7,6 +7,8 @@ import {
   formatCacheAge,
   loadWeather,
   locateCurrentPosition,
+  readSavedCity,
+  saveCity,
   searchCities,
 } from '../lib/weather'
 import type { CityOption, WeatherInfo } from '../lib/weather'
@@ -89,9 +91,12 @@ export default function HomePage() {
     setErrorMsg('')
     setLocationNote('')
     let loaded: WeatherInfo | null = null
+    // 手动选过城市就优先用它（刷新 / 下次打开仍生效）；没选过才用默认城市 + 后台定位
+    const saved = readSavedCity()
     try {
-      // 先用默认坐标起天气，不等定位回调；定位结果在后台补刷
-      loaded = await loadByCoords(DEFAULT_COORD.latitude, DEFAULT_COORD.longitude, DEFAULT_COORD.city)
+      loaded = saved
+        ? await loadByCoords(saved.latitude, saved.longitude, saved.name)
+        : await loadByCoords(DEFAULT_COORD.latitude, DEFAULT_COORD.longitude, DEFAULT_COORD.city)
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '天气获取失败，请检查网络')
     } finally {
@@ -103,7 +108,7 @@ export default function HomePage() {
       setStatus(loaded ? 'ready' : 'error')
       loadingRef.current = false
     }
-    void refreshByGeo()
+    if (!saved) void refreshByGeo()
   }, [loadByCoords, refreshByGeo])
 
   useEffect(() => {
@@ -113,11 +118,12 @@ export default function HomePage() {
     }
   }, [init])
 
-  async function runSearch() {
-    const trimmed = keyword.trim()
+  async function runSearch(term: string = keyword) {
+    const trimmed = term.trim()
     if (!trimmed) {
       setResults([])
       setSearchError('')
+      setShowResults(false)
       return
     }
     setSearching(true)
@@ -143,6 +149,7 @@ export default function HomePage() {
 
   async function pickCity(city: CityOption) {
     if (searchTimer.current) window.clearTimeout(searchTimer.current)
+    setSearchOpen(false)
     setShowResults(false)
     setKeyword('')
     setResults([])
@@ -153,6 +160,8 @@ export default function HomePage() {
     try {
       await loadByCoords(city.latitude, city.longitude, city.name)
       loaded = true
+      saveCity({ name: city.name, latitude: city.latitude, longitude: city.longitude })
+      setLocationNote(`已切换到${city.name}，下次打开仍按这里算`)
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '天气获取失败，请检查网络')
     } finally {
@@ -161,6 +170,10 @@ export default function HomePage() {
   }
 
   const [searchOpen, setSearchOpen] = useState(false)
+  const [dryToast, setDryToast] = useState(false)
+  const [dryCopy, setDryCopy] = useState({ note: '', action: '去拍一件' })
+  const [dryShake, setDryShake] = useState(0)
+  const toastTimer = useRef<number | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [sheetAdjustment, setSheetAdjustment] = useState<StyleAdjustment | null>(null)
   const controlsRef = useRef<OutfitControls | null>(null)
@@ -209,7 +222,14 @@ export default function HomePage() {
             <Search size={15} className="home-search-ico" />
             <input
               value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value
+                setKeyword(next)
+                setShowResults(true)
+                // 边输边给反馈：空词收面板，有词 400ms 后自动搜一次（按「搜索」仍然立即触发）
+                if (searchTimer.current) window.clearTimeout(searchTimer.current)
+                searchTimer.current = window.setTimeout(() => void runSearch(next), 400)
+              }}
               placeholder="搜索其他城市"
               className="home-search-input"
             />
@@ -269,7 +289,10 @@ export default function HomePage() {
 
           {advice && (
             <details className="home-why" open>
-              <summary className="home-why-head">为什么是这套</summary>
+              <summary className="home-why-head">温度档参考</summary>
+              <p className="home-why-note">
+                按今天 {weather ? `${Math.round(weather.temperature)}℃` : '当前温度'} 所在温度档给的品类建议；具体穿哪件，以上方这套为准。
+              </p>
               <ul className="home-why-list">
                 <li><span>上装</span><b>{advice.top}</b></li>
                 <li><span>下装</span><b>{advice.bottom}</b></li>
@@ -296,8 +319,44 @@ export default function HomePage() {
           )}
 
           {/* SECTION: home-actions */}
+          {dryToast && (
+            <div className="home-toast" role="status">
+              <span>{dryCopy.note}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setDryToast(false)
+                  navigate('/wardrobe?new=1')
+                }}
+              >
+                {dryCopy.action}
+              </button>
+            </div>
+          )}
+
           <div className="home-actions">
-            <button type="button" className="home-cta" onClick={() => controlsRef.current?.reroll()}>
+            <button
+              type="button"
+              className={`home-cta${dryShake > 0 ? ' is-dry' : ''}`}
+              key={dryShake}
+              onClick={() => {
+                if (controlsRef.current?.canReroll) {
+                  controlsRef.current.reroll()
+                  return
+                }
+                // 公式卡/凑不出第二套时不再空转：说清楚为什么，并给出下一步
+                setDryCopy({
+                  note:
+                    controlsRef.current?.dryNote ??
+                    '这套按今天温度算好的，就这一套。拍一件你自己的衣服，才能真的换。',
+                  action: controlsRef.current?.dryAction ?? '去拍一件',
+                })
+                setDryShake((n) => n + 1)
+                setDryToast(true)
+                if (toastTimer.current) window.clearTimeout(toastTimer.current)
+                toastTimer.current = window.setTimeout(() => setDryToast(false), 4200)
+              }}
+            >
               换一套
             </button>
             <button

@@ -146,6 +146,7 @@ body {
 .home-why-head::-webkit-details-marker{display:none}
 .home-why-head::after{content:'展开';float:right;font-size:11px;color:#9AA0A6;letter-spacing:0}
 .home-why[open] .home-why-head::after{content:'收起'}
+.home-why-note{margin:8px 0 0;font-size:12px;line-height:1.6;color:#77726A}
 .home-why-list{margin:12px 0 0;padding:0;list-style:none}
 .home-why-list li{display:flex;gap:12px;align-items:baseline;padding:7px 0}
 .home-why-list li span{flex:0 0 34px;font-size:11px;color:#9AA0A6}
@@ -243,4 +244,57 @@ body {
     font-size:12px;color:#6B7280;
   }
   .home-meta span{display:inline-flex;align-items:center;gap:5px}
+}
+
+/* SECTION: 留存修复 —— 底部操作条不再压住内容 / 换一套的诚实反馈 / 素体贴图说明 */
+.home{ padding-bottom:calc(154px + env(safe-area-inset-bottom)); }
+@media (min-width:1024px){ .home{ padding-bottom:72px; } }
+
+/* 「换一套」在没有下一套时不再空转：给一句解释 + 一个能立刻做的动作 */
+.home-toast{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(62px + 78px + 12px + env(safe-area-inset-bottom));
+  z-index:31;display:flex;align-items:center;gap:10px;max-width:min(340px,86vw);
+  padding:10px 12px 10px 14px;border-radius:14px;
+  background:#1F3A34;color:#F7F4EE;font-size:12.5px;line-height:1.45;
+  box-shadow:0 16px 32px -20px rgba(31,58,52,.9);
+  animation:toast-in .18s ease-out;
+}
+.home-toast span{flex:1 1 auto;min-width:0}
+.home-toast button{
+  flex:0 0 auto;min-height:32px;padding:0 12px;border-radius:10px;border:0;
+  background:#F7F4EE;color:#1F3A34;font-size:12.5px;font-weight:650;cursor:pointer;
+}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* 「换一套」点了没东西可换时的轻微下沉反馈，避免看起来像没响应 */
+.home-cta.is-dry{ animation:dry-shake .32s ease-in-out; }
+@keyframes dry-shake{
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-3px)}
+  50%{transform:translateX(3px)}
+  75%{transform:translateX(-2px)}
+}
+
+/* 配色视图：比例条 + 每件色卡，替代原先「色块糊在人偶上」的素体视图 */
+.cm-wrap{ display:flex; flex-direction:column; gap:12px; }
+.cm-bar{ display:flex; height:14px; border-radius:999px; overflow:hidden; border:1px solid rgba(0,0,0,.05); background:#F7F5F0; }
+.cm-bar-seg{ flex:1 1 0; min-width:6px; }
+.cm-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.cm-card{ display:flex; align-items:center; gap:10px; padding:8px; border:1px solid #F1EDE6; border-radius:14px; background:#fff; }
+.cm-swatch{ width:44px; height:44px; border-radius:12px; flex:0 0 auto; }
+.cm-legend-slot{ font-size:11px; color:#9AA0A6; }
+.cm-legend-name{ font-size:12px; color:#3A3F46; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:9em; }
+.cm-note{
+  margin:0; max-width:320px; text-align:center;
+  font-size:11.5px; line-height:1.5; color:#9AA0A6;
+}
+
+@media (prefers-reduced-motion: reduce){
+  .home-toast,.home-cta.is-dry{ animation:none; }
+}
+
+/* 窄屏（<=379）只留分享图标，别把标题行挤爆 */
+@media (max-width:379px){
+  .flat-share-text,.mix-share-text{ display:none; }
 }

@@ -3,10 +3,12 @@ import { Camera, X } from 'lucide-react'
 interface PhotoGuideProps {
   open: boolean
   onClose: () => void
+  /** 点「开始拍照」：关闭引导并直接唤起选图/相机 */
+  onStart?: () => void
 }
 
 /** 上传首次引导：只用现有插画作正/反示例，不新增资产 */
-export default function PhotoGuide({ open, onClose }: PhotoGuideProps) {
+export default function PhotoGuide({ open, onClose, onStart }: PhotoGuideProps) {
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
@@ -39,7 +41,7 @@ export default function PhotoGuide({ open, onClose }: PhotoGuideProps) {
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={() => (onStart ? onStart() : onClose())}
           className="mt-3 w-full rounded-xl bg-indigo-600 py-2 text-sm text-white hover:bg-indigo-500"
         >
           开始拍照

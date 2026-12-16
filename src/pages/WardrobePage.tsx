@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Images, Plus, Shirt, Trash2 } from 'lucide-react'
+import { Images, Plus, Search, Shirt, Trash2 } from 'lucide-react'
 import FilterBar, { type WardrobeFilters } from '../components/wardrobe/FilterBar'
 import ClothCard from '../components/wardrobe/ClothCard'
 import ClothForm from '../components/wardrobe/ClothForm'
 import BatchUploadForm from '../components/wardrobe/BatchUploadForm'
 import ClothEditForm from '../components/wardrobe/ClothEditForm'
 import { backfillHomeWear, listClothes, removeClothes, type WardrobeRecord } from '../lib/wardrobe-store'
+import { categoryLabel, colorLabel } from '../lib/tagging'
+
+type WardrobeSort = 'new' | 'worn' | 'name'
 
 export default function WardrobePage() {
   const [records, setRecords] = useState<WardrobeRecord[]>([])
@@ -19,6 +22,8 @@ export default function WardrobePage() {
   const [manageMode, setManageMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [filters, setFilters] = useState<WardrobeFilters>({ category: '', color: '', season: '' })
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<WardrobeSort>('new')
 
   const refresh = useCallback(async () => {
     try {
@@ -44,16 +49,23 @@ export default function WardrobePage() {
 
   const editing = editingId ? records.find((record) => record.id === editingId) ?? null : null
 
-  const filtered = useMemo(
-    () =>
-      records.filter(
-        (r) =>
-          (!filters.category || r.category === filters.category) &&
-          (!filters.color || r.color === filters.color) &&
-          (!filters.season || r.season === filters.season || r.season === 'ALL'),
-      ),
-    [records, filters],
-  )
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    const rows = records.filter((r) => {
+      if (filters.category && r.category !== filters.category) return false
+      if (filters.color && r.color !== filters.color) return false
+      if (filters.season && r.season !== filters.season && r.season !== 'ALL') return false
+      if (!q) return true
+      // 关键词同时搜名称、品牌和中文品类 / 颜色，输入「黑」「外套」也能命中
+      const haystack = [r.name, r.brand ?? '', categoryLabel(r.category), colorLabel(r.color)].join(' ').toLowerCase()
+      return haystack.includes(q)
+    })
+    return rows.sort((a, b) => {
+      if (sort === 'worn') return (b.wornCount ?? 0) - (a.wornCount ?? 0) || b.createdAt - a.createdAt
+      if (sort === 'name') return a.name.localeCompare(b.name, 'zh-Hans-CN')
+      return b.createdAt - a.createdAt
+    })
+  }, [records, filters, query, sort])
 
   function toggleManage() {
     setManageMode((value) => {
@@ -121,18 +133,18 @@ export default function WardrobePage() {
 
   return (
     <div className="flex h-full flex-col gap-3 py-4">
-      <div className="flex items-center justify-between px-4">
-        <div>
-          <h1 className="text-lg font-semibold text-gray-800">我的衣橱</h1>
+      <div className="flex flex-col gap-2 px-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="whitespace-nowrap text-lg font-semibold text-gray-800">我的衣橱</h1>
           <p className="text-xs text-gray-400">共 {records.length} 件衣物</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => {
               setShowBatch(false)
               setShowSingle((v) => !v)
             }}
-            className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-3 py-1.5 text-sm text-white hover:bg-indigo-500"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-indigo-600 px-3 py-1.5 text-sm text-white hover:bg-indigo-500"
           >
             <Plus size={16} /> 单件上传
           </button>
@@ -141,13 +153,13 @@ export default function WardrobePage() {
               setShowSingle(false)
               setShowBatch((v) => !v)
             }}
-            className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm text-indigo-600 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm text-indigo-600 hover:bg-indigo-100"
           >
             <Images size={16} /> 批量上传
           </button>
           <button
             onClick={toggleManage}
-            className={`rounded-full border px-3 py-1.5 text-sm ${
+            className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-sm ${
               manageMode
                 ? 'border-gray-300 bg-white text-gray-600'
                 : 'border-gray-200 bg-white text-gray-600 hover:border-indigo-200 hover:text-indigo-600'
@@ -205,6 +217,30 @@ export default function WardrobePage() {
         />
       )}
 
+      <div className="flex items-center gap-2 px-4">
+        <div className="relative min-w-0 flex-1">
+          <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="搜名称、品牌、颜色"
+            aria-label="搜索衣物"
+            className="w-full rounded-lg border border-gray-200 bg-white py-1.5 pl-8 pr-2 text-sm text-gray-700 outline-none focus:border-indigo-400"
+          />
+        </div>
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value as WardrobeSort)}
+          aria-label="排序方式"
+          className="shrink-0 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm text-gray-700 outline-none focus:border-indigo-400"
+        >
+          <option value="new">最近添加</option>
+          <option value="worn">穿得最多</option>
+          <option value="name">按名称</option>
+        </select>
+      </div>
+
       <FilterBar filters={filters} onChange={setFilters} />
 
       {error && (
@@ -222,7 +258,11 @@ export default function WardrobePage() {
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
           <Shirt className="text-gray-300" size={32} />
           <p className="text-sm text-gray-400">
-            {records.length === 0 ? '还没有衣物，点「单件上传」或「批量上传」添加第一件' : '没有符合筛选条件的衣物'}
+            {records.length === 0
+              ? '还没有衣物，点「单件上传」或「批量上传」添加第一件'
+              : query.trim()
+                ? `没找到含「${query.trim()}」的衣物，换个词试试`
+                : '没有符合筛选条件的衣物'}
           </p>
         </div>
       ) : (

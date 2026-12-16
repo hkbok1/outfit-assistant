@@ -196,6 +196,8 @@ export function fallbackTitle(name: string): string {
   if (!trimmed) return ''
   if (/^\d+$/.test(trimmed)) return ''
   if (/^(img|image|dsc|pxl|screenshot|微信图片|截屏)[-_\s]?\d+/i.test(trimmed)) return ''
+  // 文件名（shirt2、pants-1、微信导出名）不是衣物名，别预填进名称框；有中文才认
+  if (!/\p{Script=Han}/u.test(trimmed)) return ''
   return trimmed
 }
 

@@ -1,29 +1,23 @@
-import { useEffect, useState } from 'react'
-import { ILLUS_BASE } from '../../lib/illustrations'
+import { useEffect, useMemo, useState } from 'react'
 import type { FitSlot, Slot, Gender } from '../../lib/recommend'
 import { dominantColor } from '../../lib/dominant-color'
+import { SLOT_LABEL } from '../../lib/slots'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 
-const ORDER: Slot[] = ['BOTTOM', 'TOP', 'OUTER', 'ACCESSORY', 'SHOES']
-
-const FALLBACK = 'rgba(229, 231, 235, 0.9)'
-
-/** 分层色块兜底态自己的坐标：只用于色块，不参与 PNG 叠穿/合成 */
-const FALLBACK_SLOT_RECTS: Record<Slot, { x: number; y: number; w: number; h: number }> = {
-  TOP: { x: 190, y: 127, w: 132, h: 110 },
+/** 槽位锚点（512 坐标系）：与叠穿资产同一套，只把人偶身上「哪一块」框出来 */
+const SLOT_RECTS: Record<Slot, { x: number; y: number; w: number; h: number }> = {
+  TOP: { x: 190, y: 124, w: 132, h: 108 },
   BOTTOM: { x: 206, y: 246, w: 100, h: 186 },
   OUTER: { x: 176, y: 128, w: 160, h: 162 },
   SHOES: { x: 198, y: 432, w: 116, h: 54 },
   ACCESSORY: { x: 216, y: 152, w: 80, h: 76 },
 }
 
-function pct(v: number): string {
-  return `${(v / 512) * 100}%`
-}
+const NEUTRAL = 'rgba(214, 209, 199, 0.55)'
 
-/** 单件实拍主色：本地 canvas 取色，异步回填；取色前 / 失败回退中性灰 */
-function useDominantColor(cloth: WardrobeRecord | null): string {
-  const [color, setColor] = useState(FALLBACK)
+/** 取一件衣物的主色；取不到给中性色，不假装知道 */
+function useSlotColor(cloth: WardrobeRecord | null): string {
+  const [color, setColor] = useState<string>(NEUTRAL)
   useEffect(() => {
     if (!cloth) return
     let alive = true
@@ -32,53 +26,75 @@ function useDominantColor(cloth: WardrobeRecord | null): string {
         if (alive) setColor(c)
       })
       .catch(() => {
-        if (alive) setColor(FALLBACK)
+        if (alive) setColor(NEUTRAL)
       })
     return () => {
       alive = false
     }
   }, [cloth])
-  return color
+  return cloth ? color : NEUTRAL
 }
 
-function ColorSlot({ slot, cloth }: { slot: Slot; cloth: WardrobeRecord | null }) {
-  const color = useDominantColor(cloth)
-  const area = FALLBACK_SLOT_RECTS[slot]
+/** 配色视图：不画人偶（色块贴人偶只会像打码），改成「配色比例条 + 每件色卡」，配色本身才是信息 */
+export default function ColorMannequin({
+  slots,
+}: {
+  slots: FitSlot[]
+  gender?: Gender
+}) {
+  const weights = useMemo(() => {
+    const total = slots.reduce((sum, s) => sum + SLOT_RECTS[s.slot].w * SLOT_RECTS[s.slot].h, 0) || 1
+    return slots.map((s) => ({ slot: s.slot, w: (SLOT_RECTS[s.slot].w * SLOT_RECTS[s.slot].h) / total }))
+  }, [slots])
+
   return (
-    <div
-      className="absolute rounded-lg"
-      title={cloth && color === FALLBACK ? '主色取色失败，已用中性灰' : undefined}
-      aria-label={cloth && color === FALLBACK ? '主色取色失败，已用中性灰' : undefined}
+    <div className="cm-wrap">
+      <div className="cm-bar" aria-hidden="true">
+        {slots.map((s, i) => (
+          <SwatchBar key={s.slot} cloth={s.cloth} weight={weights[i]?.w ?? 0.25} />
+        ))}
+      </div>
+      <div className="cm-grid">
+        {slots.map((s) => (
+          <div key={s.slot} className="cm-card">
+            <SwatchCard cloth={s.cloth} />
+            <div className="min-w-0">
+              <p className="cm-legend-slot">{SLOT_LABEL[s.slot]}</p>
+              <p className="cm-legend-name">{s.cloth?.name ?? '未入衣橱'}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="cm-note">颜色取自你上传的原图（每件取主色），只表达这套的配色，不代表版型。</p>
+    </div>
+  )
+}
+
+/** 比例条的一段：宽度按槽位面积占比，颜色取该件主色 */
+function SwatchBar({ cloth, weight }: { cloth: WardrobeRecord | null; weight: number }) {
+  const color = useSlotColor(cloth)
+  return (
+    <span
+      className="cm-bar-seg"
       style={{
-        left: pct(area.x),
-        top: pct(area.y),
-        width: pct(area.w),
-        height: pct(area.h),
-        backgroundColor: color,
+        flexGrow: weight,
+        backgroundColor: cloth ? color : 'transparent',
+        borderRight: cloth ? 'none' : '1px dashed rgba(120,120,120,0.4)',
       }}
     />
   )
 }
 
-/** C2 素体真色示意：素体底图 + 各槽位填实拍件主色（本地取色，非生成非 AI）；抠图前唯一有上身感的方案 */
-export default function ColorMannequin({ slots, gender }: { slots: FitSlot[]; gender?: Gender }) {
-  const bySlot = new Map(slots.map((s) => [s.slot, s.cloth]))
-  const baseSrc = gender === 'MALE' ? `${ILLUS_BASE}/mannequin-base-male.png` : `${ILLUS_BASE}/mannequin-base-female.png`
+/** 单件色卡：主色大块 + 取不到色时的中性底 */
+function SwatchCard({ cloth }: { cloth: WardrobeRecord | null }) {
+  const color = useSlotColor(cloth)
   return (
-    <div
-      className="relative mx-auto aspect-square w-64 max-w-full"
-      role="img"
-      aria-label="素体真色示意"
-    >
-      <img
-        src={baseSrc}
-        alt=""
-        loading="lazy"
-        className="absolute inset-0 h-full w-full object-contain"
-      />
-      {ORDER.map((slot) => (
-        <ColorSlot key={slot} slot={slot} cloth={bySlot.get(slot) ?? null} />
-      ))}
-    </div>
+    <span
+      className="cm-swatch"
+      style={{
+        backgroundColor: cloth ? color : '#F3F1EC',
+        border: cloth ? '1px solid rgba(0,0,0,0.06)' : '1px dashed rgba(120,120,120,0.4)',
+      }}
+    />
   )
 }

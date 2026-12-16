@@ -76,6 +76,13 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
     }
   })
 
+  const mainFileRef = useRef<HTMLInputElement>(null)
+
+  function startPhotoFromGuide() {
+    closeGuide()
+    mainFileRef.current?.click()
+  }
+
   function closeGuide() {
     setGuideOpen(false)
     try {
@@ -305,6 +312,10 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
       setError('请填写衣物名称')
       return
     }
+    if (category === 'OTHER') {
+      setError('请先选一个具体品类：品类为「其他」的衣服不会进入每日搭配')
+      return
+    }
     let existing
     try {
       existing = await listClothes()
@@ -356,7 +367,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="mx-4 space-y-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-      <PhotoGuide open={guideOpen} onClose={closeGuide} />
+      <PhotoGuide open={guideOpen} onClose={closeGuide} onStart={startPhotoFromGuide} />
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-gray-800">
           {splitRows ? `拆分确认（${splitRows.length} 件）` : '上传衣物'}
@@ -419,7 +430,7 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
             <div className="space-y-1">
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500 hover:border-indigo-400 hover:text-indigo-500">
                 选择衣物照片
-                <input type="file" accept="image/*" className="hidden" onChange={handleMainFileChange} />
+                <input ref={mainFileRef} type="file" accept="image/*" className="hidden" onChange={handleMainFileChange} />
               </label>
               <button
                 type="button"
@@ -509,6 +520,9 @@ export default function ClothForm({ onSaved, onCancel }: ClothFormProps) {
               </select>
             </label>
           </div>
+          {category === 'OTHER' && (
+            <p className="text-xs text-amber-600">品类还是「其他」：其他类的衣服不会进每日搭配，上面选一个具体品类。</p>
+          )}
 
           <div className="grid grid-cols-2 gap-2">
             <label className="block space-y-1">
