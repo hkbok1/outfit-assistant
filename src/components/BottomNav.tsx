@@ -11,7 +11,8 @@ const tabs = [
 export default function BottomNav() {
   return (
     <nav className="border-t border-gray-200 bg-white">
-      <div className="grid grid-cols-3">
+      {/* 桌面宽屏下导航按 448 居中收拢，避免三个 tab 被拉成 1440 宽 */}
+      <div className="mx-auto grid w-full max-w-md grid-cols-3">
         {tabs.map(({ label, to, icon: Icon, end }) => (
           <NavLink
             key={to}

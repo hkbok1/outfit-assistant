@@ -22,8 +22,8 @@ export default function SceneSelector({ value, onChange, disabled = false }: Sce
               title={disabled ? '衣橱完整时按实际搭配' : undefined}
               className={
                 active
-                  ? 'shrink-0 rounded-full bg-indigo-600 px-3.5 py-1.5 text-sm text-white hover:bg-indigo-500 disabled:opacity-50'
-                  : 'shrink-0 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-600 hover:border-indigo-200 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-50'
+                  ? 'shrink-0 rounded-full bg-indigo-600 px-3.5 py-1.5 text-sm text-white transition-colors duration-150 hover:bg-indigo-500 disabled:opacity-50'
+                  : 'shrink-0 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-600 transition-colors duration-150 hover:border-indigo-200 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-50'
               }
             >
               {scene.label}

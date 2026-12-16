@@ -183,10 +183,19 @@ export default function HomePage() {
           aria-label="切换城市"
         >
           <MapPin size={13} className="home-pin" />
-          <span className="home-city">{weather?.city ?? '定位中'}</span>
-          <span className="home-sep">·</span>
-          <span className="home-temp">{weather ? `${weather.temperature}℃` : '--'}</span>
-          <span className="home-cond">{weather?.conditionLabel ?? ''}</span>
+          {weather ? (
+            <>
+              <span className="home-city">{weather.city}</span>
+              <span className="home-sep">·</span>
+              <span className="home-temp">{weather.temperature}℃</span>
+              <span className="home-cond">{weather.conditionLabel}</span>
+            </>
+          ) : (
+            <>
+              <span className="home-city-skeleton skeleton" aria-hidden="true" />
+              <span className="home-cond">正在定位</span>
+            </>
+          )}
         </button>
         <div className="home-top-actions">
           <button
