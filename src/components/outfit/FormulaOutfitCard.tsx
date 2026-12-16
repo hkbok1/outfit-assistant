@@ -9,7 +9,6 @@ import {
   type Slot,
 } from '../../lib/recommend'
 import { resolveCardOutfit } from '../../../scripts/outfit-selection.mjs'
-import { shareStatNote, renderShareCard, saveShareCard } from '../../lib/share-card'
 import { countRecentLookbook, listLookbook } from '../../lib/lookbook-store'
 import MannequinView from './MannequinView'
 import { WardrobeImage } from './outfit-common'
@@ -75,6 +74,8 @@ export default function FormulaOutfitCard({
     if (phase === 'saving') return
     setPhase('saving')
     try {
+      // 分享卡渲染按需加载：首屏不解析 canvas 绘制与编码代码
+      const { shareStatNote, renderShareCard, saveShareCard } = await import('../../lib/share-card')
       const recent = await listLookbook().catch(() => [])
       const note = shareStatNote({ fromWardrobe: 0, weekCount: countRecentLookbook(recent) })
       const blob = await renderShareCard(displayOutfit, profile?.gender, note)

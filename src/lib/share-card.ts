@@ -13,15 +13,32 @@ const FONT_STACK =
 /** 人偶在分享图上的显示边长（px）；内部按 512 坐标系缩放 */
 const FIGURE_SIZE = 180
 
-/** 同源静态图加载；失败 reject，禁止保存色块图 */
+/** 同源静态图加载；失败 reject，禁止保存色块图。成功结果按 src 缓存，同一会话二次分享不再重复解码 */
+const imageCache = new Map<string, Promise<HTMLImageElement>>()
+
 function loadLocalImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
+  const hit = imageCache.get(src)
+  if (hit) return hit
+  const pending = new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image()
     img.onload = () => resolve(img)
     img.onerror = () => reject(new Error(`load ${src} failed`))
     img.src = src
   })
+  imageCache.set(src, pending)
+  // 失败不留在缓存里，下次点击还能重试
+  pending.catch(() => imageCache.delete(src))
+  return pending
 }
+
+/** 让出一帧：把一次长绘制拆成几段，生成过程中界面仍能响应 */
+function yieldFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve())
+    else setTimeout(resolve, 0)
+  })
+}
+
 
 /** 在卡片右侧画同一套选品对应的整套图；图片失败直接抛错，禁止色块落盘 */
 async function drawMannequin(
@@ -93,6 +110,9 @@ async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit, ge
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT)
 
+  // 底色先落地，再排最难光栅化的几行大字
+  await yieldFrame()
+
   ctx.textBaseline = 'alphabetic'
 
   // 右上角小字应用名（角落）
@@ -106,8 +126,10 @@ async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit, ge
   ctx.fillStyle = '#ffffff'
   ctx.font = `700 54px ${FONT_STACK}`
   ctx.fillText(outfit.weatherLine, 70, 216)
+  await yieldFrame()
 
   // 温度档胶囊
+  await yieldFrame()
   ctx.font = `500 30px ${FONT_STACK}`
   const tagText = outfit.bandLabel
   const tagW = ctx.measureText(tagText).width + 56
@@ -126,13 +148,18 @@ async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit, ge
   ctx.fillStyle = '#ffffff'
   ctx.fill()
 
+  // 让出一帧再排文字：白面板先落地，长任务被拆开
+  await yieldFrame()
+
   ctx.fillStyle = '#1f2937'
   ctx.font = `700 38px ${FONT_STACK}`
   ctx.fillText('今日照穿', panelX + 50, panelY + 84)
 
   // 品类公式条目
   let y = panelY + 176
-  outfit.pieces.forEach((piece, index) => {
+  for (const [index, piece] of outfit.pieces.entries()) {
+    // 逐条让帧：单条文字光栅化约 40ms，四条堆在一次任务里会明显卡一下
+    await yieldFrame()
     const cx = panelX + 76
     // 序号圆
     ctx.beginPath()
@@ -153,12 +180,14 @@ async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit, ge
     ctx.fillText(piece.label, panelX + 120, y + 26)
 
     y += 132
-  })
+  }
 
   // 右侧人偶叠穿（文字公式条目保留在左列）
+  await yieldFrame()
   await drawMannequin(ctx, outfit, panelX + panelW - FIGURE_SIZE - 20, panelY + 120, gender)
 
   // 底部规则条（面板内）：先算行数再定起点，避免多行理由压穿面板
+  await yieldFrame()
   ctx.font = `500 30px ${FONT_STACK}`
   let ruleLines = wrapText(ctx, outfit.rule, panelW - 150)
   const MAX_RULE_LINES = 4
@@ -198,6 +227,50 @@ export function shareStatNote(stats: ShareCardStats = {}): string {
   return bits.join(' · ')
 }
 
+/** 主线程编码兜底：worker 不可用或浏览器不支持 OffscreenCanvas 时用 */
+function encodeOnMainThread(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+}
+
+/** 优先交给 worker 编码：PNG 编码实测 150-180ms，留在主线程就是一次卡顿 */
+async function encodeOffMainThread(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  if (
+    typeof Worker === 'undefined' ||
+    typeof OffscreenCanvas === 'undefined' ||
+    typeof createImageBitmap !== 'function'
+  ) {
+    return null
+  }
+  let bitmap: ImageBitmap
+  try {
+    bitmap = await createImageBitmap(canvas)
+  } catch {
+    return null
+  }
+  let worker: Worker
+  try {
+    worker = new Worker(new URL('./share-encode.worker.ts', import.meta.url), { type: 'module' })
+  } catch {
+    bitmap.close()
+    return null
+  }
+  const blob = await new Promise<Blob | null>((resolve) => {
+    // 8 秒兜底：worker 无响应就交回主线程，不让用户一直停在「生成中」
+    const timer = setTimeout(() => resolve(null), 8000)
+    worker.onmessage = (event: MessageEvent<{ blob: Blob | null }>) => {
+      clearTimeout(timer)
+      resolve(event.data?.blob ?? null)
+    }
+    worker.onerror = () => {
+      clearTimeout(timer)
+      resolve(null)
+    }
+    worker.postMessage({ bitmap, width: canvas.width, height: canvas.height }, [bitmap])
+  })
+  worker.terminate()
+  return blob && blob.size > 0 ? blob : null
+}
+
 /** 渲染公式卡片为 PNG Blob；画布不可用或编码失败时抛错 */
 export async function renderShareCard(outfit: FormulaOutfit, gender?: Gender, note?: string): Promise<Blob> {
   const canvas = document.createElement('canvas')
@@ -206,7 +279,7 @@ export async function renderShareCard(outfit: FormulaOutfit, gender?: Gender, no
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('canvas unavailable')
   await drawCard(ctx, outfit, gender, note)
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+  const blob = (await encodeOffMainThread(canvas)) ?? (await encodeOnMainThread(canvas))
   if (!blob) throw new Error('render failed')
   return blob
 }

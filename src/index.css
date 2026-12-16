@@ -298,3 +298,40 @@ body {
 @media (max-width:379px){
   .flat-share-text,.mix-share-text{ display:none; }
 }
+
+/* SECTION: design pass —— 骨架、入场动效、分段控件（只影响体感，不改任何排版尺寸） */
+.skeleton{
+  background:linear-gradient(90deg,#F1EDE6 25%,#FBF8F3 37%,#F1EDE6 63%);
+  background-size:400% 100%;
+  animation:sk-shimmer 1.3s ease-in-out infinite;
+}
+@keyframes sk-shimmer{from{background-position:100% 0}to{background-position:0 0}}
+
+.rise-in{animation:rise-in .18s cubic-bezier(.2,.7,.3,1) both}
+@keyframes rise-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:#F1EDE6}
+.seg-btn{
+  min-height:28px;padding:0 10px;border:0;border-radius:999px;background:none;
+  color:#6B7280;font-size:12px;line-height:1;white-space:nowrap;cursor:pointer;
+  transition:background-color .12s ease,color .12s ease;
+}
+.seg-btn-on{background:#fff;color:#14161A;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.seg-btn:active{transform:scale(.96)}
+
+/* 天气未就绪时的占位条，避免「定位中 · --」的空洞感 */
+.home-city-skeleton{display:inline-block;width:4.5em;height:15px;border-radius:6px}
+
+/* 主按钮按压反馈更明确一点 */
+.home-cta{transition:transform .14s ease,box-shadow .14s ease}
+.home-cta:active{transform:scale(.97)}
+
+@media (prefers-reduced-motion: reduce){
+  .skeleton,.rise-in{animation:none}
+  .home-cta,.seg-btn{transition:none}
+}
+
+/* 320 档窄屏：分享按钮只留图标，避免标题行溢出（平铺 / 混合卡） */
+@media (max-width:379px){
+  .flat-share-text,.mix-share-text{display:none}
+}
