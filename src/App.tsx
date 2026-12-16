@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import BottomNav from './components/BottomNav'
 import HomePage from './pages/HomePage'
 import WardrobePage from './pages/WardrobePage'
@@ -7,8 +7,17 @@ import CoachPage from './pages/CoachPage'
 import LookbookPage from './pages/LookbookPage'
 
 export default function App() {
+  const { pathname } = useLocation()
+  // 仅首页需要桌面两栏；其余页面保持窄栏，避免筛选条与表单被拉宽
+  const wide = pathname === '/'
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-md flex-col bg-gray-50 lg:max-w-6xl">
+    <div
+      className={
+        wide
+          ? 'mx-auto flex h-dvh w-full max-w-md flex-col bg-gray-50 lg:max-w-6xl'
+          : 'mx-auto flex h-dvh w-full max-w-md flex-col bg-gray-50'
+      }
+    >
       <main className="flex-1 overflow-y-auto">
         <Routes>
           <Route index element={<HomePage />} />
