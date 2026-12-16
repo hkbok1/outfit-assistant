@@ -32,6 +32,7 @@ import FlatOutfitCard from './FlatOutfitCard'
 import MixedOutfitCard from './MixedOutfitCard'
 import RerollBar from './RerollBar'
 import SceneSelector from './SceneSelector'
+import type { CustomScene } from '../../lib/custom-scenes'
 import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 import type { BodyProfile } from '../../types/models'
@@ -55,10 +56,15 @@ interface OutfitRecommendProps {
   hideReroll?: boolean
   /** 渲染期写入，供上层固定操作条取用 */
   controlsRef?: { current: OutfitControls | null }
+  /** 空衣橱时把「拍 3 件开搭」向导交给上层打开 */
+  onStartKit?: () => void
 }
 
-export default function OutfitRecommend({ weather, clothes, profile, hideReroll = false, controlsRef }: OutfitRecommendProps) {
-  const [scene, setScene] = useState<SceneKey | null>(null)
+export default function OutfitRecommend({ weather, clothes, profile, hideReroll = false, controlsRef, onStartKit }: OutfitRecommendProps) {
+  const [builtinScene, setBuiltinScene] = useState<SceneKey | null>(null)
+  const [customScene, setCustomScene] = useState<CustomScene | null>(null)
+  // 自定义场景映射到内置规则（base）；映射不到时只按温度档
+  const scene: SceneKey | null = customScene ? customScene.base : builtinScene
   const [selected, setSelected] = useState(0)
   const [adjustment, setAdjustment] = useState<StyleAdjustment | null>(null)
   const [seed, setSeed] = useState(0)
@@ -127,7 +133,7 @@ export default function OutfitRecommend({ weather, clothes, profile, hideReroll 
   const sceneFallback = Boolean(scene) && candidates.length === 0 && baselineCandidates.length > 0
   const displayCandidates = sceneFallback ? baselineCandidates : candidates
   const selectedCandidate = displayCandidates[selected] ?? displayCandidates[0] ?? null
-  const sceneLabel = SCENES.find((s) => s.key === scene)?.label ?? ''
+  const sceneLabel = customScene?.label ?? SCENES.find((s) => s.key === scene)?.label ?? ''
   const sceneMissing =
     Boolean(scene) &&
     Boolean(selectedCandidate) &&
@@ -201,13 +207,26 @@ export default function OutfitRecommend({ weather, clothes, profile, hideReroll 
     })
   }
 
-  function handleScene(next: SceneKey | null) {
-    resetRerollCount(scene)
-    setScene(next)
+  function resetSceneState() {
     setSelected(0)
     setRemembered(false)
     setSeed(0)
     setRerollNote('')
+  }
+
+  function handleScene(next: SceneKey | null) {
+    resetRerollCount(scene)
+    setCustomScene(null)
+    setBuiltinScene(next)
+    resetSceneState()
+  }
+
+  /** 自由输入 / 收藏的自定义场景：清掉内置选中，改用它映射的规则 */
+  function handleCustomScene(next: CustomScene | null) {
+    resetRerollCount(scene)
+    setBuiltinScene(null)
+    setCustomScene(next)
+    resetSceneState()
   }
 
   /** 把「换不出新组合」说清楚，而不是点了没反应 */
@@ -249,10 +268,10 @@ export default function OutfitRecommend({ weather, clothes, profile, hideReroll 
     setSeed(nextSeed)
     if (altIndex >= 0) {
       setSelected(altIndex)
-      flashNote('「没穿」记下了，已换一套')
+      flashNote('「没穿」记下了：这套以后不推，已换一套')
     } else {
       setSelected(0)
-      flashNote('「没穿」记下了。衣橱里目前只有这一套能搭，暂时换不了别的；再加一件上装或下装，我就能排新组合')
+      flashNote('「没穿」记下了：这套以后不推。衣橱里目前只有这一套能搭，暂时换不了别的；再加一件上装或下装，我就能排新组合')
     }
   }
 
@@ -317,9 +336,24 @@ export default function OutfitRecommend({ weather, clothes, profile, hideReroll 
 
   return (
     <section className="space-y-3">
-      <SceneSelector value={scene} onChange={handleScene} />
+      <SceneSelector
+        value={scene}
+        onChange={handleScene}
+        custom={customScene}
+        onPickCustom={handleCustomScene}
+        onClearCustom={() => handleCustomScene(null)}
+      />
 
-      {state === 'EMPTY' && <FormulaOutfitCard weather={weather} sceneKey={scene} profile={profile} />}
+      {state === 'EMPTY' && (
+        <FormulaOutfitCard
+          weather={weather}
+          sceneKey={scene}
+          profile={profile}
+          sceneLabelOverride={customScene?.label}
+          taglineOverride={customScene?.tagline}
+          onStartKit={onStartKit}
+        />
+      )}
 
       {state === 'PARTIAL' && kind === 'B1' && (
         <MixedOutfitCard
@@ -336,7 +370,14 @@ export default function OutfitRecommend({ weather, clothes, profile, hideReroll 
       )}
 
       {state === 'PARTIAL' && kind === 'B2' && (
-        <FormulaOutfitCard weather={weather} sceneKey={scene} owned={clothes} profile={profile} />
+        <FormulaOutfitCard
+          weather={weather}
+          sceneKey={scene}
+          owned={clothes}
+          profile={profile}
+          sceneLabelOverride={customScene?.label}
+          taglineOverride={customScene?.tagline}
+        />
       )}
 
       {state === 'FULL' && (

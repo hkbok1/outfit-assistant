@@ -9,7 +9,8 @@ import {
   type Slot,
 } from '../../lib/recommend'
 import { resolveCardOutfit } from '../../../scripts/outfit-selection.mjs'
-import { renderShareCard, saveShareCard } from '../../lib/share-card'
+import { shareStatNote, renderShareCard, saveShareCard } from '../../lib/share-card'
+import { countRecentLookbook, listLookbook } from '../../lib/lookbook-store'
 import MannequinView from './MannequinView'
 import { WardrobeImage } from './outfit-common'
 import { SLOT_LABEL } from '../../lib/slots'
@@ -21,12 +22,25 @@ type SharePhase = 'idle' | 'saving' | 'saved' | 'error'
 interface FormulaOutfitCardProps {
   weather: WeatherInfo
   sceneKey?: SceneKey | null
-  /** B2 降级 A 线时传入已录入衣橱；命中槽位标「你已有」，空衣橱不传 */
+  /** B2 降级 A 线时传入已录入衣橱；命中槽位标「来自你的衣橱」，空衣橱不传 */
   owned?: WardrobeRecord[]
   profile?: import('../../types/models').BodyProfile | null
+  /** 空衣橱主按钮改为启动「3 件开搭」向导；不传则回旧的上传页 */
+  onStartKit?: () => void
+  /** 自定义场景：展示用户原话而不是内置场景名 */
+  sceneLabelOverride?: string
+  taglineOverride?: string
 }
 
-export default function FormulaOutfitCard({ weather, sceneKey, owned, profile }: FormulaOutfitCardProps) {
+export default function FormulaOutfitCard({
+  weather,
+  sceneKey,
+  owned,
+  profile,
+  onStartKit,
+  sceneLabelOverride,
+  taglineOverride,
+}: FormulaOutfitCardProps) {
   const navigate = useNavigate()
   const outfit = useMemo(
     () => buildFormulaOutfit(weather, sceneKey ?? undefined, profile?.gender),
@@ -61,7 +75,9 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned, profile }:
     if (phase === 'saving') return
     setPhase('saving')
     try {
-      const blob = await renderShareCard(displayOutfit, profile?.gender)
+      const recent = await listLookbook().catch(() => [])
+      const note = shareStatNote({ fromWardrobe: 0, weekCount: countRecentLookbook(recent) })
+      const blob = await renderShareCard(displayOutfit, profile?.gender, note)
       await saveShareCard(blob, `outfit-${Date.now()}.png`)
       setPhase('saved')
       window.setTimeout(() => setPhase('idle'), 1500)
@@ -88,18 +104,20 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned, profile }:
           </p>
         </div>
         <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs text-indigo-600">
-          {outfit.sceneLabel ?? '公式搭配'}
+          {sceneLabelOverride ?? outfit.sceneLabel ?? '公式搭配'}
         </span>
       </div>
 
-      {outfit.tagline && <p className="text-xs text-gray-500">{outfit.tagline}</p>}
+      {(taglineOverride ?? outfit.tagline) && (
+        <p className="text-xs text-gray-500">{taglineOverride ?? outfit.tagline}</p>
+      )}
 
       <div className="flex justify-end">
         <button
           onClick={() => setView((v) => (v === 'formula' ? 'mannequin' : 'formula'))}
           className="text-xs text-indigo-600 hover:text-indigo-500"
         >
-          {view === 'formula' ? '看看上身效果' : '返回公式'}
+          {view === 'formula' ? '看搭配示意图' : '返回公式'}
         </button>
       </div>
 
@@ -122,7 +140,7 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned, profile }:
                       <div className="h-6 w-6 overflow-hidden rounded-md">
                         <WardrobeImage blob={ownedCloth.imageBlob} alt={ownedCloth.name} />
                       </div>
-                      你已有
+                      来自你的衣橱
                     </div>
                   )}
                 </div>
@@ -133,8 +151,8 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned, profile }:
             type="button"
             onClick={() => setView('mannequin')}
             className="today-outfit-thumb"
-            aria-label="查看上身大图"
-            title="查看上身大图"
+            aria-label="查看搭配示意图"
+            title="查看搭配示意图"
           >
             {imageFailed ? (
               <span className="flex h-full w-full items-center justify-center px-2 text-center text-xs text-gray-400">
@@ -165,10 +183,10 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned, profile }:
 
       <div className="flex gap-2">
         <button
-          onClick={() => navigate('/wardrobe?new=1')}
+          onClick={() => (onStartKit ? onStartKit() : navigate('/wardrobe?new=1'))}
           className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-indigo-600 px-3 text-sm text-white hover:bg-indigo-500"
         >
-          <Camera size={16} /> 拍一件，推荐更准
+          <Camera size={16} /> {onStartKit ? '拍 3 件，用你的衣服搭一套' : '拍一件，推荐更准'}
         </button>
         <button
           onClick={() => void handleShare()}

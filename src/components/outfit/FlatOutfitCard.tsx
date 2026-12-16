@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Loader2, Share2 } from 'lucide-react'
+import { Check, Loader2, Share2 } from 'lucide-react'
 import type { WeatherInfo } from '../../lib/weather'
 import type { WardrobeRecord } from '../../lib/wardrobe-store'
 import { buildFormulaOutfit, fitSlots, type FitSlot, type FormulaPiece, type SceneKey } from '../../lib/recommend'
@@ -8,7 +8,8 @@ import { buildOutfitReason } from '../../lib/outfit-reason'
 import { WardrobeImage } from './outfit-common'
 import { SLOT_LABEL } from '../../lib/slots'
 import ColorMannequin from './ColorMannequin'
-import { renderShareCard, saveShareCard } from '../../lib/share-card'
+import { shareStatNote, renderShareCard, saveShareCard } from '../../lib/share-card'
+import { countRecentLookbook, listLookbook } from '../../lib/lookbook-store'
 
 interface FlatOutfitCardProps {
   weather: WeatherInfo
@@ -23,6 +24,7 @@ interface FlatOutfitCardProps {
 export default function FlatOutfitCard({ weather, clothes, profile, comment, slotsOverride, sceneKey }: FlatOutfitCardProps) {
   const slots = useMemo(() => slotsOverride ?? fitSlots(weather, clothes, profile, sceneKey ?? undefined), [slotsOverride, weather, clothes, profile, sceneKey])
   const reason = useMemo(() => buildOutfitReason(slots), [slots])
+  const ownedCount = slots.filter((s) => s.cloth).length
   const [view, setView] = useState<'flat' | 'color'>('flat')
   const [phase, setPhase] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
 
@@ -40,7 +42,9 @@ export default function FlatOutfitCard({ weather, clothes, profile, comment, slo
     if (phase === 'saving') return
     setPhase('saving')
     try {
-      const blob = await renderShareCard(shareOutfit, profile?.gender)
+      const recent = await listLookbook().catch(() => [])
+      const note = shareStatNote({ fromWardrobe: ownedCount, weekCount: countRecentLookbook(recent) })
+      const blob = await renderShareCard(shareOutfit, profile?.gender, note)
       await saveShareCard(blob, `outfit-${Date.now()}.png`)
       setPhase('saved')
       window.setTimeout(() => setPhase('idle'), 1500)
@@ -79,6 +83,10 @@ export default function FlatOutfitCard({ weather, clothes, profile, comment, slo
         </div>
       </div>
 
+      <p className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] text-emerald-600">
+        <Check size={11} /> 这套 {ownedCount} 件全部来自你的衣橱
+      </p>
+
       {view === 'flat' ? (
         <div className="grid grid-cols-2 gap-2.5">
           {slots.map((slot) => (
@@ -93,6 +101,11 @@ export default function FlatOutfitCard({ weather, clothes, profile, comment, slo
               <div className="min-w-0">
                 <p className="text-xs text-gray-400">{SLOT_LABEL[slot.slot]}</p>
                 <p className="truncate text-sm text-gray-700">{slot.cloth?.name ?? '—'}</p>
+                {slot.cloth && (
+                  <p className="text-[10px] text-emerald-600">
+                    来自你的衣橱{slot.cloth.wornCount > 0 ? ` · 穿过 ${slot.cloth.wornCount} 次` : ''}
+                  </p>
+                )}
               </div>
             </div>
           ))}

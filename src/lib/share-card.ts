@@ -77,7 +77,15 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
   return lines
 }
 
-async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit, gender?: Gender) {
+/** 截断到最大宽度（超出加省略号），用于分享卡底部真实数据一行 */
+function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+  if (ctx.measureText(text).width <= maxWidth) return text
+  let cut = text
+  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1)
+  return `${cut}…`
+}
+
+async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit, gender?: Gender, note?: string) {
   // 背景：与首页天气卡一致的靛蓝 → 天蓝渐变
   const grad = ctx.createLinearGradient(0, 0, 0, CARD_HEIGHT)
   grad.addColorStop(0, '#6366f1')
@@ -167,21 +175,37 @@ async function drawCard(ctx: CanvasRenderingContext2D, outfit: FormulaOutfit, ge
     ctx.fillText(line, panelX + 76, ruleY + i * 40)
   })
 
-  // 左下角角落小字应用名
+  // 左下角：真实数据一行（来自衣橱的件数 / 近 7 天记录套数）；没有数据时退回应用名
   ctx.textAlign = 'left'
-  ctx.fillStyle = 'rgba(255,255,255,0.7)'
-  ctx.font = `400 26px ${FONT_STACK}`
-  ctx.fillText('穿搭助手 · hkb-outfit.surge.sh', 70, CARD_HEIGHT - 70)
+  ctx.fillStyle = note ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.7)'
+  ctx.font = `${note ? 500 : 400} 26px ${FONT_STACK}`
+  const footerText = note || '穿搭助手 · hkb-outfit.surge.sh'
+  ctx.fillText(fitText(ctx, footerText, CARD_WIDTH - 140), 70, CARD_HEIGHT - 70)
+}
+
+export interface ShareCardStats {
+  /** 这套里来自用户衣橱的单品数；0 或未传表示纯天气公式卡 */
+  fromWardrobe?: number
+  /** 近 7 天 lookbook 已记录的套数（真实计数，0 不显示） */
+  weekCount?: number
+}
+
+/** 分享卡底部那行真实数据：只写能核对的事实，不写百分比和夸张话术 */
+export function shareStatNote(stats: ShareCardStats = {}): string {
+  const bits: string[] = []
+  bits.push(stats.fromWardrobe && stats.fromWardrobe > 0 ? `含 ${stats.fromWardrobe} 件你的衣橱单品` : '按今天天气给的搭配公式')
+  if (stats.weekCount && stats.weekCount > 0) bits.push(`近 7 天已记录 ${stats.weekCount} 套`)
+  return bits.join(' · ')
 }
 
 /** 渲染公式卡片为 PNG Blob；画布不可用或编码失败时抛错 */
-export async function renderShareCard(outfit: FormulaOutfit, gender?: Gender): Promise<Blob> {
+export async function renderShareCard(outfit: FormulaOutfit, gender?: Gender, note?: string): Promise<Blob> {
   const canvas = document.createElement('canvas')
   canvas.width = CARD_WIDTH
   canvas.height = CARD_HEIGHT
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('canvas unavailable')
-  await drawCard(ctx, outfit, gender)
+  await drawCard(ctx, outfit, gender, note)
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw new Error('render failed')
   return blob
