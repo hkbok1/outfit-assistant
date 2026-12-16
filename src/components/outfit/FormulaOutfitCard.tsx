@@ -9,7 +9,6 @@ import {
   type Slot,
 } from '../../lib/recommend'
 import { resolveCardOutfit } from '../../../scripts/outfit-selection.mjs'
-import { renderShareCard, saveShareCard } from '../../lib/share-card'
 import MannequinView from './MannequinView'
 import { WardrobeImage } from './outfit-common'
 import { SLOT_LABEL } from '../../lib/slots'
@@ -61,6 +60,8 @@ export default function FormulaOutfitCard({ weather, sceneKey, owned, profile }:
     if (phase === 'saving') return
     setPhase('saving')
     try {
+      // 分享卡渲染按需加载：首屏不解析 canvas 绘制与编码代码
+      const { renderShareCard, saveShareCard } = await import('../../lib/share-card')
       const blob = await renderShareCard(displayOutfit, profile?.gender)
       await saveShareCard(blob, `outfit-${Date.now()}.png`)
       setPhase('saved')
