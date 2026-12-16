@@ -113,11 +113,12 @@ export default function HomePage() {
     }
   }, [init])
 
-  async function runSearch() {
-    const trimmed = keyword.trim()
+  async function runSearch(term: string = keyword) {
+    const trimmed = term.trim()
     if (!trimmed) {
       setResults([])
       setSearchError('')
+      setShowResults(false)
       return
     }
     setSearching(true)
@@ -161,6 +162,9 @@ export default function HomePage() {
   }
 
   const [searchOpen, setSearchOpen] = useState(false)
+  const [dryToast, setDryToast] = useState(false)
+  const [dryShake, setDryShake] = useState(0)
+  const toastTimer = useRef<number | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [sheetAdjustment, setSheetAdjustment] = useState<StyleAdjustment | null>(null)
   const controlsRef = useRef<OutfitControls | null>(null)
@@ -209,7 +213,14 @@ export default function HomePage() {
             <Search size={15} className="home-search-ico" />
             <input
               value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value
+                setKeyword(next)
+                setShowResults(true)
+                // 边输边给反馈：空词收面板，有词 400ms 后自动搜一次（按「搜索」仍然立即触发）
+                if (searchTimer.current) window.clearTimeout(searchTimer.current)
+                searchTimer.current = window.setTimeout(() => void runSearch(next), 400)
+              }}
               placeholder="搜索其他城市"
               className="home-search-input"
             />
@@ -296,8 +307,38 @@ export default function HomePage() {
           )}
 
           {/* SECTION: home-actions */}
+          {dryToast && (
+            <div className="home-toast" role="status">
+              <span>这套按今天温度算好的，就这一套。拍一件你自己的衣服，才能真的换。</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setDryToast(false)
+                  navigate('/wardrobe?new=1')
+                }}
+              >
+                去拍一件
+              </button>
+            </div>
+          )}
+
           <div className="home-actions">
-            <button type="button" className="home-cta" onClick={() => controlsRef.current?.reroll()}>
+            <button
+              type="button"
+              className={`home-cta${dryShake > 0 ? ' is-dry' : ''}`}
+              key={dryShake}
+              onClick={() => {
+                if (controlsRef.current?.canReroll) {
+                  controlsRef.current.reroll()
+                  return
+                }
+                // 公式卡/凑不出第二套时不再空转：说清楚为什么，并给出下一步
+                setDryShake((n) => n + 1)
+                setDryToast(true)
+                if (toastTimer.current) window.clearTimeout(toastTimer.current)
+                toastTimer.current = window.setTimeout(() => setDryToast(false), 4200)
+              }}
+            >
               换一套
             </button>
             <button
