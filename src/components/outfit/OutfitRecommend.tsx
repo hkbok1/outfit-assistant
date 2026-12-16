@@ -40,6 +40,7 @@ export interface OutfitControls {
   reroll: () => void
   adjust: (adj: StyleAdjustment | null) => void
   canReroll: boolean
+  activeAdjustment: StyleAdjustment | null
 }
 
 interface OutfitRecommendProps {
@@ -181,7 +182,7 @@ export default function OutfitRecommend({ weather, clothes, profile, hideReroll 
   }
 
   useEffect(() => {
-    if (controlsRef) controlsRef.current = { reroll: handleReroll, adjust: handleAdjust, canReroll }
+    if (controlsRef) controlsRef.current = { reroll: handleReroll, adjust: handleAdjust, canReroll, activeAdjustment: adjustment }
   })
 
   function handleAdjust(adj: StyleAdjustment | null) {

@@ -6,9 +6,10 @@ interface HomeActionSheetProps {
   open: boolean
   onClose: () => void
   onCapture: () => void
-  onAdjust: (adj: StyleAdjustment) => void
+  onAdjust: (adj: StyleAdjustment | null) => void
   onCoach: () => void
   seasonChange: boolean
+  activeAdjustment: StyleAdjustment | null
 }
 
 const ADJUSTMENTS: StyleAdjustment[] = ['YOUNG', 'CASUAL', 'FORMAL']
@@ -21,6 +22,7 @@ export default function HomeActionSheet({
   onAdjust,
   onCoach,
   seasonChange,
+  activeAdjustment,
 }: HomeActionSheetProps) {
   useEffect(() => {
     if (!open) return
@@ -61,16 +63,19 @@ export default function HomeActionSheet({
         <div className="ha-block">
           <span className="ha-label">微调这次推荐</span>
           <div className="ha-chips">
-            {ADJUSTMENTS.map((adj) => (
-              <button
-                key={adj}
-                type="button"
-                className="ha-chip"
-                onClick={() => onAdjust(adj)}
-              >
-                {ADJUSTMENT_LABEL[adj]}
-              </button>
-            ))}
+            {ADJUSTMENTS.map((adj) => {
+              const active = activeAdjustment === adj
+              return (
+                <button
+                  key={adj}
+                  type="button"
+                  className={active ? 'ha-chip ha-chip-on' : 'ha-chip'}
+                  onClick={() => onAdjust(active ? null : adj)}
+                >
+                  {ADJUSTMENT_LABEL[adj]}
+                </button>
+              )
+            })}
           </div>
         </div>
 

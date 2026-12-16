@@ -231,3 +231,16 @@ body {
   }
   .home-why{border-top:0;padding-top:0}
 }
+/* 抽屉微调选中态 */
+.ha-chip-on{background:#1F3A34;border-color:#1F3A34;color:#F7F4EE}
+
+/* 桌面右栏天气细节：仅桌面显示 */
+.home-meta{display:none}
+@media (min-width:1024px){
+  .home-meta{
+    display:flex;flex-wrap:wrap;gap:16px;
+    margin:14px 0 0;padding-top:12px;border-top:1px solid #F1EDE6;
+    font-size:12px;color:#6B7280;
+  }
+  .home-meta span{display:inline-flex;align-items:center;gap:5px}
+}
